@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 
 import { MotionPressable, useSuccessFeedback } from '@/design/motion';
 import { Icon, SourceBadge } from '@/design/primitives';
+import { theme as t } from '@/design/tokens';
 import { ActionButton, Feedback, FormField, styles } from '@/components/auth/auth-ui';
 import { inputHint, measurementToDraft, validateMeasurement, type MeasurementDraft, type MeasurementErrors } from '@/features/health/measurement-validation';
 import { HEALTH_METRICS, type HealthMeasurement, type HealthMetricType } from '@/types/health-measurement';
@@ -40,7 +41,7 @@ export function MeasurementForm({ original, initialMetric, busy, error, onSave, 
             <MotionPressable key={key} accessibilityRole="radio" accessibilityLabel={HEALTH_METRICS[key].label}
               accessibilityState={{ checked: draft.metric === key, disabled: busy }} disabled={busy}
               onPress={() => { setDraft((previous) => ({ ...previous, metric: key, value: '', systolic: '', diastolic: '' })); setErrors({}); }}
-              style={({ pressed }) => [styles.button, styles.secondary, { flexDirection: 'row', gap: 10 }, draft.metric === key && { borderColor: '#54DFCA', borderWidth: 2 }, pressed && styles.dim]}>
+              style={({ pressed }) => [styles.button, styles.secondary, { flexDirection: 'row', gap: 10 }, draft.metric === key && { borderColor: t.color.accent, borderWidth: 2 }, pressed && styles.dim]}>
               <Icon name={draft.metric === key ? 'check-circle' : 'circle'} size={18} /><Text style={[styles.label, { flexShrink: 1 }]}>{HEALTH_METRICS[key].label}</Text>
             </MotionPressable>
           ))}

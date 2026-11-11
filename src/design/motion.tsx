@@ -3,6 +3,9 @@ import { AccessibilityInfo, Animated, AppState, Platform, Pressable, type Pressa
 import { useFocusEffect } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { motionSettings } from './ux-model';
+import { theme } from './tokens';
+
+const DOT_COLORS = [theme.brand.sky, theme.brand.mist, theme.brand.mint];
 
 const MotionContext = createContext({ reduced: true, active: true });
 export function MotionProvider({ children }: PropsWithChildren) {
@@ -71,7 +74,7 @@ export function ProcessingDots() {
   }, [animate, dots]));
   return <Animated.View accessible={false} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
     {dots.map((dot, index) => <Animated.View key={index} style={{ width: 6, height: 6, borderRadius: 3,
-      backgroundColor: '#54DFCA', opacity: dot.interpolate({ inputRange: [0, 1], outputRange: [0.45, 1] }),
+      backgroundColor: DOT_COLORS[index], opacity: dot.interpolate({ inputRange: [0, 1], outputRange: [0.45, 1] }),
       transform: [{ translateY: dot.interpolate({ inputRange: [0, 1], outputRange: [0, -3] }) }] }} />)}
   </Animated.View>;
 }

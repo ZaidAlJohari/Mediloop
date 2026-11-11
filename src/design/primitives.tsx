@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 import { sourceLabel } from '@/features/home/dashboard-model';
 import { theme as t } from './tokens';
 import { MotionPressable } from './motion';
+import { BrandMark, LoopLoader, Wordmark } from './loop';
 
 export type IconName = ComponentProps<typeof Feather>['name'];
 export function Icon({ name, size = 20, color = t.color.accent }: { name: IconName; size?: number; color?: string }) {
@@ -20,8 +21,8 @@ export function Button({ title, onPress, icon, secondary = false, disabled = fal
   return <MotionPressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled: disabled || loading, busy: loading }}
     disabled={disabled || loading} onPress={onPress}
     style={({ pressed }) => [s.button, secondary && s.secondary, destructive && s.destructive, (pressed || disabled || loading) && s.pressed]}>
-    {loading ? <ActivityIndicator color={secondary || destructive ? t.color.text : t.color.background} /> : icon && <Icon name={icon} color={destructive ? t.color.error : secondary ? t.color.accent : t.color.background} size={18} />}
-    <Text style={[s.buttonText, (secondary || destructive) && { color: t.color.text }]}>{title}</Text>
+    {loading ? <ActivityIndicator color={destructive ? t.color.error : secondary ? t.color.accent : t.color.onAccent} /> : icon && <Icon name={icon} color={destructive ? t.color.error : secondary ? t.color.accent : t.color.onAccent} size={18} />}
+    <Text style={[s.buttonText, secondary && { color: t.color.text }, destructive && { color: t.color.error }]}>{title}</Text>
   </MotionPressable>;
 }
 export function IconButton({ label, icon, onPress, disabled = false, loading = false }: {
@@ -67,20 +68,22 @@ export function EmptyState({ title, detail, icon, action, onPress }: {
     {action && onPress && <Button title={action} onPress={onPress} icon="plus" />}
   </Card>;
 }
+// Editorial page masthead: small icon eyebrow, serif title, plain-language subtitle, hairline rule.
 export function PageHeader({ title, subtitle, icon }: { title: string; subtitle: string; icon: IconName }) {
-  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-    <View style={s.iconTile}><Icon name={icon} size={25} /></View>
-    <View style={{ flex: 1, gap: 5 }}><Text accessibilityRole="header" style={ui.title}>{title}</Text><Text style={ui.body}>{subtitle}</Text></View>
+  return <View style={s.masthead}>
+    <View style={s.eyebrowRow}><Icon name={icon} size={15} color={t.color.accent} /><View style={s.loopRule} /></View>
+    <Text accessibilityRole="header" style={ui.title}>{title}</Text>
+    <Text style={ui.body}>{subtitle}</Text>
   </View>;
 }
 export function LoadingCards() {
   return <View accessibilityLabel="Loading health snapshot" accessibilityState={{ busy: true }} style={{ gap: 12 }}>
-    <View style={s.sectionHeader}><ActivityIndicator color={t.color.accent} /><Text style={s.body}>Loading your health snapshot</Text></View>
+    <View style={s.loadingRow}><LoopLoader size={40} /><Text style={s.body}>Loading your health snapshot</Text></View>
     <View style={s.skeleton} /><View style={s.skeleton} />
   </View>;
 }
-export function MediLoopMark() {
-  return <View style={s.mark}><Icon name="activity" size={25} color={t.color.accent} /></View>;
+export function MediLoopMark({ width = 44 }: { width?: number }) {
+  return <BrandMark width={width} />;
 }
 // Future deeper screens can keep a normal Back button and use the mark as a separate Home shortcut.
 export function MediLoopHeader({ back = false, trailing }: { back?: boolean; trailing?: React.ReactNode }) {
@@ -89,36 +92,39 @@ export function MediLoopHeader({ back = false, trailing }: { back?: boolean; tra
       {back && <IconButton label="Back" icon="arrow-left" onPress={() => router.canGoBack() ? router.back() : router.navigate('/')} />}
       <MotionPressable accessibilityRole="button" accessibilityLabel="MediLoop Home" onPress={() => router.navigate('/')}
         style={({ pressed }) => [s.brandRow, pressed && s.pressed]}>
-        <MediLoopMark /><Text style={s.brand}>MediLoop</Text>
+        <MediLoopMark width={40} /><Wordmark size={20} />
       </MotionPressable>
     </View>
     {trailing}
   </View>;
 }
 export const ui = StyleSheet.create({
-  title: { color: t.color.text, fontSize: t.type.title, fontWeight: '700', letterSpacing: -0.7 },
-  heading: { color: t.color.text, fontSize: t.type.heading, fontWeight: '600' },
+  title: { color: t.color.text, fontFamily: t.font.serif, fontSize: t.type.title, lineHeight: t.type.title * 1.15, fontWeight: '400', letterSpacing: -0.4 },
+  heading: { color: t.color.text, fontSize: t.type.heading, fontWeight: '600', letterSpacing: -0.2 },
   body: { color: t.color.muted, fontSize: t.type.body, lineHeight: 23 },
   caption: { color: t.color.muted, fontSize: t.type.caption, lineHeight: 18 },
+  eyebrow: { color: t.color.accent, fontSize: t.type.eyebrow, fontWeight: '700', letterSpacing: 1.4 },
 });
 const s = StyleSheet.create({
   ...ui,
   card: { backgroundColor: t.color.surface, borderRadius: t.radius.card, borderWidth: 1, borderColor: t.color.border, padding: t.space.xl },
-  button: { minHeight: 48, paddingHorizontal: 18, paddingVertical: 12, borderRadius: t.radius.sm, backgroundColor: t.color.accent, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  destructive: { backgroundColor: '#38272B', borderColor: t.color.error, borderWidth: 1 },
-  secondary: { backgroundColor: t.color.elevated, borderColor: t.color.border, borderWidth: 1 },
-  buttonText: { color: t.color.background, fontSize: 15, fontWeight: '700', flexShrink: 1 },
+  button: { minHeight: 48, paddingHorizontal: 18, paddingVertical: 12, borderRadius: t.radius.pill, backgroundColor: t.color.ink, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  destructive: { backgroundColor: t.color.errorSurface, borderColor: t.color.errorBorder, borderWidth: 1 },
+  secondary: { backgroundColor: t.color.surface, borderColor: t.color.border, borderWidth: 1 },
+  buttonText: { color: t.color.onAccent, fontSize: 15, fontWeight: '600', flexShrink: 1 },
   iconButton: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: t.color.surface, borderWidth: 1, borderColor: t.color.border },
   pressed: { opacity: 0.72 },
   chip: { paddingVertical: 5, paddingHorizontal: 10, borderRadius: t.radius.pill, backgroundColor: t.color.elevated, alignSelf: 'flex-start' },
   chipText: { fontSize: 10, fontWeight: '700', letterSpacing: 0.7, color: t.color.muted, flexShrink: 1 },
   source: { flexDirection: 'row', gap: 5, alignItems: 'center', paddingVertical: 5, flexShrink: 1 },
   sectionHeader: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  loadingRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   link: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4 },
-  linkText: { color: t.color.accent, fontSize: 13, fontWeight: '600' },
-  iconTile: { width: 48, height: 48, borderRadius: 14, backgroundColor: t.color.accentSurface, alignItems: 'center', justifyContent: 'center' },
-  skeleton: { height: 144, backgroundColor: t.color.surface, borderRadius: t.radius.card, borderWidth: 1, borderColor: t.color.border },
-  mark: { width: 44, height: 44, borderRadius: 15, backgroundColor: t.color.accentSurface, borderColor: '#245B55', borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  linkText: { color: t.color.accent, fontSize: 14, fontWeight: '600' },
+  iconTile: { width: 44, height: 44, borderRadius: 14, backgroundColor: t.color.accentSurface, alignItems: 'center', justifyContent: 'center' },
+  skeleton: { height: 120, backgroundColor: t.color.surface, borderRadius: t.radius.card, borderWidth: 1, borderColor: t.color.border },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 },
-  brand: { color: t.color.text, fontSize: 21, fontWeight: '700', letterSpacing: -0.4 },
+  masthead: { gap: 8 },
+  eyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  loopRule: { flex: 1, height: 1, backgroundColor: t.color.border },
 });

@@ -17,14 +17,17 @@ export default function AppTabs() {
 function TabButton({ children, isFocused, icon, ...props }: TabTriggerSlotProps & { icon: IconName }) {
   return <Pressable {...props} accessibilityLabel={String(children)} accessibilityState={{ selected: isFocused }}
     style={({ pressed }) => [s.button, isFocused && s.selected, pressed && { opacity: 0.7 }]}>
-    <Icon name={icon} size={21} color={isFocused ? t.color.accent : t.color.muted} />
-    <Text style={[s.label, isFocused && { color: t.color.accent }]}>{children}</Text>
+    <Icon name={icon} size={21} color={isFocused ? t.color.ink : t.color.muted} />
+    <Text style={[s.label, isFocused && { color: t.color.ink }]}>{children}</Text>
+    <View style={[s.dot, isFocused && s.dotOn]} />
   </Pressable>;
 }
 const s = StyleSheet.create({
   container: { flex: 1 }, content: { flex: 1 },
-  tabList: { flexDirection: 'row', padding: 6, gap: 4, backgroundColor: t.color.background, borderTopWidth: 1, borderColor: t.color.border },
-  button: { flex: 1, minWidth: 0, minHeight: 58, paddingVertical: 8, gap: 4, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
-  selected: { backgroundColor: t.color.accentSurface },
+  tabList: { flexDirection: 'row', padding: 6, gap: 4, backgroundColor: t.color.surface, borderTopWidth: 1, borderColor: t.color.border },
+  button: { flex: 1, minWidth: 0, minHeight: 58, paddingVertical: 8, gap: 3, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
+  selected: {},
+  dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: 'transparent' },
+  dotOn: { backgroundColor: t.brand.mint },
   label: { color: t.color.muted, fontSize: 11, fontWeight: '600', textAlign: 'center' },
 });

@@ -1,8 +1,9 @@
 import { useState, type PropsWithChildren } from 'react';
-import { Button, MediLoopMark, type IconName } from '@/design/primitives';
+import { Button, type IconName } from '@/design/primitives';
+import { BrandMark, LoopLoader, Wordmark } from '@/design/loop';
 import { theme as t } from '@/design/tokens';
 import {
-  ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView,
+  KeyboardAvoidingView, Platform, ScrollView,
   StyleSheet, Text, TextInput, View, type TextInputProps,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -44,26 +45,31 @@ export function Feedback({ message, error = false }: { message: string; error?: 
     style={[styles.message, error && styles.error]}>{message}</Text>;
 }
 
+export function AuthBrand() {
+  return <View style={styles.brandRow}><BrandMark width={48} /><Wordmark size={22} /></View>;
+}
+
 export function SessionLoading() {
-  return <AuthPage><MediLoopMark /><ActivityIndicator size="large" color={t.color.accent} /><Text style={styles.subtitle}>Opening MediLoop...</Text></AuthPage>;
+  return <AuthPage><View style={{ alignItems: 'center', gap: 20 }}><BrandMark width={120} /><LoopLoader size={44} label="Opening MediLoop" /></View></AuthPage>;
 }
 
 export const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: t.color.background },
   scroll: { flexGrow: 1, justifyContent: 'center', padding: 24 },
   content: { width: '100%', maxWidth: 460, alignSelf: 'center', gap: 18 },
-  brand: { color: t.color.accent, fontSize: 22, fontWeight: '700' },
-  title: { color: t.color.text, fontSize: t.type.title, letterSpacing: -0.7, fontWeight: '700' },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  title: { color: t.color.text, fontFamily: t.font.serif, fontSize: t.type.title, lineHeight: t.type.title * 1.15, letterSpacing: -0.4, fontWeight: '400' },
+  display: { color: t.color.text, fontFamily: t.font.serif, fontSize: t.type.display, lineHeight: t.type.display * 1.12, letterSpacing: -0.6, fontWeight: '400' },
   subtitle: { color: t.color.muted, fontSize: t.type.body, lineHeight: 23 },
   field: { gap: 8 },
-  label: { color: t.color.text, fontSize: 16 },
+  label: { color: t.color.text, fontSize: 15, fontWeight: '600' },
   input: { color: t.color.text, backgroundColor: t.color.surface, borderColor: t.color.border, borderWidth: 1, borderRadius: t.radius.sm, padding: 14, fontSize: 16, minHeight: 50 },
   button: { backgroundColor: t.color.accent, borderRadius: t.radius.sm, minHeight: 50, padding: 14, alignItems: 'center', justifyContent: 'center' },
   secondary: { backgroundColor: t.color.surface, borderWidth: 1, borderColor: t.color.border },
-  buttonText: { color: t.color.background, fontSize: 16, fontWeight: '700' },
+  buttonText: { color: t.color.onAccent, fontSize: 16, fontWeight: '700' },
   secondaryText: { color: t.color.text },
   dim: { opacity: 0.65 },
   message: { color: t.color.accent, fontSize: 15, lineHeight: 22 },
   error: { color: t.color.error },
-  link: { minHeight: 48, color: t.color.accent, fontSize: 16, paddingVertical: 12, textAlign: 'center' },
+  link: { minHeight: 48, color: t.color.accent, fontSize: 16, fontWeight: '600', paddingVertical: 12, textAlign: 'center' },
 });

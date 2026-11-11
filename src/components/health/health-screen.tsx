@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { LoopLoader } from '@/design/loop';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon, PageHeader, SectionHeader, SourceBadge } from '@/design/primitives';
@@ -58,7 +59,7 @@ export function HealthScreenContent({ userId }: { userId: string }) {
               busy={health.busy} error={health.error} onSave={health.save} onCancel={() => setForm(null)} /> : <>
               <ActionButton title="Add Reading" icon="plus" onPress={() => openForm()} disabled={health.busy || !health.snapshot} />
               <SectionHeader title="Latest Measurements" icon="activity" />
-              {health.busy && <View style={styles.loading}><ActivityIndicator color={t.color.accent} /><Text style={common.subtitle}>Loading measurements…</Text></View>}
+              {health.busy && <View style={styles.loading}><LoopLoader size={36} /><Text style={common.subtitle}>Loading measurements…</Text></View>}
               {health.snapshot && <>
                 {(Object.keys(HEALTH_METRICS) as HealthMetricType[]).map((metric) => {
                   const row = health.snapshot?.latest.find((entry) => entry.metric_type === metric);
@@ -101,7 +102,7 @@ const styles = StyleSheet.create({
   content: { width: '100%', maxWidth: 640, alignSelf: 'center', gap: 18 },
   metricTitle: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   heading: { color: t.color.text, fontSize: 20, fontWeight: '600' },
-  value: { color: t.color.text, fontSize: 26, fontWeight: '700' },
+  value: { color: t.color.text, fontFamily: t.font.serif, fontSize: 26 },
   card: { backgroundColor: t.color.surface, borderColor: t.color.border, borderWidth: 1, borderRadius: t.radius.card, padding: 18, gap: 12 },
   actions: { flexDirection: 'row', gap: 12 },
   action: { flex: 1 },

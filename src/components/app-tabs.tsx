@@ -3,7 +3,7 @@ import { theme } from '@/design/tokens';
 import { PRIMARY_TABS } from '@/design/ux-model';
 
 export default function AppTabs() {
-  return <NativeTabs backgroundColor={theme.color.background} indicatorColor={theme.color.accentSurface}
+  return <NativeTabs backgroundColor={theme.color.surface} indicatorColor={theme.color.accentSurface} tintColor={theme.color.accent}
     iconColor={{ default: theme.color.muted, selected: theme.color.accent }}
     labelStyle={{ default: { color: theme.color.muted }, selected: { color: theme.color.accent } }}>
     {PRIMARY_TABS.map(tab => <NativeTabs.Trigger key={tab.name} name={tab.name}>

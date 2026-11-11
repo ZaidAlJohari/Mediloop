@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { LoopLoader } from '@/design/loop';
 import { Button, Card, EmptyState, Icon, PageHeader, PressableCard, ui } from '@/design/primitives';
 import { theme as t } from '@/design/tokens';
 import { recentConversations, type Conversation, type Cursor } from './chat-model';
@@ -44,7 +45,7 @@ export function ConversationsScreen({ userId }: { userId: string }) {
         Could not load your conversations. Check your connection and try again.</Text>
         <Button title="Retry" secondary disabled={loading} onPress={() => void load()} /></Card>}
     </View>}
-    ListEmptyComponent={loading ? <View style={s.loading}><ActivityIndicator color={t.color.accent} />
+    ListEmptyComponent={loading ? <View style={s.loading}><LoopLoader size={40} />
       <Text style={ui.body}>Loading conversations…</Text></View> : !error
       ? <EmptyState title="Start a conversation with Medi AI" detail="Your conversations will appear here after you send a message."
         icon="message-circle" action="New Chat" onPress={newChat} /> : null}

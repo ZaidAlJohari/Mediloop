@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { EmergencyContacts } from '@/components/safety/emergency-contacts';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { LoopLoader } from '@/design/loop';
 
 import { MotionPressable, useSuccessFeedback } from '@/design/motion';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -72,7 +73,7 @@ export function ProfileEditor() {
       <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'} contentContainerStyle={local.scroll}>
       <View style={local.content}>
       <PageHeader title="Profile" subtitle="Your details and preferences" icon="user" />
-      {state.status === 'loading' && <><ActivityIndicator color={t.color.accent} /><Text style={styles.subtitle}>Loading your profile...</Text></>}
+      {state.status === 'loading' && <><LoopLoader size={40} /><Text style={styles.subtitle}>Loading your profile...</Text></>}
       {state.status === 'error' && <Feedback message={state.message} error />}
       {loadFailed && <ActionButton title="Retry loading profile" disabled={signingOut} onPress={retryLoad} />}
       {state.status !== 'loading' && !loadFailed && <>
@@ -144,7 +145,7 @@ const local = StyleSheet.create({
   doneText: { color: t.color.accent, fontSize: 15 },
   field: { gap: 8 },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  choice: { flexGrow: 1, alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12, minHeight: 48, borderWidth: 1, borderColor: '#526176', borderRadius: t.radius.sm },
+  choice: { flexGrow: 1, alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12, minHeight: 48, borderWidth: 1, borderColor: t.color.border, borderRadius: t.radius.sm },
   selected: { backgroundColor: t.color.accent, borderColor: t.color.accent },
-  selectedText: { color: t.color.background, fontWeight: '700' },
+  selectedText: { color: t.color.onAccent, fontWeight: '700' },
 });

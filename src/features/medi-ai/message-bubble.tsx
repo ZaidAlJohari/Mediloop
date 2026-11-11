@@ -48,7 +48,7 @@ export function AIProcessing() {
 }
 const s = StyleSheet.create({
   bubble: { padding: 16, borderRadius: 20, gap: 12, maxWidth: '94%', borderWidth: 1 },
-  user: { alignSelf: 'flex-end', backgroundColor: t.color.accentSurface, borderColor: '#245B55' },
+  user: { alignSelf: 'flex-end', backgroundColor: t.color.accentSurface, borderColor: t.color.accentBorder },
   assistant: { alignSelf: 'flex-start', backgroundColor: t.color.surface, borderColor: t.color.border },
   label: { flexDirection: 'row', gap: 6, alignItems: 'center' },
   author: { color: t.color.accent, fontSize: 12, fontWeight: '700' },

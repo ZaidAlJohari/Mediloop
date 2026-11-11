@@ -27,13 +27,13 @@ export default function NativeMap(props: NearbyMapProps) {
   if (failed) return <Unavailable {...props} />;
   return <View style={s.frame}>
     <MapView ref={map} style={StyleSheet.absoluteFill} initialRegion={region} onMapReady={() => setReady(true)}
-      userInterfaceStyle="dark" showsUserLocation={false} showsMyLocationButton={false} showsPointsOfInterests={false}
+      userInterfaceStyle="light" showsUserLocation={false} showsMyLocationButton={false} showsPointsOfInterests={false}
       showsTraffic={false} toolbarEnabled={false} rotateEnabled={false} pitchEnabled={false}
       accessibilityLabel="Healthcare map. All facilities are also available in the list below.">
       <Marker coordinate={{ latitude: origin.latitude, longitude: origin.longitude }} title="Search origin" description="One-time location estimate" pinColor={t.color.accent} tracksViewChanges={false} />
       {markerPlaces(places, selected).map(place => <Marker key={place.osmId} coordinate={{ latitude: place.latitude, longitude: place.longitude }}
         title={placeName(place)} description={place.osmId === selected ? 'Selected facility' : 'Select to view details below the map'}
-        pinColor={place.osmId === selected ? t.color.accent : '#A4B4C8'} tracksViewChanges={false}
+        pinColor={place.osmId === selected ? t.color.accent : t.color.muted} tracksViewChanges={false}
         onPress={() => onSelect(place.osmId)} />)}
     </MapView>
   </View>;

@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Modal, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
+import { LoopLoader } from '@/design/loop';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Card, Icon, IconButton, ui } from '@/design/primitives';
 import { theme as t } from '@/design/tokens';
@@ -8,11 +9,11 @@ import { createChat, MAX_MESSAGE, validMessage, type Message } from './chat-mode
 import { createChatService } from './chat-service';
 import { MotionPressable, useMotion, useSuccessFeedback } from '@/design/motion';
 import { AIProcessing, MessageBubble } from './message-bubble';
-import { STARTER_PROMPTS } from './chat-presentation';
+import { STARTER_PROMPTS, starterText } from './chat-presentation';
 
 export const PRIVACY_NOTICE = 'Medi AI uses what you type in this conversation. Your connected MediLoop health measurements and records are not shared with Medi AI.';
 export const SAFETY_NOTICE = 'Health information, not medical diagnosis.';
-export function ChatScreen({ userId, conversationId }: { userId: string; conversationId?: string }) {
+export function ChatScreen({ userId, conversationId, starter }: { userId: string; conversationId?: string; starter?: string }) {
   const chat = useMemo(() => createChat(createChatService(userId), conversationId), [userId, conversationId]);
   const { animate, reduced } = useMotion();
   const feedback = useSuccessFeedback();
@@ -24,6 +25,13 @@ export function ChatScreen({ userId, conversationId }: { userId: string; convers
   const addingOlder = useRef(false);
   const [newMessages, setNewMessages] = useState(false);
   useEffect(() => { chat.activate(); void chat.refresh(); return chat.dispose; }, [chat]);
+  // A contextual entry (e.g. Home before an appointment) may prefill a fixed, generic draft.
+  // Nothing is sent until the user reviews it and taps Send.
+  const starterUsed = useRef(false);
+  useEffect(() => {
+    const text = conversationId ? null : starterText(starter);
+    if (text && !starterUsed.current) { starterUsed.current = true; chat.draft(text); }
+  }, [chat, conversationId, starter]);
   useEffect(() => {
     if (!state.arrivingIds.length) return;
     const timer = setTimeout(chat.clearArrivals, 240);
@@ -74,7 +82,7 @@ export function ChatScreen({ userId, conversationId }: { userId: string; convers
             {state.conversation && <Button title={state.loading ? 'Refreshing…' : 'Refresh messages'} secondary
               icon="refresh-cw" disabled={blocked} onPress={() => void chat.refresh()} />}
           </View>}
-          ListEmptyComponent={state.loading ? <ActivityIndicator color={t.color.accent} accessibilityLabel="Loading messages" />
+          ListEmptyComponent={state.loading ? <LoopLoader size={40} label="Loading messages" style={{ paddingVertical: 24 }} />
             : <View style={s.empty}><View style={s.avatar}><Icon name="message-circle" size={30} /></View>
               <Text style={ui.heading}>{conversationId ? 'No messages yet' : 'What’s on your mind?'}</Text>
               <Text style={[ui.body, s.center]}>Ask a health question or talk through something you want to understand.</Text>

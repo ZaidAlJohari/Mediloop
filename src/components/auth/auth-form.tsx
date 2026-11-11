@@ -1,9 +1,8 @@
 import { Link } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Text, View } from 'react-native';
-import { MediLoopMark } from '@/design/primitives';
+import { Text } from 'react-native';
 
-import { ActionButton, AuthPage, Feedback, FormField, styles } from './auth-ui';
+import { ActionButton, AuthBrand, AuthPage, Feedback, FormField, styles } from './auth-ui';
 
 import { authErrorMessage, validateCredentials, type AuthMode } from '@/features/auth/validation';
 import { getSupabase } from '@/lib/supabase';
@@ -52,9 +51,9 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
 
   return (
     <AuthPage>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><MediLoopMark /><Text style={styles.brand}>MediLoop</Text></View>
+      <AuthBrand />
       <Text style={styles.title}>{register ? 'Create Account' : 'Log In'}</Text>
-      <Text style={styles.subtitle}>{register ? 'Start with your email and a secure password.' : 'Welcome back. Your health, connected.'}</Text>
+      <Text style={styles.subtitle}>{register ? 'Start with your email and a secure password.' : 'Welcome back. Pick up where you left off.'}</Text>
       <FormField label="Email" value={email} onChangeText={setEmail} editable={!busy}
         autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" />
       <FormField label="Password" value={password} onChangeText={setPassword} editable={!busy}

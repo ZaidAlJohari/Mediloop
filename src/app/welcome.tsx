@@ -1,17 +1,45 @@
 import { router } from 'expo-router';
-import { Text, View } from 'react-native';
-import { MediLoopMark } from '@/design/primitives';
+import { StyleSheet, Text, View } from 'react-native';
+import { BrandMark, Wordmark } from '@/design/loop';
+import { theme as t } from '@/design/tokens';
 
 import { ActionButton, AuthPage, styles } from '@/components/auth/auth-ui';
+
+// Only what the app really does today. No claims about integrations or clinical use.
+const PROMISES = [
+  'Record the readings you take: blood pressure, heart rate, glucose and more.',
+  'Find hospitals, clinics and pharmacies near you in the UAE.',
+  'Keep medical documents in a private, PIN-locked vault.',
+  'Ask Medi AI to explain a term or prepare questions for your doctor.',
+] as const;
 
 export default function WelcomeScreen() {
   return (
     <AuthPage>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><MediLoopMark /><Text style={styles.brand}>MediLoop</Text></View>
-      <Text style={styles.title}>Your health. Connected.</Text>
-      <Text style={styles.subtitle}>Your personal health companion.</Text>
-      <ActionButton title="Log In" onPress={() => router.push('/login')} />
-      <ActionButton title="Create Account" secondary onPress={() => router.push('/register')} />
+      <View style={s.hero}>
+        <BrandMark width={148} />
+        <Wordmark size={26} />
+      </View>
+      <Text style={styles.display}>Your health.{'\n'}Connected.</Text>
+      <View style={s.list}>
+        {PROMISES.map(line => <View key={line} style={s.row}>
+          <View style={s.bullet} /><Text style={[styles.subtitle, s.flex]}>{line}</Text>
+        </View>)}
+      </View>
+      <View style={s.actions}>
+        <ActionButton title="Create Account" onPress={() => router.push('/register')} />
+        <ActionButton title="Log In" secondary onPress={() => router.push('/login')} />
+      </View>
+      <Text style={s.note}>MediLoop gives general health information, not medical advice. In an emergency in the UAE, call 998 for an ambulance.</Text>
     </AuthPage>
   );
 }
+const s = StyleSheet.create({
+  hero: { alignItems: 'flex-start', gap: 14, paddingBottom: 8 },
+  list: { gap: 12, paddingVertical: 4 },
+  row: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
+  bullet: { width: 8, height: 8, borderRadius: 4, marginTop: 8, backgroundColor: t.brand.mint },
+  flex: { flex: 1 },
+  actions: { gap: 12, paddingTop: 8 },
+  note: { color: t.color.muted, fontSize: t.type.caption, lineHeight: 18 },
+});

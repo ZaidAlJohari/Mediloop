@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, FlatList, Keyboard, Linking, Platform, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Keyboard, Linking, Platform, StyleSheet, Text, View } from 'react-native';
+import { LoopLoader } from '@/design/loop';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FormField } from '@/components/auth/auth-ui';
 import { Button, Card, Icon, IconButton, PageHeader, SectionHeader, ui } from '@/design/primitives';
@@ -89,7 +90,7 @@ export function NearbyContent() {
             <Button title="Open settings" secondary onPress={() => { void Linking.openSettings().catch(() => setLinkError(true)); }} />}
         </Card>}
         {state.phase === 'loading' && <View accessibilityLiveRegion="polite" accessibilityState={{ busy: true }} style={s.inline}>
-          <ActivityIndicator color={t.color.accent} /><Text style={ui.body}>Finding care within {state.radius / 1000} km...</Text>
+          <LoopLoader size={36} /><Text style={ui.body}>Finding care within {state.radius / 1000} km...</Text>
         </View>}
         {state.result && <>
           <FormField label="Filter these results" placeholder="Name or type of care" value={term} onChangeText={setTerm} maxLength={100}
