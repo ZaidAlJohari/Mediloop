@@ -155,6 +155,9 @@ export function createHandler(deps: Dependencies) {
     if (request.method !== 'POST') return reply({ error: 'method_not_allowed' }, 405);
     let userState: 'not_saved' | 'saved' | 'unknown' = 'not_saved';
     let assistantState: 'not_saved' | 'saved' | 'unknown' = 'not_saved';
+    // Daily cap reservation; released if Gemini never produced a usable reply.
+    let release: (() => Promise<void>) | null = null;
+    let providerSucceeded = false;
     try {
       const authorization = request.headers.get('authorization');
       if (!authorization || !/^Bearer \S+$/i.test(authorization)) throw new SafeError(401, 'unauthorized');
@@ -190,6 +193,30 @@ export function createHandler(deps: Dependencies) {
         if (rows.length !== 1) throw new SafeError(404, 'conversation_not_found');
       };
       await owned();
+      // Daily caps (30 per user, 1000 service-wide, UAE day) are enforced in Postgres as the caller,
+      // before any message write or provider call. Limits live in the database, never in the request.
+      const quota = await call(base + '/rest/v1/rpc/consume_ai_request', { method: 'POST', headers: callerHeaders, body: '{}' });
+      if (!quota.ok) throw new SafeError(503, 'quota_unavailable');
+      let reservation: Record<string, unknown>;
+      try { reservation = object(await quota.json()); } catch { throw new SafeError(503, 'quota_unavailable'); }
+      if (reservation.allowed !== true) {
+        if (reservation.reason === 'user_limit') throw new SafeError(429, 'daily_limit_reached');
+        if (reservation.reason === 'global_limit') throw new SafeError(429, 'service_daily_limit_reached');
+        throw new SafeError(503, 'quota_unavailable');
+      }
+      const reservedDay = reservation.day;
+      if (typeof reservedDay !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(reservedDay)) throw new SafeError(503, 'quota_unavailable');
+      release = async () => {
+        try {
+          const released = await deps.fetch(base + '/rest/v1/rpc/release_ai_request', { method: 'POST',
+            headers: { apikey: secret, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ p_user_id: user.id, p_day: reservedDay }), signal: AbortSignal.timeout(10000) });
+          if (!released.ok) throw new Error();
+        } catch {
+          try { deps.diagnostic?.({ upstream_http_status: 0, category: 'quota_release_failed' }); }
+          catch { /* Never expose exception details. */ }
+        }
+      };
       userState = 'unknown'; // A lost write response does not prove rollback.
       const saved = await call(base + '/rest/v1/ai_messages', {
         method: 'POST', headers: { ...callerHeaders, Prefer: 'return=representation' },
@@ -232,6 +259,7 @@ export function createHandler(deps: Dependencies) {
       try { providerBody = await response.json(); }
       catch { throw new SafeError(502, 'invalid_ai_output'); }
       const content = extractText(providerBody);
+      providerSucceeded = true; // From here the request counts against the cap.
       await owned(); // Recheck through caller RLS immediately before the sole elevated write.
       assistantState = 'unknown';
       const assistant = await call(base + '/rest/v1/ai_messages', {
@@ -247,6 +275,7 @@ export function createHandler(deps: Dependencies) {
         assistant: { id: message.id, role: 'assistant', content, created_at: message.created_at },
         used_health_context: false, health_measurement_count: 0 });
     } catch (error) {
+      if (release && !providerSucceeded) await release();
       const failure = safeFailure(error);
       return reply({ error: failure.code, user_message_state: userState,
         assistant_message_state: assistantState }, failure.status);

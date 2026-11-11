@@ -178,3 +178,21 @@ test('leaving during conversation creation stops generation follow-up', async ()
   chat.draft('One'); const pending = chat.send(); chat.dispose(); release(); await pending;
   assert.equal(calls.invoke.length, 0);
 });
+
+test('daily limit keeps the draft, explains the UAE-midnight reset and does not enter recovery', async () => {
+  for (const [code, pattern] of [['daily_limit_reached', /today’s 30 Medi AI messages.*midnight UAE time.*draft is still here/], ['service_daily_limit_reached', /daily limit for everyone.*midnight UAE time/]]) {
+    const failure = m.readFailure({ error: code, user_message_state: 'not_saved', assistant_message_state: 'not_saved' });
+    assert.equal(failure.limit, code);
+    const { chat } = fixture({ invoke: async () => { throw failure; } });
+    chat.activate(); chat.draft('Keep me'); await chat.send();
+    const s = chat.snapshot();
+    assert.match(s.error, pattern); assert.equal(s.draft, 'Keep me'); assert.equal(s.recovery, false); assert.equal(s.busy, false);
+  }
+  assert.equal(m.readFailure({ error: 'something_else' }).limit, null);
+  assert.equal(m.readFailure({ error: 'daily_limit_reached', user_message_state: 'saved' }).userState, 'saved');
+});
+test('a limit code with an uncertain save still uses the safe recovery path', async () => {
+  const { chat } = fixture({ invoke: async () => { throw new m.ChatFailure('unknown', 'not_saved', 'daily_limit_reached'); } });
+  chat.activate(); chat.draft('Maybe saved'); await chat.send();
+  assert.equal(chat.snapshot().recovery, true); assert.doesNotMatch(chat.snapshot().error, /30 Medi AI messages/);
+});

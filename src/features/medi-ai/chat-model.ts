@@ -4,11 +4,17 @@ export type Message = { id: string; conversation_id: string; role: 'user' | 'ass
 export type Cursor = { id: string; at: string };
 export type Page<T> = { rows: T[]; next: Cursor | null };
 export type SavedState = 'saved' | 'not_saved' | 'unknown';
+export type LimitCode = 'daily_limit_reached' | 'service_daily_limit_reached';
 export class ChatFailure extends Error {
-  constructor(public userState: SavedState = 'unknown', public assistantState: SavedState = 'unknown') {
+  constructor(public userState: SavedState = 'unknown', public assistantState: SavedState = 'unknown', public limit: LimitCode | null = null) {
     super('chat_request_failed');
   }
 }
+// Daily caps reset at midnight UAE time (server: Asia/Dubai). Drafts are always kept.
+export const LIMIT_MESSAGES: Record<LimitCode, string> = {
+  daily_limit_reached: 'You have used today’s 30 Medi AI messages. They reset at midnight UAE time. Your draft is still here.',
+  service_daily_limit_reached: 'Medi AI has reached its daily limit for everyone. Please try again after midnight UAE time. Your draft is still here.',
+};
 export const MAX_MESSAGE = 32000;
 export function titleFromMessage(input: string) {
   const normalized = input.trim().replace(/\s+/gu, ' ');
@@ -52,7 +58,8 @@ export function recentConversations(rows: Conversation[]) {
 export function readFailure(body: unknown) {
   const b = body && typeof body === 'object' ? body as Record<string, unknown> : {};
   const state = (value: unknown): SavedState => value === 'saved' || value === 'not_saved' ? value : 'unknown';
-  return new ChatFailure(state(b.user_message_state), state(b.assistant_message_state));
+  const limit = b.error === 'daily_limit_reached' || b.error === 'service_daily_limit_reached' ? b.error : null;
+  return new ChatFailure(state(b.user_message_state), state(b.assistant_message_state), limit);
 }
 export function confirmedResponse(body: unknown, conversationId: string, requestId: string) {
   if (!body || typeof body !== 'object') return false;
@@ -161,6 +168,7 @@ export function createChat(io: ChatIO, existingId?: string) {
       } catch (error) {
         const failure = error instanceof ChatFailure ? error : new ChatFailure();
         const uncertain = invoked && (succeeded || failure.userState !== 'not_saved' || failure.assistantState !== 'not_saved');
+        if (!succeeded && !uncertain && failure.limit) { update({ error: LIMIT_MESSAGES[failure.limit], recovery: false, refreshed: false }); return; }
         const detail = succeeded
           ? 'Your reply was saved, but could not be loaded. Refresh to see the conversation.'
           : uncertain

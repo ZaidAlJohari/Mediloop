@@ -62,6 +62,8 @@ test('Gemini extraction rejects malformed, blocked, incomplete, empty and oversi
 test('AI error mapping never exposes raw provider/database errors', () => {
   assert.deepEqual(m.safeFailure(new Error('sensitive internal payload')), {status:503,code:'request_failed'});
 });
+// Secret-key calls other than the daily-cap refund (i.e. assistant persistence).
+const elevatedWrites=h=>h.calls.filter(c=>c.headers.apikey==='sb_secret_test'&&!c.url.endsWith('/rpc/release_ai_request'));
 function harness(options={}) {
   const calls=[];
   let ownership=0;
@@ -82,6 +84,8 @@ function harness(options={}) {
       if(options.malformedJson) return new Response('{',{status:200});
       return json(options.providerError?(options.providerBody||{}):(options.rawOutput ?? output(options.output ?? 'Provider test text')),options.providerError?(options.providerStatus||500):200);
     }
+    if(parsed.pathname.endsWith('/rpc/consume_ai_request')) return json(options.quota ?? {allowed:true,day:'2026-11-12',user_limit:30,user_used:1},options.quotaStatus||200);
+    if(parsed.pathname.endsWith('/rpc/release_ai_request')) { if(options.releaseFailure) throw new Error('private release failure'); return json(true); }
     if(init.method==='POST'){
       const body=JSON.parse(init.body);
       if(body.role==='user') return json([{...body,created_at:'2026-10-02T01:00:00.000001Z'}],options.duplicate?409:201);
@@ -113,7 +117,7 @@ test('AI successful flow elevates only assistant insert and reports absent conte
   const privileged=h.calls.filter(c=>c.headers.apikey==='sb_secret_test');assert.equal(privileged.length,1);
   assert.equal(JSON.parse(privileged[0].body).role,'assistant');
   assert.equal(privileged[0].headers.Authorization,undefined);
-  const userWrite=h.calls.find(c=>c.method==='POST'&&c.headers.apikey==='sb_publishable_test');
+  const userWrite=h.calls.find(c=>c.method==='POST'&&c.url.endsWith('/ai_messages')&&c.headers.apikey==='sb_publishable_test');
   assert.equal(JSON.parse(userWrite.body).id,requestId);assert.equal(userWrite.headers.Authorization,'Bearer test-session');
   assert.equal(h.calls.filter(c=>c.url.includes('ai_conversations')).length,2);
 });
@@ -139,15 +143,15 @@ test('AI duplicate request stops before generation, preventing automatic replay'
 test('AI provider failure retains user message and never writes an assistant',async()=>{
   const h=harness({providerError:true});const r=await h.invoke();const body=await r.json();
   assert.equal(r.status,502);assert.equal(body.user_message_state,'saved');assert.equal(body.assistant_message_state,'not_saved');
-  assert.equal(h.calls.some(c=>c.headers.apikey==='sb_secret_test'),false);
+  assert.equal(elevatedWrites(h).length>0,false);
 });
 test('AI oversized output is rejected without assistant persistence',async()=>{
   const h=harness({output:'x'.repeat(32001)});assert.equal((await h.invoke()).status,502);
-  assert.equal(h.calls.some(c=>c.headers.apikey==='sb_secret_test'),false);
+  assert.equal(elevatedWrites(h).length>0,false);
 });
 test('AI rechecks ownership after generation and fails safely if conversation was deleted',async()=>{
   const h=harness({deleted:true});assert.equal((await h.invoke()).status,404);
-  assert.equal(h.calls.some(c=>c.headers.apikey==='sb_secret_test'),false);
+  assert.equal(elevatedWrites(h).length>0,false);
 });
 test('AI ambiguous assistant write does not report success or expose provider text',async()=>{
   const h=harness({assistantFailure:true});const r=await h.invoke();const body=await r.json();
@@ -223,7 +227,7 @@ test('HTTP failure emits only safe server diagnostics while keeping client error
   assert.equal(r.status,429);
   assert.deepEqual(events,[{upstream_http_status:429,category:'quota_or_rate_limit'}]);
   assert.deepEqual(body,{error:'ai_unavailable',user_message_state:'saved',assistant_message_state:'not_saved'});
-  assert.equal(h.calls.some(c=>c.headers.apikey==='sb_secret_test'),false);
+  assert.equal(elevatedWrites(h).length>0,false);
 });
 test('diagnostics are absent on success and cannot turn a failed provider request into success',async()=>{
   let count=0;
@@ -243,7 +247,7 @@ test('Gemini provider 4xx and 5xx never persist assistant or expose provider err
     const r=await h.invoke();const body=await r.json();
     assert.equal(body.error,'ai_unavailable');
     assert.equal(body.user_message_state,'saved');assert.equal(body.assistant_message_state,'not_saved');
-    assert.equal(h.calls.some(c=>c.headers.apikey==='sb_secret_test'),false);
+    assert.equal(elevatedWrites(h).length>0,false);
     assert.equal(JSON.stringify([body,events]).includes('PRIVATE_SENTINEL'),false);
     assert.equal(JSON.stringify([body,events]).includes('test-provider'),false);
   }
@@ -263,7 +267,7 @@ test('Gemini malformed or empty provider responses never persist assistant',asyn
   for(const options of [{malformedJson:true},{rawOutput:{}},{output:''},{rawOutput:{candidates:[]}}]){
     const h=harness(options);const r=await h.invoke();
     assert.equal((await r.json()).error,'invalid_ai_output');
-    assert.equal(h.calls.some(c=>c.headers.apikey==='sb_secret_test'),false);
+    assert.equal(elevatedWrites(h).length>0,false);
   }
 });
 test('Gemini active path never reads OpenAI key or trusts legacy model override',async()=>{
@@ -290,4 +294,52 @@ test('trusted emergency guidance is location-neutral with no hardcoded country n
   assert.match(m.INSTRUCTIONS,/reliable application-supplied location context/);
   assert.match(m.INSTRUCTIONS,/do not infer location from language or chat history/);
   assert.doesNotMatch(m.INSTRUCTIONS,/\b(?:911|999|998|112)\b/);
+});
+
+// ---- Daily caps (30/user, 1000/service per UAE day) ----
+const path=c=>new URL(c.url).pathname;
+const releases=h=>h.calls.filter(c=>path(c).endsWith('/rpc/release_ai_request'));
+const geminiCalls=h=>h.calls.filter(c=>c.url.includes('generativelanguage.googleapis.com'));
+test('Caps: reservation runs as the caller after ownership and before any write, passing no limits',async()=>{
+  const h=harness();assert.equal((await h.invoke()).status,200);
+  const order=h.calls.map(c=>path(c));
+  const quota=order.indexOf('/rest/v1/rpc/consume_ai_request');
+  assert.ok(quota>order.indexOf('/rest/v1/ai_conversations'));assert.ok(quota<order.indexOf('/rest/v1/ai_messages'));
+  const call=h.calls.find(c=>path(c).endsWith('/rpc/consume_ai_request'));
+  assert.equal(call.body,'{}');assert.equal(call.headers.Authorization,'Bearer test-session');assert.equal(call.headers.apikey,'sb_publishable_test');
+  assert.equal(releases(h).length,0);
+});
+test('Caps: user limit returns 429 daily_limit_reached before saving or calling Gemini',async()=>{
+  const h=harness({quota:{allowed:false,reason:'user_limit',day:'2026-11-12',user_limit:30,user_used:30}});
+  const r=await h.invoke();const body=await r.json();
+  assert.equal(r.status,429);assert.deepEqual(body,{error:'daily_limit_reached',user_message_state:'not_saved',assistant_message_state:'not_saved'});
+  assert.equal(h.calls.some(c=>path(c).endsWith('/ai_messages')),false);assert.equal(geminiCalls(h).length,0);assert.equal(releases(h).length,0);
+});
+test('Caps: service-wide limit has its own code; unknown or failed quota fails closed',async()=>{
+  const g=await harness({quota:{allowed:false,reason:'global_limit',day:'2026-11-12'}}).invoke();
+  assert.equal(g.status,429);assert.equal((await g.json()).error,'service_daily_limit_reached');
+  for(const options of [{quotaStatus:500},{quota:{allowed:false,reason:'unauthenticated'}},{quota:{allowed:true}},{quota:[]},{quota:{allowed:'true',day:'2026-11-12'}}]){
+    const h=harness(options);const r=await h.invoke();
+    assert.equal(r.status,503);assert.equal((await r.json()).error,'quota_unavailable');assert.equal(geminiCalls(h).length,0);
+    assert.equal(h.calls.some(c=>path(c).endsWith('/ai_messages')),false);
+  }
+});
+test('Caps: Gemini failures refund the reservation once, with the secret key only',async()=>{
+  for(const options of [{providerError:true,providerStatus:503},{providerError:true,providerStatus:429},{networkError:new Error('down')},{malformedJson:true},{output:'x'.repeat(32001)}]){
+    const h=harness(options);await h.invoke();
+    const r=releases(h);assert.equal(r.length,1,JSON.stringify(options));
+    assert.deepEqual(JSON.parse(r[0].body),{p_user_id:user,p_day:'2026-11-12'});
+    assert.equal(r[0].headers.apikey,'sb_secret_test');assert.equal(r[0].headers.Authorization,undefined);
+  }
+});
+test('Caps: a duplicate request that never reaches Gemini is refunded; a usable reply is not',async()=>{
+  const dup=harness({duplicate:true});assert.equal((await dup.invoke()).status,409);assert.equal(releases(dup).length,1);assert.equal(geminiCalls(dup).length,0);
+  const saveFail=harness({assistantFailure:true});assert.equal((await saveFail.invoke()).status,503);assert.equal(releases(saveFail).length,0);
+  const deleted=harness({deleted:true});await deleted.invoke();assert.equal(geminiCalls(deleted).length,1);assert.equal(releases(deleted).length,0);
+});
+test('Caps: a failed refund keeps the original safe error and emits only an allowlisted diagnostic',async()=>{
+  const events=[];const h=harness({providerError:true,releaseFailure:true,diagnostic:e=>events.push(e)});
+  const r=await h.invoke();assert.equal(r.status,502);assert.equal((await r.json()).error,'ai_unavailable');
+  assert.ok(events.some(e=>e.category==='quota_release_failed'&&e.upstream_http_status===0));
+  assert.equal(JSON.stringify(events).includes('private release failure'),false);
 });
