@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { AppState, Platform } from 'react-native';
-import { createNearbyService } from './nearby-data';
+import { createSnapshotService } from './nearby-data';
 import { createNearbyController } from './nearby-state';
 import { locateNearby } from './nearby-location';
 
 export function useNearby() {
   const controller = useMemo(() => {
-    const service = createNearbyService();
+    const service = createSnapshotService();
     return createNearbyController({ locate: locateNearby, search: service.search, clear: service.clear });
   }, []);
   const state = useSyncExternalStore(controller.subscribe, controller.snapshot, controller.snapshot);

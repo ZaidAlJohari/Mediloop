@@ -6,7 +6,7 @@ import { FormField } from '@/components/auth/auth-ui';
 import { Button, Card, Icon, IconButton, PageHeader, SectionHeader, ui } from '@/design/primitives';
 import { MotionPressable, useMotion } from '@/design/motion';
 import { theme as t } from '@/design/tokens';
-import { CATEGORIES, CATEGORY_LABELS, filterPlaces, RADII, safePhone, safeWebsite, type Place } from './nearby-data';
+import { CATEGORIES, CATEGORY_LABELS, filterPlaces, formatDataDate, MAX_PLACES, RADII, safePhone, safeWebsite, type Place } from './nearby-data';
 import { NEARBY_ERRORS } from './nearby-state';
 import { useNearby } from './use-nearby';
 import NearbyMap from './nearby-map';
@@ -53,7 +53,7 @@ export function NearbyContent() {
         {!state.origin && <Card style={s.compact}>
           <View style={s.inline}><Icon name="navigation" /><Text style={ui.heading}>Care starts nearby</Text></View>
           <Text style={ui.body}>Use a one-time location estimate to find hospitals, clinics, doctors and pharmacies.</Text>
-          <Text style={ui.caption}>Your search area is shared with a public Overpass service and the map provider. It stays out of your profile and Medi AI.</Text>
+          <Text style={ui.caption}>Care search runs on your phone using a built-in OpenStreetMap directory, so your location is not sent to a search service. The map provider still loads the area shown. Your location stays out of your profile and Medi AI.</Text>
           <Button title={state.phase === 'locating' ? 'Finding your location' : 'Use my location'} icon="navigation"
             loading={state.phase === 'locating'} disabled={busy} onPress={() => void controller.useLocation()} />
         </Card>}
@@ -85,8 +85,6 @@ export function NearbyContent() {
         {error && <Card style={s.compact}>
           <Text accessibilityRole="alert" style={ui.heading}>{error.title}</Text><Text style={ui.body}>{error.detail}</Text>
           <Button title="Retry" icon="refresh-cw" secondary onPress={() => void (state.origin ? controller.refresh() : controller.useLocation())} />
-          {state.origin && !state.alternate && ['timeout','overloaded','malformed','unavailable'].includes(state.error!) &&
-            <Button title="Try alternate data service" secondary onPress={() => void controller.refresh(true)} />}
           {!state.origin && Platform.OS !== 'web' && ['denied','services_disabled'].includes(state.error!) &&
             <Button title="Open settings" secondary onPress={() => { void Linking.openSettings().catch(() => setLinkError(true)); }} />}
         </Card>}
@@ -100,12 +98,13 @@ export function NearbyContent() {
             {Platform.OS !== 'web' && <IconButton label={mapVisible ? 'Hide map and use list' : 'Show map'} icon={mapVisible ? 'list' : 'map'} onPress={() => setMapVisible(v => !v)} />}
             {Platform.OS !== 'web' && mapVisible && <IconButton label="Recenter map on search origin" icon="crosshair" onPress={() => setRecenter(n => n + 1)} />}
           </View>
-          {state.result.limited && <Text style={ui.caption}>Results were limited in this busy area. This is not a complete directory; try a smaller radius.</Text>}
+          {state.result.limited && <Text style={ui.caption}>Showing the {MAX_PLACES} closest places in this busy area. This is not a complete directory.</Text>}
           {state.origin && mapVisible && <NearbyMap origin={state.origin} radius={state.radius} places={filtered} selected={selected?.osmId ?? null}
             recenter={recenter} onSelect={onSelect} onExternal={onExternal} />}
           {Platform.OS !== 'web' && filtered.length > 80 && mapVisible && <Text style={ui.caption}>Map shows up to 80 places. All fetched results are in the list.</Text>}
         <MotionPressable accessibilityRole="link" accessibilityLabel="OpenStreetMap contributors and data license" onPress={() => onExternal('https://www.openstreetmap.org/copyright')}
-          style={({ pressed }) => [s.attribution, pressed && s.dim]}><Text style={s.source}>© OpenStreetMap contributors · ODbL</Text><Icon name="external-link" size={14} /></MotionPressable>
+          style={({ pressed }) => [s.attribution, pressed && s.dim]}><Text style={s.source}>© OpenStreetMap contributors, ODbL</Text><Icon name="external-link" size={14} /></MotionPressable>
+          {state.result.dataDate && <Text style={ui.caption}>Directory data as of {formatDataDate(state.result.dataDate)}. Places may have opened, closed or moved since.</Text>}
           <Text style={ui.caption}>Distances are approximate straight-line distances, not travel distances. OSM coverage and facility details may be incomplete.</Text>
           {selected && <View style={s.group}><SectionHeader title="Selected place" action="Clear selection" onPress={() => controller.select(null)} />
             <PlaceCard place={selected} selected onSelect={onSelect} onExternal={onExternal} /></View>}

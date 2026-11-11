@@ -10,12 +10,13 @@ export const NEARBY_ERRORS: Record<string, { title: string; detail: string }> = 
   location_timeout: { title: 'Finding your location took too long', detail: 'Try again when your device has a clearer signal.' },
   web_unavailable: { title: 'This browser cannot share location', detail: 'Use a browser that supports location on HTTPS or localhost.' },
   offline: { title: 'You appear to be offline', detail: 'Connect to the internet, then retry your search.' },
-  timeout: { title: 'The care search took too long', detail: 'The public data service may be busy. Retry later or try the alternate service once.' },
-  overloaded: { title: 'The care search is busy', detail: 'The public data service is overloaded. Wait a little, or try the alternate service once.' },
-  malformed: { title: 'The care data could not be read', detail: 'No unverified results are shown. Retry later or try the alternate service.' },
+  timeout: { title: 'The care search took too long', detail: 'Retry in a moment.' },
+  overloaded: { title: 'The care search is busy', detail: 'Wait a little, then retry.' },
+  malformed: { title: 'The care data could not be read', detail: 'No unverified results are shown. Update the app, then retry.' },
   too_large: { title: 'This area returned too much data', detail: 'Try a smaller radius to keep the search manageable.' },
   cooldown: { title: 'Please wait a moment', detail: 'Leave at least five seconds between searches, then retry.' },
-  unavailable: { title: 'Care search is unavailable', detail: 'Check your connection and retry, or try the alternate public service once.' },
+  unavailable: { title: 'Care search is unavailable', detail: 'The built-in care directory could not load. Close Nearby, reopen it and retry.' },
+  outside_coverage: { title: 'Nearby covers the UAE for now', detail: 'Your location looks outside the UAE. For immediate help, contact local emergency services.' },
 };
 export type ForegroundIO = { available: () => boolean; services: () => Promise<boolean>;
   permission: () => Promise<{ granted: boolean }>; position: () => Promise<Origin> };

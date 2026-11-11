@@ -10,8 +10,8 @@ export type Origin = Point & { accuracy: number | null };
 export type Place = Point & { osmId: string; osmIds: string[]; name: string | null; category: PlaceCategory;
   address: string | null; distanceMeters: number; phone: string | null; website: string | null; openingHours: string | null;
   emergencyCapability: 'yes' | 'no' | 'unknown'; rawRelevantTypes: string[] };
-export type NearbyResult = { places: Place[]; limited: boolean; fetchedAt: number };
-export type NearbyErrorCode = 'invalid_search' | 'offline' | 'timeout' | 'overloaded' | 'unavailable' | 'malformed' | 'too_large' | 'cancelled' | 'cooldown';
+export type NearbyResult = { places: Place[]; limited: boolean; fetchedAt: number; dataDate?: string };
+export type NearbyErrorCode = 'invalid_search' | 'offline' | 'timeout' | 'overloaded' | 'unavailable' | 'malformed' | 'too_large' | 'cancelled' | 'cooldown' | 'outside_coverage';
 export class NearbyError extends Error { constructor(public code: NearbyErrorCode) { super(code); } }
 export const MAX_OBJECTS = 600;
 export const MAX_PLACES = 200;
@@ -77,6 +77,11 @@ export function areaUrl(point: Point) {
 export function formatDistance(meters: number) {
   return meters < 10 ? '<10 m' : meters < 1000 ? `${Math.max(10, Math.round(meters / 10) * 10)} m` : `${(meters / 1000).toFixed(1)} km`;
 }
+// Fixed English month names so the label is identical on every device and in tests.
+export function formatDataDate(iso: string) {
+  const d = new Date(iso); if (!Number.isFinite(d.getTime())) return 'an unknown date';
+  return `${d.getUTCDate()} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+}
 export function placeName(place: Place) { return place.name ?? `Unnamed ${place.category === 'doctors' ? "doctor's practice" : place.category}`; }
 function categoryOf(tags: Record<string, unknown>): PlaceCategory | null {
   const amenities: Record<string, PlaceCategory> = { hospital: 'hospital', clinic: 'clinic', doctors: 'doctors', pharmacy: 'pharmacy' };
@@ -128,7 +133,8 @@ export function markerPlaces(places: Place[], selected: string | null) {
   return limited;
 }
 
-// Cache is owned by the screen session and explicitly cleared on leaving Nearby.
+// Live Overpass client. Not used by the app since the offline snapshot below; kept (with its tests)
+// for a possible future server-side refresh. Cache is owned by the screen session and cleared on leaving Nearby.
 export function createNearbyService(fetcher: typeof fetch = fetch, now = Date.now, timeoutMs = 20000) {
   const cache = new Map<string, { result: NearbyResult; expires: number }>();
   const pending = new Map<string, Promise<NearbyResult>>();
@@ -190,4 +196,62 @@ export function createNearbyService(fetcher: typeof fetch = fetch, now = Date.no
     pending.set(key, operation); return operation;
   };
   return { search, clear };
+}
+
+// ---- Offline snapshot (default since Nov 2026: public Overpass servers were unreliable) ----
+// The snapshot is OpenStreetMap data (© OpenStreetMap contributors, ODbL) built by
+// scripts/build-nearby-snapshot.mjs. Searching happens entirely on the device: the origin is
+// never sent anywhere, and results go through the same normalize() rules as live data.
+export type SnapshotPlace = [type: string, id: number, lat: number, lon: number, tags: Record<string, string>];
+export type NearbySnapshot = { format: 1; dataDate: string; coverage: [number, number][]; places: SnapshotPlace[] };
+export function inCoverage(point: Point, outline: [number, number][]) {
+  let inside = false;
+  for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) {
+    const [xi, yi] = outline[i], [xj, yj] = outline[j];
+    if ((yi > point.latitude) !== (yj > point.latitude)
+      && point.longitude < (xj - xi) * (point.latitude - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+function checkedSnapshot(value: unknown): NearbySnapshot {
+  const s = row(value);
+  if (s.format !== 1 || typeof s.dataDate !== 'string' || !Number.isFinite(Date.parse(s.dataDate))
+    || !Array.isArray(s.coverage) || s.coverage.length < 3 || !Array.isArray(s.places)) throw new NearbyError('malformed');
+  return s as unknown as NearbySnapshot;
+}
+export function searchSnapshot(snapshot: NearbySnapshot, origin: Point, radius: number, now = Date.now()): NearbyResult {
+  validateSearch(origin, radius);
+  if (!inCoverage(origin, snapshot.coverage)) throw new NearbyError('outside_coverage');
+  // Cheap bounding box first, then exact great-circle distance.
+  const dLat = radius / 111320, dLon = radius / (111320 * Math.max(0.01, Math.cos(origin.latitude * Math.PI / 180)));
+  const near: { e: SnapshotPlace; m: number }[] = [];
+  for (const e of snapshot.places) {
+    if (!Array.isArray(e) || Math.abs(e[2] - origin.latitude) > dLat || Math.abs(e[3] - origin.longitude) > dLon) continue;
+    const point = { latitude: e[2], longitude: e[3] };
+    if (!validPoint(point)) continue;
+    const m = distance(origin, point); if (m <= radius) near.push({ e, m });
+  }
+  // Keep the same object budget as the live query: closest first, one extra signals "limited".
+  near.sort((a, b) => a.m - b.m);
+  const elements = near.slice(0, MAX_OBJECTS + 1).map(({ e: [type, id, lat, lon, tags] }) =>
+    type === 'node' ? { type, id, lat, lon, tags } : { type, id, center: { lat, lon }, tags });
+  return { ...normalize({ elements }, origin, radius), fetchedAt: now, dataDate: snapshot.dataDate };
+}
+export function createSnapshotService(load: () => Promise<unknown> = () => import('./data/uae-health-places.json'), now = Date.now) {
+  let loading: Promise<NearbySnapshot> | null = null;
+  let epoch = 0;
+  const snapshot = () => {
+    loading ??= load().then(m => checkedSnapshot(row(m).default ?? m)).catch(e => {
+      loading = null; throw e instanceof NearbyError ? e : new NearbyError('unavailable');
+    });
+    return loading;
+  };
+  const search = async (origin: Point, radius: Radius): Promise<NearbyResult> => {
+    validateSearch(origin, radius);
+    const version = epoch, data = await snapshot();
+    if (version !== epoch) throw new NearbyError('cancelled');
+    return searchSnapshot(data, origin, radius, now());
+  };
+  // The snapshot is public data; only the per-search origin is discarded on clear.
+  return { search, clear: () => { epoch++; } };
 }
