@@ -1,0 +1,144 @@
+import { router } from 'expo-router';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, Modal, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Button, Card, Icon, IconButton, ui } from '@/design/primitives';
+import { theme as t } from '@/design/tokens';
+import { createChat, MAX_MESSAGE, validMessage, type Message } from './chat-model';
+import { createChatService } from './chat-service';
+import { MotionPressable, useMotion, useSuccessFeedback } from '@/design/motion';
+import { AIProcessing, MessageBubble } from './message-bubble';
+import { STARTER_PROMPTS } from './chat-presentation';
+
+export const PRIVACY_NOTICE = 'Medi AI uses what you type in this conversation. Your connected MediLoop health measurements and records are not shared with Medi AI.';
+export const SAFETY_NOTICE = 'Health information, not medical diagnosis.';
+export function ChatScreen({ userId, conversationId }: { userId: string; conversationId?: string }) {
+  const chat = useMemo(() => createChat(createChatService(userId), conversationId), [userId, conversationId]);
+  const { animate, reduced } = useMotion();
+  const feedback = useSuccessFeedback();
+  const state = useSyncExternalStore(chat.subscribe, chat.snapshot, chat.snapshot);
+  const [info, setInfo] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const list = useRef<FlatList<Message>>(null);
+  const nearBottom = useRef(true);
+  const addingOlder = useRef(false);
+  const [newMessages, setNewMessages] = useState(false);
+  useEffect(() => { chat.activate(); void chat.refresh(); return chat.dispose; }, [chat]);
+  useEffect(() => {
+    if (!state.arrivingIds.length) return;
+    const timer = setTimeout(chat.clearArrivals, 240);
+    return () => clearTimeout(timer);
+  }, [chat, state.arrivingIds]);
+  // Account-keyed screen and subscriptions isolate state. Pending work may finish saving on the server.
+  const count = Array.from(state.draft).length;
+  const blocked = state.busy || state.loading;
+  function bottom() { nearBottom.current = true; setNewMessages(false); list.current?.scrollToEnd({ animated: animate }); }
+  async function send() {
+    if (state.busy || state.loading || state.recovery || !validMessage(state.draft)) return;
+    nearBottom.current = true; setNewMessages(false);
+    await chat.send();
+    if (chat.snapshot().arrivingIds.length && !chat.snapshot().error) feedback();
+  }
+  function back() { if (router.canGoBack()) router.back(); else router.replace('/ai'); }
+  return <SafeAreaView style={s.safe}>
+    <KeyboardAvoidingView style={s.flex} behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}>
+      <View style={s.shell}>
+        <View style={s.header}>
+          <IconButton label="Back to conversations" icon="arrow-left" onPress={back} disabled={state.busy} />
+          <View style={s.identity}><Text numberOfLines={1} style={ui.heading}>Medi AI</Text>
+            <Text numberOfLines={1} style={ui.caption}>{state.conversation?.title || 'New conversation'}</Text></View>
+          <IconButton label="About Medi AI and privacy" icon="info" onPress={() => setInfo(value => !value)} />
+          {state.conversation && <IconButton label="Delete conversation" icon="trash-2"
+            disabled={blocked} onPress={() => setConfirmDelete(true)} />}
+        </View>
+        {info && <View style={s.notice}><Text style={ui.body}>{PRIVACY_NOTICE}</Text></View>}
+        <View style={s.noticeRow}><Icon name="shield" size={13} color={t.color.muted} /><Text style={ui.caption}>{SAFETY_NOTICE}</Text></View>
+        <FlatList ref={list} style={s.flex} contentContainerStyle={s.messages} data={state.messages}
+          keyExtractor={item => item.id} keyboardShouldPersistTaps="handled"
+          maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
+          keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+          onLayout={() => { if (nearBottom.current) list.current?.scrollToEnd({ animated: false }); }}
+          onScroll={event => {
+            const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
+            nearBottom.current = contentSize.height - contentOffset.y - layoutMeasurement.height < 100;
+            if (nearBottom.current) setNewMessages(false);
+          }} scrollEventThrottle={100}
+          onContentSizeChange={() => {
+            if (addingOlder.current) { addingOlder.current = false; return; }
+            if (nearBottom.current) list.current?.scrollToEnd({ animated: animate && state.arrivingIds.length > 0 });
+            else setNewMessages(true);
+          }}
+          ListHeaderComponent={<View style={s.listActions}>
+            {state.next && <Button title="Load earlier messages" secondary disabled={blocked}
+              onPress={() => { addingOlder.current = true; nearBottom.current = false; void chat.refresh(true); }} />}
+            {state.conversation && <Button title={state.loading ? 'Refreshing…' : 'Refresh messages'} secondary
+              icon="refresh-cw" disabled={blocked} onPress={() => void chat.refresh()} />}
+          </View>}
+          ListEmptyComponent={state.loading ? <ActivityIndicator color={t.color.accent} accessibilityLabel="Loading messages" />
+            : <View style={s.empty}><View style={s.avatar}><Icon name="message-circle" size={30} /></View>
+              <Text style={ui.heading}>{conversationId ? 'No messages yet' : 'What’s on your mind?'}</Text>
+              <Text style={[ui.body, s.center]}>Ask a health question or talk through something you want to understand.</Text>
+              <Text style={[ui.caption, s.center]}>{PRIVACY_NOTICE}</Text>
+              {!state.draft.trim() && <View style={s.prompts}>{STARTER_PROMPTS.map(prompt =>
+                <MotionPressable key={prompt.label} accessibilityRole="button" accessibilityLabel={'Use prompt: ' + prompt.label} disabled={blocked || state.recovery}
+                  accessibilityState={{ disabled: blocked || state.recovery }} onPress={() => chat.draft(prompt.text)} style={({ pressed }) => [s.prompt, pressed && { opacity: 0.7 }]}>
+                  <Text style={s.promptText}>{prompt.label}</Text><Icon name="arrow-up-left" size={15} />
+                </MotionPressable>)}</View>}</View>}
+          renderItem={({ item }) => <MessageBubble message={item} arriving={state.arrivingIds.includes(item.id)} />}
+          ListFooterComponent={state.processing ? <AIProcessing /> : state.busy ? <View style={s.sending} accessibilityLiveRegion="polite">
+            <ActivityIndicator color={t.color.accent} /><Text style={ui.body}>{confirmDelete ? 'Deleting conversation…' : 'Updating conversation…'}</Text></View> : null}
+        />
+        {newMessages && <Button title="Go to latest messages" secondary onPress={bottom} />}
+        {state.error && <View style={s.error} accessibilityLiveRegion="polite">
+          <Text style={s.errorText}>{state.error}</Text>
+          <Button title="Refresh conversation" secondary disabled={blocked} onPress={() => void chat.refresh()} />
+          {state.recovery && state.refreshed && <Button title="Write another message" disabled={blocked} onPress={chat.continueWriting} />}
+        </View>}
+        <View style={s.composer}>
+          <View style={s.composeRow}>
+            <TextInput accessibilityLabel="Message Medi AI" multiline value={state.draft} onChangeText={chat.draft}
+              placeholder="Message Medi AI…" placeholderTextColor={t.color.muted} style={s.input}
+              editable={!blocked && !state.recovery} maxLength={MAX_MESSAGE * 2}
+              textAlignVertical="top" />
+            <IconButton label={state.busy ? 'Sending message' : 'Send message'} icon="arrow-up" loading={state.busy} onPress={() => void send()}
+              disabled={blocked || state.recovery || !validMessage(state.draft)} />
+          </View>
+          {count > 30000 && <Text style={[ui.caption, count > MAX_MESSAGE && s.errorText]}>
+            {count.toLocaleString()} / {MAX_MESSAGE.toLocaleString()} characters</Text>}
+        </View>
+      </View>
+    </KeyboardAvoidingView>
+    <Modal visible={confirmDelete} transparent animationType={reduced ? "none" : "fade"} onRequestClose={() => !state.busy && setConfirmDelete(false)}>
+      <View style={s.overlay}><Card style={s.dialog}><Text style={ui.heading}>Delete this conversation?</Text>
+        <Text style={ui.body}>This permanently deletes the conversation and all its messages.</Text>
+        <Button title={state.busy ? 'Deleting…' : 'Delete conversation'} destructive disabled={state.busy}
+          onPress={() => void chat.remove(true).then(deleted => { setConfirmDelete(false); if (deleted) { feedback(); back(); } })} />
+        <Button title="Cancel" secondary disabled={state.busy} onPress={() => setConfirmDelete(false)} />
+      </Card></View>
+    </Modal>
+  </SafeAreaView>;
+}
+const s = StyleSheet.create({
+  flex: { flex: 1 }, safe: { flex: 1, backgroundColor: t.color.background },
+  shell: { flex: 1, width: '100%', maxWidth: 850, alignSelf: 'center' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderBottomWidth: 1, borderColor: t.color.border },
+  identity: { flex: 1, minWidth: 0, gap: 3 },
+  notice: { padding: 16, backgroundColor: t.color.surface },
+  noticeRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, padding: 8 },
+  messages: { padding: 16, gap: 16, flexGrow: 1 },
+  listActions: { gap: 8, marginBottom: 8 },
+  empty: { alignItems: 'center', justifyContent: 'center', gap: 18, paddingVertical: 40, paddingHorizontal: 12 },
+  prompts: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
+  prompt: { minHeight: 48, borderWidth: 1, borderColor: t.color.border, borderRadius: 24, paddingHorizontal: 14, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: t.color.surface },
+  promptText: { color: t.color.text, fontSize: 13, lineHeight: 20, flexShrink: 1 },
+  center: { textAlign: 'center' }, avatar: { padding: 18, borderRadius: 24, backgroundColor: t.color.accentSurface },
+  sending: { flexDirection: 'row', gap: 12, padding: 12, alignItems: 'center' },
+  composer: { padding: 12, gap: 6, borderTopWidth: 1, borderColor: t.color.border },
+  composeRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  input: { flex: 1, minHeight: 48, maxHeight: 140, color: t.color.text, backgroundColor: t.color.surface,
+    borderWidth: 1, borderColor: t.color.border, borderRadius: 16, padding: 14, fontSize: 16, lineHeight: 22 },
+  error: { padding: 12, gap: 8, backgroundColor: t.color.surface },
+  errorText: { color: t.color.error, fontSize: 14, lineHeight: 20 },
+  overlay: { flex: 1, backgroundColor: '#000000BB', justifyContent: 'center', padding: 24 },
+  dialog: { gap: 16, width: '100%', maxWidth: 440, alignSelf: 'center' },
+});

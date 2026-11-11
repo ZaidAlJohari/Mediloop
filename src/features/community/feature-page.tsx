@@ -1,0 +1,7 @@
+import type { PropsWithChildren } from 'react';
+import { KeyboardAvoidingView,Platform,ScrollView,View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
+import { Button,PageHeader } from '@/design/primitives';
+import { theme as t } from '@/design/tokens';
+export function FeaturePage({title,subtitle,children,onTouch}:PropsWithChildren<{title:string;subtitle:string;onTouch?:()=>void}>){return <SafeAreaView style={{flex:1,backgroundColor:t.color.background}} onTouchStart={onTouch}><KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}><ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{padding:24,paddingBottom:40}}><View style={{width:'100%',maxWidth:850,alignSelf:'center',gap:20}}><Button title="Back" icon="arrow-left" secondary onPress={()=>router.canGoBack()?router.back():router.replace('/')}/><PageHeader title={title} subtitle={subtitle} icon="grid"/>{children}</View></ScrollView></KeyboardAvoidingView></SafeAreaView>;}

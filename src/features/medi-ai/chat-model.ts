@@ -1,0 +1,184 @@
+// Pure frontend contract and send coordinator; no credentials or provider SDKs.
+export type Conversation = { id: string; user_id: string; title: string | null; created_at: string; updated_at: string };
+export type Message = { id: string; conversation_id: string; role: 'user' | 'assistant'; content: string; created_at: string };
+export type Cursor = { id: string; at: string };
+export type Page<T> = { rows: T[]; next: Cursor | null };
+export type SavedState = 'saved' | 'not_saved' | 'unknown';
+export class ChatFailure extends Error {
+  constructor(public userState: SavedState = 'unknown', public assistantState: SavedState = 'unknown') {
+    super('chat_request_failed');
+  }
+}
+export const MAX_MESSAGE = 32000;
+export function titleFromMessage(input: string) {
+  const normalized = input.trim().replace(/\s+/gu, ' ');
+  if (!normalized) return 'New conversation';
+  // Segment complete graphemes, including joined emoji and combining marks.
+  const parts = typeof Intl.Segmenter === 'function'
+    ? Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(normalized), s => s.segment)
+    : Array.from(normalized);
+  let title = '';
+  let count = 0;
+  for (const part of parts) {
+    const size = Array.from(part).length;
+    if (count + size > 54) return title.trimEnd() + '…';
+    title += part;
+    count += size;
+  }
+  return title;
+}
+export function validMessage(text: string) {
+  return !!text.trim() && Array.from(text).length <= MAX_MESSAGE &&
+    !/\u0000|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(text);
+}
+export function validId(id: string) { return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id); }
+export function cursorFilter(column: 'created_at' | 'updated_at', cursor: Cursor) {
+  if (!validId(cursor.id) || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?(?:Z|\+00:00)$/.test(cursor.at))
+    throw new Error('invalid_cursor');
+  return `or(${column}.lt.${cursor.at},and(${column}.eq.${cursor.at},id.lt.${cursor.id}))`;
+}
+function timestampKey(at: string) {
+  const [seconds, fraction = ''] = at.replace(/(?:Z|\+00:00)$/, '').split('.');
+  return seconds + '.' + fraction.padEnd(6, '0');
+}
+export function chronological(rows: Message[]) {
+  return [...new Map(rows.map(row => [row.id, row])).values()].sort((a, b) =>
+    timestampKey(a.created_at).localeCompare(timestampKey(b.created_at)) || a.id.localeCompare(b.id));
+}
+export function recentConversations(rows: Conversation[]) {
+  return [...new Map(rows.map(row => [row.id, row])).values()].sort((a, b) =>
+    timestampKey(b.updated_at).localeCompare(timestampKey(a.updated_at)) || b.id.localeCompare(a.id));
+}
+export function readFailure(body: unknown) {
+  const b = body && typeof body === 'object' ? body as Record<string, unknown> : {};
+  const state = (value: unknown): SavedState => value === 'saved' || value === 'not_saved' ? value : 'unknown';
+  return new ChatFailure(state(b.user_message_state), state(b.assistant_message_state));
+}
+export function confirmedResponse(body: unknown, conversationId: string, requestId: string) {
+  if (!body || typeof body !== 'object') return false;
+  const b = body as Record<string, unknown>;
+  const a = b.assistant as Record<string, unknown> | undefined;
+  return b.conversation_id === conversationId && b.user_message_id === requestId &&
+    b.used_health_context === false && b.health_measurement_count === 0 &&
+    !!a && a.role === 'assistant' && typeof a.id === 'string' && validId(a.id) &&
+    typeof a.content === 'string' && validMessage(a.content);
+}
+export type SendBody = { conversation_id: string; request_id: string; message: string; include_health_context: false };
+export type ChatIO = {
+  uuid: () => string;
+  ensureConversation: (id: string) => Promise<Conversation>;
+  conversation: (id: string) => Promise<Conversation>;
+  title: (id: string, title: string) => Promise<void>;
+  messages: (id: string, cursor?: Cursor) => Promise<Page<Message>>;
+  invoke: (body: SendBody) => Promise<void>;
+  remove: (id: string) => Promise<void>;
+};
+export type ChatState = {
+  conversation: Conversation | null; messages: Message[]; next: Cursor | null;
+  draft: string; busy: boolean; loading: boolean; error: string | null;
+  recovery: boolean; refreshed: boolean; deleted: boolean; processing: boolean; arrivingIds: string[];
+};
+const activeConversations = new Set<string>();
+export function createChat(io: ChatIO, existingId?: string) {
+  let state: ChatState = { conversation: null, messages: [], next: null, draft: '', busy: false,
+    loading: !!existingId, error: null, recovery: false, refreshed: false, deleted: false, processing: false, arrivingIds: [] };
+  let id = existingId;
+  let created = !!existingId;
+  let active = true;
+  let working = false;
+  const listeners = new Set<() => void>();
+  const update = (patch: Partial<ChatState>) => {
+    if (!active) return;
+    state = { ...state, ...patch }; listeners.forEach(listener => listener());
+  };
+  async function fetchMessages(older = false, arrivalRequest?: string) {
+    if (!id) return;
+    const page = await io.messages(id, older ? state.next ?? undefined : undefined);
+    const ordered = chronological(page.rows);
+    const sentIndex = ordered.findIndex(message => message.id === arrivalRequest);
+    const arriving = sentIndex < 0 ? [] : ordered.slice(sentIndex, sentIndex + 2)
+      .filter((message, index) => index === 0 || message.role === 'assistant');
+    update({ messages: chronological(older ? [...page.rows, ...state.messages] : page.rows), next: page.next,
+      arrivingIds: arriving.map(message => message.id) });
+  }
+  return {
+    snapshot: () => state,
+    clearArrivals: () => update({ arrivingIds: [] }),
+    subscribe: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
+    activate: () => { active = true; },
+    dispose: () => { active = false; },
+    draft: (draft: string) => { if (!working && !state.recovery) update({ draft }); },
+    async refresh(older = false) {
+      if (working || !active || (older && !state.next)) return;
+      working = true; update({ loading: true });
+      try {
+        if (id) {
+          const conversation = await io.conversation(id);
+          update({ conversation });
+          await fetchMessages(older);
+        }
+        update({ error: state.recovery ? state.error : null, refreshed: true });
+      } catch { update({ error: 'Could not load this conversation. Check your connection and refresh.' }); }
+      finally { working = false; update({ loading: false }); }
+    },
+    continueWriting() {
+      if (!working && state.recovery && state.refreshed)
+        update({ recovery: false, draft: '', error: null, refreshed: false });
+    },
+    async send() {
+      if (working || !active || state.recovery || state.deleted || !validMessage(state.draft)) return;
+      if (id && activeConversations.has(id)) {
+        update({ error: 'A message is still being sent in this conversation. Wait, then refresh.' }); return;
+      }
+      working = true;
+      const message = state.draft.trim();
+      update({ busy: true, error: null, refreshed: false, arrivingIds: [] });
+      let invoked = false;
+      let succeeded = false;
+      try {
+        // Keep this ID after an ambiguous insert: ensureConversation reconciles that SAME ID.
+        if (!id) id = io.uuid();
+        activeConversations.add(id);
+        if (!created) {
+          const conversation = await io.ensureConversation(id);
+          created = true;
+          update({ conversation });
+          if (!active) return;
+          try {
+            const title = titleFromMessage(message);
+            await io.title(id, title);
+            update({ conversation: { ...conversation, title } });
+          } catch { /* Title is optional; a failed title write never blocks chat. */ }
+        }
+        if (!active) return;
+        invoked = true;
+        update({ processing: true });
+        const requestId = io.uuid();
+        await io.invoke({ conversation_id: id, request_id: requestId, message, include_health_context: false });
+        succeeded = true;
+        update({ draft: '', processing: false });
+        await fetchMessages(false, requestId);
+      } catch (error) {
+        const failure = error instanceof ChatFailure ? error : new ChatFailure();
+        const uncertain = invoked && (succeeded || failure.userState !== 'not_saved' || failure.assistantState !== 'not_saved');
+        const detail = succeeded
+          ? 'Your reply was saved, but could not be loaded. Refresh to see the conversation.'
+          : uncertain
+            ? (failure.userState === 'saved'
+              ? 'Your message was saved. The reply could not be confirmed.'
+              : 'Your message or reply may already be saved.')
+            : 'Could not send your message. Your draft is still here. Check your connection before trying again.';
+        update({ error: detail + (uncertain ? ' Refresh before writing another message; this message will not be resent.' : ''),
+          recovery: uncertain, refreshed: false });
+        // Do not silently retry generation or invent an assistant response.
+      } finally { if (id) activeConversations.delete(id); working = false; update({ busy: false, processing: false }); }
+    },
+    async remove(confirmed: boolean) {
+      if (!confirmed || working || !id || !active || activeConversations.has(id)) return false;
+      working = true; update({ busy: true });
+      try { await io.remove(id); update({ deleted: true }); return true; }
+      catch { update({ error: 'Deletion could not be confirmed. Refresh to check whether the conversation still exists.' }); return false; }
+      finally { working = false; update({ busy: false }); }
+    },
+  };
+}

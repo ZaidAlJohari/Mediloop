@@ -1,0 +1,150 @@
+import { router } from 'expo-router';
+import { EmergencyContacts } from '@/components/safety/emergency-contacts';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { MotionPressable, useSuccessFeedback } from '@/design/motion';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { PROFILE_SEX_OPTIONS, hasLegacySex } from '@/features/profile/profile-presentation';
+import { theme as t } from '@/design/tokens';
+import { Card, PageHeader, SectionHeader, ui } from '@/design/primitives';
+import { HealthSources } from '@/design/health-sources';
+import { ActionButton, Feedback, FormField, styles } from '@/components/auth/auth-ui';
+import { useAuth } from '@/features/auth/auth-provider';
+import { BLOOD_TYPE_OPTIONS } from '@/features/profile/profile-validation';
+import { useProfile } from '@/features/profile/use-profile';
+
+function ChoiceField({ label, value, options, onChange, disabled, error }: {
+  label: string; value: string; options: readonly { value: string; label: string }[];
+  onChange: (value: string) => void; disabled: boolean; error?: string;
+}) {
+  return (
+    <View style={local.field}>
+      <Text style={styles.label}>{label}</Text>
+      <View accessibilityRole="radiogroup" accessibilityLabel={label} style={local.choices}>
+        {options.map((option) => (
+          <MotionPressable key={option.value} accessibilityRole="radio"
+            accessibilityLabel={label + ': ' + option.label}
+            accessibilityState={{ checked: option.value === value, disabled }}
+            disabled={disabled} onPress={() => onChange(option.value)}
+            style={({ pressed }) => [local.choice, option.value === value && local.selected, (disabled || pressed) && styles.dim]}>
+            <Text style={[styles.label, option.value === value && local.selectedText]}>{option.label}</Text>
+          </MotionPressable>
+        ))}
+      </View>
+      {error && <Feedback message={error} error />}
+    </View>
+  );
+}
+
+export function ProfileEditor() {
+  const { session, signOut } = useAuth();
+  const { state, draft, errors, edit, save, retryLoad } = useProfile();
+  const [signingOut, setSigningOut] = useState(false);
+  const signingOutRef = useRef(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
+  const feedback = useSuccessFeedback();
+  const previousStatus = useRef(state.status);
+  useEffect(() => {
+    if (state.status === 'saved' && previousStatus.current !== 'saved') feedback();
+    previousStatus.current = state.status;
+  }, [state.status, feedback]);
+  const saving = state.status === 'saving';
+  const locked = saving || signingOut;
+  const loadFailed = state.status === 'error' && state.operation === 'load';
+
+  async function handleSignOut() {
+    if (saving || signingOutRef.current) return;
+    signingOutRef.current = true;
+    setSigningOut(true);
+    setSignOutError(null);
+    try {
+      setSignOutError(await signOut());
+    } finally {
+      signingOutRef.current = false;
+      setSigningOut(false);
+    }
+  }
+
+  return (
+    <SafeAreaView style={styles.page}>
+      <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'} contentContainerStyle={local.scroll}>
+      <View style={local.content}>
+      <PageHeader title="Profile" subtitle="Your details and preferences" icon="user" />
+      {state.status === 'loading' && <><ActivityIndicator color={t.color.accent} /><Text style={styles.subtitle}>Loading your profile...</Text></>}
+      {state.status === 'error' && <Feedback message={state.message} error />}
+      {loadFailed && <ActionButton title="Retry loading profile" disabled={signingOut} onPress={retryLoad} />}
+      {state.status !== 'loading' && !loadFailed && <>
+        <Text style={ui.caption}>All fields are optional.</Text>
+        <View style={local.section}>
+        <SectionHeader title="Personal" icon="user" />
+        <FormField label="Full name" value={draft.full_name} onChangeText={(value) => edit('full_name', value)}
+          editable={!locked} autoComplete="name" autoCapitalize="words" autoCorrect={false} returnKeyType="done" onSubmitEditing={Keyboard.dismiss} />
+        {errors.full_name && <Feedback message={errors.full_name} error />}
+        <FormField label="Date of birth" value={draft.date_of_birth}
+          onChangeText={(value) => edit('date_of_birth', value)} editable={!locked}
+          placeholder="YYYY-MM-DD" accessibilityHint="Year, month, day, separated by hyphens"
+          autoCapitalize="none" autoCorrect={false} maxLength={10} returnKeyType="done" onSubmitEditing={Keyboard.dismiss} />
+        {errors.date_of_birth && <Feedback message={errors.date_of_birth} error />}
+        <ChoiceField label="Sex" value={draft.sex} options={PROFILE_SEX_OPTIONS}
+          onChange={(value) => edit('sex', value)} disabled={locked} error={errors.sex} />
+        {hasLegacySex(draft.sex) && <Text style={ui.caption}>Your saved selection is preserved unless you choose Male or Female.</Text>}
+        </View>
+        <View style={local.section}>
+        <SectionHeader title="Body" icon="activity" />
+        <View style={local.bodyRow}>
+          <View style={local.bodyField}>
+            <FormField label="Height" unit="cm" value={draft.height_cm} onChangeText={(value) => edit('height_cm', value)}
+              editable={!locked} keyboardType="decimal-pad" autoComplete="off" />
+            {errors.height_cm && <Feedback message={errors.height_cm} error />}
+          </View>
+          <View style={local.bodyField}>
+            <FormField label="Weight" unit="kg" value={draft.weight_kg} onChangeText={(value) => edit('weight_kg', value)}
+              editable={!locked} keyboardType="decimal-pad" autoComplete="off" />
+            {errors.weight_kg && <Feedback message={errors.weight_kg} error />}
+          </View>
+        </View>
+        <MotionPressable accessibilityRole="button" accessibilityLabel="Dismiss keyboard" onPress={Keyboard.dismiss} style={local.done}>
+          <Text style={local.doneText}>Done editing</Text>
+        </MotionPressable>
+        </View>
+        <View style={local.section}>
+        <SectionHeader title="Medical information" icon="heart" />
+        <ChoiceField label="Blood type" value={draft.blood_type} options={BLOOD_TYPE_OPTIONS}
+          onChange={(value) => edit('blood_type', value)} disabled={locked} error={errors.blood_type} />
+        </View>
+        {Object.values(errors).some(Boolean) && <Feedback message="Please correct the fields marked above." error />}
+        {state.status === 'saved' && <Feedback message="Changes saved." />}
+        {saving && <Text accessibilityLiveRegion="polite" style={styles.subtitle}>Saving your profile...</Text>}
+        <ActionButton title={saving ? "Saving..." : "Save Changes"} icon="check" onPress={save} loading={saving} disabled={signingOut} />
+      </>}
+      <HealthSources />
+      <View style={local.section}><SectionHeader title="Your tools" icon="folder" />
+      <ActionButton title="Medical Vault" icon="lock" secondary onPress={()=>router.navigate('/medical-vault')} />
+      <ActionButton title="Appointments" icon="calendar" secondary onPress={()=>router.navigate('/appointments')} />
+      <ActionButton title="Volunteer Map" icon="users" secondary onPress={()=>router.navigate('/volunteer')} /></View>
+      <View style={local.section}><SectionHeader title="Safety & Emergency" icon="shield" /><EmergencyContacts /></View>
+      <Card style={{ gap: 12 }}><SectionHeader title="Privacy / Account" icon="shield" /><Text style={ui.body}>Medi AI uses the text in your conversations. Your connected health records are not shared with Medi AI.</Text>
+      <Text style={styles.subtitle}>{session?.user.email}</Text>
+      {signOutError && <Feedback message={signOutError} error />}
+      <ActionButton title="Sign Out" icon="log-out" secondary onPress={handleSignOut} loading={signingOut} disabled={saving} />
+      </Card>
+    </View></ScrollView></KeyboardAvoidingView></SafeAreaView>
+  );
+}
+
+const local = StyleSheet.create({
+  scroll: { padding: t.space.xl, paddingBottom: t.space.section },
+  content: { width: '100%', maxWidth: 600, alignSelf: 'center', gap: 20 },
+  section: { gap: 14, borderTopWidth: 1, borderTopColor: t.color.border, paddingTop: 20 },
+  bodyRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  bodyField: { flex: 1, minWidth: 130, gap: 8 },
+  done: { minHeight: 48, alignSelf: 'flex-end', justifyContent: 'center', paddingHorizontal: 8 },
+  doneText: { color: t.color.accent, fontSize: 15 },
+  field: { gap: 8 },
+  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  choice: { flexGrow: 1, alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12, minHeight: 48, borderWidth: 1, borderColor: '#526176', borderRadius: t.radius.sm },
+  selected: { backgroundColor: t.color.accent, borderColor: t.color.accent },
+  selectedText: { color: t.color.background, fontWeight: '700' },
+});

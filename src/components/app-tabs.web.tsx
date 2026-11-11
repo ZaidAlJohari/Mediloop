@@ -1,0 +1,30 @@
+import { Tabs, TabList, TabTrigger, TabSlot, type TabTriggerSlotProps } from 'expo-router/ui';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Icon, type IconName } from '@/design/primitives';
+import { theme as t } from '@/design/tokens';
+import { PRIMARY_TABS } from '@/design/ux-model';
+
+export default function AppTabs() {
+  return <Tabs style={s.container}>
+    <TabSlot style={s.content} />
+    <TabList asChild><View style={s.tabList}>
+      {PRIMARY_TABS.map(tab => <TabTrigger key={tab.name} name={tab.name} href={tab.href} asChild>
+        <TabButton icon={tab.icon}>{tab.label}</TabButton>
+      </TabTrigger>)}
+    </View></TabList>
+  </Tabs>;
+}
+function TabButton({ children, isFocused, icon, ...props }: TabTriggerSlotProps & { icon: IconName }) {
+  return <Pressable {...props} accessibilityLabel={String(children)} accessibilityState={{ selected: isFocused }}
+    style={({ pressed }) => [s.button, isFocused && s.selected, pressed && { opacity: 0.7 }]}>
+    <Icon name={icon} size={21} color={isFocused ? t.color.accent : t.color.muted} />
+    <Text style={[s.label, isFocused && { color: t.color.accent }]}>{children}</Text>
+  </Pressable>;
+}
+const s = StyleSheet.create({
+  container: { flex: 1 }, content: { flex: 1 },
+  tabList: { flexDirection: 'row', padding: 6, gap: 4, backgroundColor: t.color.background, borderTopWidth: 1, borderColor: t.color.border },
+  button: { flex: 1, minWidth: 0, minHeight: 58, paddingVertical: 8, gap: 4, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
+  selected: { backgroundColor: t.color.accentSurface },
+  label: { color: t.color.muted, fontSize: 11, fontWeight: '600', textAlign: 'center' },
+});

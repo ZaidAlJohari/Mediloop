@@ -1,0 +1,5 @@
+[functions.medi-ai]
+enabled = true
+# Authenticate every POST via Supabase Auth in the handler; modern API keys are not JWTs.
+verify_jwt = false
+entrypoint = "./functions/medi-ai/index.js"
