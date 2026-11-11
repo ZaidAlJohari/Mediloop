@@ -3,8 +3,8 @@
 import test,{after} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {PGlite} from '../.expo/whoop-sql-check/node_modules/@electric-sql/pglite/dist/index.js';
-import {pgcrypto} from '../.expo/whoop-sql-check/node_modules/@electric-sql/pglite/dist/contrib/pgcrypto.js';
+import {PGlite} from '@electric-sql/pglite';
+import {pgcrypto} from '@electric-sql/pglite/contrib/pgcrypto';
 const db=new PGlite({extensions:{pgcrypto}});
 const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222',SA='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',SB='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',D='dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 await db.exec(`create role anon;create role authenticated;create schema auth;create schema storage;create schema extensions;
