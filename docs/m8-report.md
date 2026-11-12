@@ -16,7 +16,12 @@ deployed, or production-ready.
 | `ebda1cc` | **4. Medi AI voice input** |
 | `e3620cf` | **5. Health Passport share links with QR** (migration and function *not* deployed) |
 | `fc75886` | **6. Care Circle v1** (migration *not* applied) |
-| *(final commit)* | Chart label fix found during the screenshot review, screenshots, and this report |
+| `628716e` | Chart label fix found during the screenshot review, screenshots, and this report |
+| `4a9227c` | Review fix 1: Care Circle owner sees the member's name and masked email, and must confirm before sharing |
+| `7c06bb1` | Review fix 2: share token moved to the URL fragment (`/p#<token>`) |
+| `f577ac5` | Review fix 3: `passport-view` trusts only the platform IP header (`cf-connecting-ip`) |
+| `b611048` | Review fix 4: chart axis text in the system font; chart screenshots re-taken |
+| `6a98ae9` | Review fix 5: Arabic "الجواز الصحي" everywhere; Home and Share screenshots re-taken |
 
 ## Check results (final)
 
@@ -24,8 +29,8 @@ deployed, or production-ready.
 |---|---|
 | `npx tsc --noEmit` | ✅ 0 errors |
 | `npm run lint` | ✅ 0 errors, 0 warnings |
-| `node --test tests/*.test.mjs` | ✅ **287/287** (256 before M8) |
-| `node --test tests/*-database-check.mjs` (PGlite) | ✅ **67/67** (53 before M8: +8 share links, +6 Care Circle) |
+| `node --test tests/*.test.mjs` | ✅ **292/292** (256 before M8) |
+| `node --test tests/*-database-check.mjs` (PGlite) | ✅ **68/68** (53 before M8: +8 share links, +7 Care Circle) |
 | `npx expo export --platform web` / `--platform ios` | ✅ / ✅ Hermes bytecode |
 | `npx expo-doctor` | ✅ 21/21 (after `expo install --fix` patch updates in step 4) |
 
@@ -35,8 +40,21 @@ New dependencies, all installed with `npx expo install`:
 - `expo-speech-recognition ~57.1.1` (the library's SDK 57 release line, Oct 2026)
 - `react-native-qrcode-svg ^6.3.54` (pure JavaScript on top of `react-native-svg`)
 
-npm reports audit advisories in the dependency tree. I didn't run `npm audit fix` (CLAUDE.md), and they need a
-look before release.
+### npm audit: production dependencies (review fix 6)
+`npm audit --omit=dev` reports 7 advisories (1 critical, 3 high, 3 moderate). `npm audit fix` was **not** run.
+
+| Package (path) | Severity | Affects the running app? | Patch within SDK 57? |
+|---|---|---|---|
+| `decode-uri-component@0.2.2` ← `query-string@7.1.3` ← `expo-router@57.0.31` (GHSA-qr28-fpjm-wq7f, GHSA-vcc3-ghjq-m6fr) | **High** (+ moderate) | **Yes.** Expo Router parses URLs and deep links on the client. A crafted, very long percent-encoded URL can freeze the page or app that opens it. Impact: a denial of service for whoever opens the link; no data exposure. | **No.** `expo-router@57.0.31` is the newest SDK 57 release and still uses `query-string ^7.1.3`. The fix is `expo-router@58.0.31` (SDK 58). Forcing `decode-uri-component@0.5.1` isn't safe: it's ESM-only and `query-string@7` uses `require`. |
+| `query-string`, `expo-router` | High | Same chain as above (listed separately by npm) | Same: SDK 58 |
+| `shell-quote@1.10.0` ← `react-devtools-core@6.1.5` ← `react-native` (GHSA-pqg4-j6r4-53mv) | Critical | **No.** React DevTools and the editor launcher run only in development, and are not in production bundles. | **Yes.** `shell-quote@1.12.0` satisfies `react-devtools-core`'s `^1.6.1`, so a lockfile-only update fixes it without changing any Expo package. Not done, per your instruction. |
+| `minimatch@10/11` ← `@expo/fingerprint`, `@expo/config-plugins` (GHSA-g3hv-75wg-m249) | Moderate | **No.** Build-time tooling (prebuild and fingerprinting), not in the app. | npm only suggests a *downgrade* to `expo@52` (ignore). It goes away with Expo's own updates. |
+| `expo`, `@expo/fingerprint` | Moderate | No (same `minimatch` chain) | As above |
+
+**Recommendation:**
+- Treat the `decode-uri-component` DoS as a known issue until the SDK 58 upgrade.
+- Optionally refresh the lockfile for `shell-quote` (a development-only package) in a separate, reviewed
+  change.
 
 ## 1. Arabic + English (`c37a89f`)
 
@@ -80,6 +98,8 @@ stored in English and translated only when shown, so existing data and SQL check
   redeploy. A custom header would also fail its CORS preflight.
 - The function adds an Arabic reply instruction that keeps every safety rule and the
   "معلومات عامة وليست تشخيصاً" note. **Prepared, not deployed.**
+
+> **Naming (review fix 5):** the Health Passport is called **«الجواز الصحي»** everywhere in Arabic, including inflected forms (جوازك الصحي، جواز صحي مُشارَك). A test keeps «جواز السفر» out.
 
 > **⚠ The whole Arabic file needs native-speaker review** before public release, ideally by someone with medical
 > vocabulary. The disclaimers were written to match the English caution exactly.
@@ -164,7 +184,7 @@ stored in English and translated only when shown, so existing data and SQL check
 - A big on-device QR code, black on white so it scans in dark mode too, plus copy and share.
 - The link is shown only once. The active-links list shows expiry, view count and Revoke.
 
-**Public page `/p/<token>`**
+**Public page `/p#<token>`** (token in the URL fragment, review fix 2)
 - Works signed out, with no app chrome, and is noindex and no-referrer.
 - Says "Shared by the owner · expires …" and gives the self-reported / not-verified notice.
 - Shows **only shared sections**, never "None recorded" for something not shared. It's bilingual and works in
@@ -172,9 +192,20 @@ stored in English and translated only when shown, so existing data and SQL check
 
 **Tests:** 8 SQL, 5 function and 4 client tests.
 
-**⚠ Recommendation (not done, because you specified the format):** the token is in the URL *path*, so EAS
-Hosting's access logs can record it. Putting it in the fragment (`/p#<token>`) would keep it out of server logs
-entirely. It needs a small client change; tell me if you want it.
+**Token location (review fix 2):** links are now `https://mediloop.expo.app/p#<token>`.
+- Browsers never send a fragment to a server and never put it in Referer, so the token can't reach hosting or
+  CDN logs, paths or query strings.
+- The static `/p` page reads `location.hash` in the browser and sends the token only in the POST body to
+  `passport-view`, which logs nothing. The old `/p/[token]` route was removed.
+- **Checked in a real browser:** 0 request URLs or Referers contained the token; it appeared only in the POST
+  body.
+- Before the function is deployed, the hosted gateway's 404 has no CORS headers, so the browser can't tell it
+  from a network error. The page says honestly that sharing "may not be available yet, or the connection
+  dropped".
+
+**Client IP (review fix 3):** only the platform-set `cf-connecting-ip` is trusted, and it must look like an IP
+address. `x-forwarded-for` and `x-real-ip` are ignored, because a caller could set them to dodge the per-IP
+limit. Without the header, the request is limited per token only, and no IP hash is sent.
 
 ## 6. Care Circle v1 (`fc75886`), security-critical
 
@@ -189,6 +220,15 @@ entirely. It needs a small client change; tell me if you want it.
   - **appointments:** provider, specialty, facility and time of upcoming appointments only;
   - **passport:** no notes and no documents.
 - **Decision:** names are shown only between the two people in an active membership.
+- **Identity check (review fix 1):**
+  - `care_my_members` also returns the member's **masked email** (e.g. `m***@gmail.com`, via
+    `mediloop_private.mask_email`); the full address is never returned, and members never see the owner's
+    email.
+  - `set_care_scopes` **refuses any scope until the owner has confirmed** the person with
+    `confirm_care_member()` ("Yes, I know this person").
+  - Re-joining resets the confirmation.
+  - The join section tells the invitee in advance that their name and masked email will be shown to the
+    owner.
 
 **UI** (Profile → Your tools → Care Circle)
 - Invite by code; per-person "Upcoming appointments" and "Health Passport" toggles (read-only); remove.
@@ -196,7 +236,7 @@ entirely. It needs a small client change; tell me if you want it.
 - It states that it's for adults with their own account, with no managing of other people's or children's
   accounts in v1.
 
-**Tests:** 6 SQL tests covering non-members, revoked members, per-view scopes, invite reuse and expiry,
+**Tests:** 7 SQL tests covering identity (masking, the confirmation gate, owner-only confirm, reset on re-join), non-members, revoked members, per-view scopes, invite reuse and expiry,
 self-invites, impersonation, and leaks through tables.
 
 ## Works against the current hosted database
@@ -226,17 +266,20 @@ Charts, reminders, voice and i18n need no new backend. Each case is unit-tested 
 | Sharing | Guessing tokens; repeated scraping | 128-bit tokens; per-IP limit before lookup; per-token limit; generic errors |
 | Sharing | Raw IPs in the database | Salted, daily-rotating hash; rows deleted within the hour |
 | Sharing | The public page showed unshared sections as "None recorded" | `PassportCard only=` leaves them out |
-| Sharing | Token in the URL path can appear in hosting logs | **Open**: recommend `#fragment` (above) |
 | Care | Widening existing RLS would leak columns through joins | Not widened; minimal-column functions only |
 | Care | Re-joining after removal could restore old access | Rejoining resets scopes to none (tested) |
 | Care | A member can see the owner's internal user ID | **Accepted**: it's needed to call the views and reveals nothing by itself |
+| Care | The owner couldn't tell who accepted an invite (a forwarded code could let a stranger in) | Fixed (review fix 1): name + masked email, and confirmation before any scope |
+| Sharing | Token in the URL path could appear in hosting logs | Fixed (review fix 2): token in the `#fragment`, POST body only |
+| Sharing | The per-IP limit trusted spoofable `x-forwarded-for` / `x-real-ip` | Fixed (review fix 3): `cf-connecting-ip` only |
+| Charts | Axis numbers were drawn as SVG text in a different font | Fixed (review fix 4): normal Text in the system font |
 
 ## Screenshots (`docs/screenshots/m8-*`)
 Web build, 390 pt at 2×. Arabic via the browser locale. **SAMPLE-labelled data** came from a temporary
 preview screen, deleted before committing.
 - `m8-welcome-{en,ar}-{light,dark}.png`: real Welcome screen.
 - `m8-home-{en,ar}-{light,dark}.png`: Home with sparklines and Upcoming.
-- `m8-charts-{en,ar}-{light,dark}.png`: weight and blood-pressure charts (time axis mirrored in Arabic).
+- `m8-charts-{en,ar}-{light,dark}.png`: weight and blood-pressure charts (time axis mirrored in Arabic; axis numbers in the system font, re-taken after review fix 4).
 - `m8-share-{en,ar}-{light,dark}.png`: QR code (a SAMPLE link, not a real share) and a shared Passport card.
 
 Not screenshotted: the Care Circle and reminder screens (both need a signed-in session; reminders need a
@@ -252,7 +295,7 @@ phone).
   function, Care Circle between two real accounts.
 - **Migrations and the passport-view function** have only run in PGlite and unit tests, never on hosted
   Postgres 17 or the Edge runtime.
-- **The dynamic `/p/[token]` route on EAS Hosting** (static export) hasn't been checked on a real preview URL.
+- **The `/p#<token>` page on EAS Hosting** hasn't been checked on a real preview URL with the deployed function.
 - **The Arabic copy hasn't been reviewed by a native speaker.**
 
 ---
@@ -300,7 +343,7 @@ curl -s -X POST https://ollwlrqakgjntutmddcf.supabase.co/functions/v1/passport-v
 ```
 rm -rf dist && npx expo export --platform web
 npx eas-cli@latest deploy                      # note the deployment id from the URL (mediloop--<id>.expo.app)
-#   on your iPhone: switch Profile > Language to العربية; create a share link and open it signed out;
+#   on your iPhone: switch Profile > Language to العربية; create a share link and open it signed out (link is /p#…);
 #   charts; Care Circle with a second account
 npx eas-cli@latest deploy:alias --prod --id <id>
 ```
