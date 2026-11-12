@@ -110,9 +110,10 @@ test('UI: the app keeps working before the migration (calm "Not available yet", 
   assert.match(read('src/features/appointments/use-prep-counts.ts'), /\.catch\(\(\) => \{\}\)/);
 });
 test('Vault links: only ids are saved, titles appear only after a PIN unlock here, and the Vault is locked again', () => {
-  const screen = read('src/features/appointments/prep-screen.tsx');
-  assert.match(screen, /service\.addItem\(appointmentId, item, nextPosition\(items\)\)/); assert.match(screen, /add\(\{ documentId: d\.id \}\)/);
-  assert.match(screen, /vault\.pin\('unlock', picker\?\.pin \?\? ''\)/); assert.match(screen, /useEffect\(\(\) => \(\) => \{ if \(unlocked\.current\) void vault\.pin\('lock'\)/);
-  assert.match(screen, /Done and lock Vault/); assert.match(screen, /unlock to see the title/);
+  const screen = read('src/features/appointments/prep-screen.tsx'), picker = read('src/features/vault/vault-picker.tsx');
+  assert.match(screen, /service\.addItem\(appointmentId, item, nextPosition\(items\)\)/); assert.match(screen, /onPick=\{doc => add\(\{ documentId: doc\.id \}\)\}/);
+  assert.match(picker, /vault\.pin\('unlock', pin\)/); assert.match(picker, /useEffect\(\(\) => \(\) => \{ if \(unlocked\.current\) void vault\.pin\('lock'\)/);
+  assert.match(picker, /Done and lock Vault/); assert.match(screen, /unlock to see the title/);
   assert.doesNotMatch(read('src/features/appointments/prep-api.ts'), /title/);
+  assert.doesNotMatch(picker, /AsyncStorage|localStorage|medi-ai|functions\.invoke/);
 });

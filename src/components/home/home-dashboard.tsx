@@ -106,6 +106,7 @@ export function DashboardView({ data, appointments: supplied }: { data: ReturnTy
             <Shortcut title="Nearby care" icon={FEATURE_ICONS.nearby} onPress={() => router.navigate('/nearby')} />
             <Shortcut title="Medical Vault" icon={FEATURE_ICONS.vault} onPress={() => router.navigate('/medical-vault')} />
             <Shortcut title="Appointments" icon={FEATURE_ICONS.appointments} onPress={() => router.navigate('/appointments')} />
+            <Shortcut title="Health Passport" icon={FEATURE_ICONS.passport} onPress={() => router.navigate('/health-passport')} />
           </View>
         </View>
         <View style={s.section}>

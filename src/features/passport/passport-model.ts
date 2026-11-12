@@ -1,0 +1,71 @@
+// Health Passport: pure model (unit-tested). Every value is entered by the owner; nothing is
+// inferred, verified or interpreted by MediLoop. Validation mirrors the SQL checks in
+// supabase/migrations/20261113000200_health_passport.sql.
+export const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as const;
+export type BloodGroup = typeof BLOOD_GROUPS[number];
+export const SEVERITIES = ['mild', 'moderate', 'severe', 'unknown'] as const;
+export type Severity = typeof SEVERITIES[number];
+export type Allergy = { name: string; reaction?: string; severity?: Severity };
+export type Medication = { name: string; dose?: string; how_often?: string };
+export type Condition = { name: string; note?: string };
+export type Contact = { name: string; relation?: string; phone: string };
+export const SUPPORTS = ['blood_group', 'allergies', 'medications', 'conditions', 'general'] as const;
+export type Supports = typeof SUPPORTS[number];
+export type Passport = {
+  user_id: string; blood_group: BloodGroup | null; allergies: Allergy[]; medications: Medication[]; conditions: Condition[];
+  contacts: Contact[]; notes: string; created_at: string; updated_at: string;
+};
+export type PassportFields = Pick<Passport, 'blood_group' | 'allergies' | 'medications' | 'conditions' | 'contacts' | 'notes'>;
+export type PassportDocument = { id: string; user_id: string; document_id: string; supports: Supports; created_at: string };
+export const EMPTY_PASSPORT: PassportFields = { blood_group: null, allergies: [], medications: [], conditions: [], contacts: [], notes: '' };
+export const MAX_ENTRIES = 30;
+
+// Labels kept together so the card can be translated (Arabic) without touching layout code.
+export const PASSPORT_TEXT = {
+  title: 'Health Passport', bloodGroup: 'Blood group', allergies: 'Allergies', medications: 'Current medications',
+  conditions: 'Conditions', contacts: 'Emergency contacts', notes: 'Notes', none: 'None recorded',
+  selfReported: 'Self-reported', documented: 'Supporting document in Vault',
+  severity: { mild: 'Mild', moderate: 'Moderate', severe: 'Severe', unknown: 'Severity not known' } as Record<Severity, string>,
+  disclaimer: 'Entered by the owner. Not verified by MediLoop or a clinician.',
+} as const;
+
+const PHONE = /^\+?[0-9][0-9 ()-]{5,23}$/;
+export function validPhone(value: string) { return PHONE.test(value.trim()); }
+function text(value: unknown, max: number, field: string, required = false) {
+  const v = typeof value === 'string' ? value.trim() : '';
+  if (required && !v) throw new Error(`${field} is required.`);
+  if (v.length > max) throw new Error(`${field} must be ${max} characters or fewer.`);
+  return v;
+}
+function list<T>(items: readonly T[], label: string, clean: (item: T) => T): T[] {
+  if (items.length > MAX_ENTRIES) throw new Error(`Up to ${MAX_ENTRIES} ${label}.`);
+  return items.map(clean);
+}
+const optional = <K extends string>(key: K, value: string) => (value ? { [key]: value } : {}) as Partial<Record<K, string>>;
+/** Trim and validate; empty optional fields are omitted (the SQL check rejects unknown keys). */
+export function passportFields(input: PassportFields): PassportFields {
+  if (input.blood_group !== null && !BLOOD_GROUPS.includes(input.blood_group)) throw new Error('Choose a blood group from the list.');
+  return {
+    blood_group: input.blood_group,
+    allergies: list(input.allergies, 'allergies', a => {
+      if (a.severity && !SEVERITIES.includes(a.severity)) throw new Error('Choose a severity from the list.');
+      return { name: text(a.name, 120, 'Allergy', true), ...optional('reaction', text(a.reaction, 200, 'Reaction')), ...(a.severity ? { severity: a.severity } : {}) };
+    }),
+    medications: list(input.medications, 'medications', m => ({ name: text(m.name, 120, 'Medication', true), ...optional('dose', text(m.dose, 120, 'Dose')), ...optional('how_often', text(m.how_often, 120, 'How often')) })),
+    conditions: list(input.conditions, 'conditions', c => ({ name: text(c.name, 160, 'Condition', true), ...optional('note', text(c.note, 200, 'Note')) })),
+    contacts: list(input.contacts, 'contacts', c => {
+      const phone = text(c.phone, 40, 'Phone', true);
+      if (!validPhone(phone)) throw new Error('Enter a phone number using digits, spaces and an optional +.');
+      return { name: text(c.name, 120, 'Contact name', true), ...optional('relation', text(c.relation, 60, 'Relation')), phone };
+    }),
+    notes: text(input.notes, 2000, 'Notes'),
+  };
+}
+/** Blood group is "self-reported" unless the owner linked a Vault document as supporting it. */
+export function bloodGroupSource(documents: readonly Pick<PassportDocument, 'supports'>[]) {
+  return documents.some(d => d.supports === 'blood_group') ? PASSPORT_TEXT.documented : PASSPORT_TEXT.selfReported;
+}
+export function telUrl(phone: string) { return 'tel:' + phone.replace(/[^0-9+]/g, ''); }
+export function isEmpty(p: PassportFields) {
+  return !p.blood_group && !p.allergies.length && !p.medications.length && !p.conditions.length && !p.contacts.length && !p.notes.trim();
+}

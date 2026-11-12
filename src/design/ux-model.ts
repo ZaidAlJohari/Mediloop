@@ -4,7 +4,7 @@
 // buttons). Feather names. tests/design-system.test.mjs checks screens use these.
 export const FEATURE_ICONS = {
   home: 'home', health: 'heart', mediAI: 'message-circle', nearby: 'map-pin', profile: 'user',
-  vault: 'lock', appointments: 'calendar', emergency: 'shield', volunteer: 'users', privacy: 'eye-off',
+  vault: 'lock', appointments: 'calendar', emergency: 'shield', volunteer: 'users', privacy: 'eye-off', passport: 'book',
 } as const;
 export const PRIMARY_TABS = [
   { name: 'index', href: '/', label: 'Home', icon: FEATURE_ICONS.home, sf: 'house', selectedSf: 'house.fill', md: 'home' },

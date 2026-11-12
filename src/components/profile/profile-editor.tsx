@@ -141,6 +141,7 @@ export function ProfileEditor() {
       <AppearanceSetting />
       <HealthSources />
       <View style={local.section}><SectionHeader title="Your tools" icon="folder" />
+      <ActionButton title="Health Passport" icon={FEATURE_ICONS.passport} secondary onPress={()=>router.navigate('/health-passport')} />
       <ActionButton title="Medical Vault" icon={FEATURE_ICONS.vault} secondary onPress={()=>router.navigate('/medical-vault')} />
       <ActionButton title="Appointments" icon={FEATURE_ICONS.appointments} secondary onPress={()=>router.navigate('/appointments')} />
       <ActionButton title="Volunteer Map" icon={FEATURE_ICONS.volunteer} secondary onPress={()=>router.navigate('/volunteer')} /></View>

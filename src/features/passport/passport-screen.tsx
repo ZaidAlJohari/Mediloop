@@ -1,0 +1,260 @@
+// Health Passport: the owner's own emergency summary, as a card designed to be shown to a
+// paramedic or doctor. Nothing is inferred or verified by MediLoop. No QR or public sharing yet.
+// Layout uses flex rows, gap and logical alignment only (no left/right), so it mirrors for Arabic.
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { Linking, Text, View } from 'react-native';
+import { Button, Card, Chip, Icon, IconButton, useUI } from '@/design/primitives';
+import { MotionPressable } from '@/design/motion';
+import { makeStyles, useTheme } from '@/design/theme';
+import { FEATURE_ICONS } from '@/design/ux-model';
+import { LoopLoader } from '@/design/loop';
+import { FormField } from '@/components/auth/auth-ui';
+import { FeaturePage } from '@/features/community/feature-page';
+import { fetchProfile } from '@/features/profile/profile-service';
+import { VaultPicker } from '@/features/vault/vault-picker';
+import { formatDate } from '@/lib/format-date';
+import { BLOOD_GROUPS, bloodGroupSource, EMPTY_PASSPORT, isEmpty, MAX_ENTRIES, PASSPORT_TEXT as T, SEVERITIES, SUPPORTS, telUrl,
+  type Allergy, type Contact, type PassportDocument, type PassportFields, type Supports } from './passport-model';
+import { PassportUnavailable, passportService } from './passport-service';
+
+type Phase = 'loading' | 'ready' | 'unavailable' | 'error';
+const SUPPORT_LABELS: Record<Supports, string> = { blood_group: 'Blood group', allergies: 'Allergies', medications: 'Medications', conditions: 'Conditions', general: 'General' };
+
+export function PassportScreen({ userId }: { userId: string }) {
+  const ui = useUI();
+  const service = useMemo(() => passportService(userId), [userId]);
+  const [phase, setPhase] = useState<Phase>('loading');
+  const [saved, setSaved] = useState<PassportFields>(EMPTY_PASSPORT);
+  const [updatedAt, setUpdatedAt] = useState<string | null>(null);
+  const [documents, setDocuments] = useState<PassportDocument[]>([]);
+  const [owner, setOwner] = useState<{ name: string | null; dob: string | null }>({ name: null, dob: null });
+  const [editing, setEditing] = useState(false);
+  const [error, setError] = useState('');
+  const epoch = useRef(0);
+  const load = useCallback(async () => {
+    const v = ++epoch.current; setPhase('loading'); setError('');
+    try {
+      const [{ passport, documents: docs }, profile] = await Promise.all([service.load(), fetchProfile().catch(() => null)]);
+      if (v !== epoch.current) return;
+      setSaved(passport ? { blood_group: passport.blood_group, allergies: passport.allergies, medications: passport.medications,
+        conditions: passport.conditions, contacts: passport.contacts, notes: passport.notes } : EMPTY_PASSPORT);
+      setUpdatedAt(passport?.updated_at ?? null); setDocuments(docs);
+      setOwner({ name: profile?.full_name ?? null, dob: profile?.date_of_birth ?? null }); setPhase('ready');
+    } catch (e) {
+      if (v !== epoch.current) return;
+      if (e instanceof PassportUnavailable) setPhase('unavailable'); else { setError(e instanceof Error ? e.message : 'Could not load.'); setPhase('error'); }
+    }
+  }, [service]);
+  useFocusEffect(useCallback(() => { void load(); return () => { epoch.current++; }; }, [load]));
+
+  return <FeaturePage title={T.title} subtitle="Your emergency summary, entered by you" icon={FEATURE_ICONS.passport}>
+    {phase === 'loading' && <LoopLoader size={44} label="Loading your Health Passport" />}
+    {phase === 'error' && <Card style={{ gap: 12 }}><Text accessibilityRole="alert" style={ui.body}>{error}</Text><Button title="Try again" secondary onPress={() => void load()} /></Card>}
+    {phase === 'unavailable' && <PassportNotAvailable />}
+    {phase === 'ready' && (editing
+      ? <PassportEditor userId={userId} initial={saved} documents={documents} setDocuments={setDocuments} service={service}
+        onDone={(next, at) => { if (next) { setSaved(next); setUpdatedAt(at); } setEditing(false); }} onUnavailable={() => setPhase('unavailable')} />
+      : <>
+        <PassportCard passport={saved} documents={documents} owner={owner} updatedAt={updatedAt} />
+        <Button title={isEmpty(saved) ? 'Fill in your Health Passport' : 'Edit Health Passport'} icon="edit-3" onPress={() => setEditing(true)} />
+        <Button title="Share (coming soon)" icon="share-2" secondary disabled onPress={() => {}} />
+        <Text style={ui.caption}>Sharing isn’t available yet. Your passport stays private in your account until you choose to show it on this screen.</Text>
+      </>)}
+  </FeaturePage>;
+}
+
+export function PassportNotAvailable() {
+  const ui = useUI();
+  return <Card style={{ gap: 10 }}>
+    <Text style={ui.heading}>Not available yet</Text>
+    <Text style={ui.body}>The Health Passport is coming in MediLoop’s next update. Nothing you’ve saved elsewhere is affected.</Text>
+  </Card>;
+}
+
+/** The card a paramedic or doctor would read. Owner-entered values only, clearly labelled. */
+export function PassportCard({ passport, documents, owner, updatedAt }: {
+  passport: PassportFields; documents: readonly Pick<PassportDocument, 'supports'>[]; owner: { name: string | null; dob: string | null }; updatedAt: string | null;
+}) {
+  const ui = useUI(), s = useStyles(), t = useTheme();
+  const [calling, setCalling] = useState<string | null>(null);
+  const [callError, setCallError] = useState(false);
+  return <View accessibilityLabel={T.title} style={s.card}>
+    <View style={s.band}>
+      <View style={s.bandRow}><Icon name={FEATURE_ICONS.passport} size={16} color={t.color.onAccent} /><Text style={s.bandTitle}>{T.title.toUpperCase()}</Text></View>
+      {!!owner.name && <Text style={s.name}>{owner.name}</Text>}
+      {!!owner.dob && <Text style={s.bandMeta}>Born {formatDate(owner.dob)}</Text>}
+    </View>
+    <View style={s.body}>
+      <View style={s.bloodRow}>
+        <View style={s.bloodBox}><Text style={s.bloodLabel}>{T.bloodGroup}</Text><Text style={s.blood}>{passport.blood_group ?? '—'}</Text></View>
+        {!!passport.blood_group && <Chip label={bloodGroupSource(documents).toUpperCase()} accent={bloodGroupSource(documents) === T.documented} />}
+      </View>
+      <Section title={T.allergies} icon="alert-triangle">
+        {passport.allergies.length ? passport.allergies.map((a, i) => <View key={i} style={s.entry}>
+          <View style={s.entryHead}><Text style={s.entryName}>{a.name}</Text>
+            {!!a.severity && <View style={[s.badge, a.severity === 'severe' && s.badgeSevere]}><Text style={[s.badgeText, a.severity === 'severe' && s.badgeSevereText]}>{T.severity[a.severity]}</Text></View>}</View>
+          {!!a.reaction && <Text style={ui.body}>{a.reaction}</Text>}
+        </View>) : <Text style={ui.body}>{T.none}</Text>}
+      </Section>
+      <Section title={T.medications} icon="package">
+        {passport.medications.length ? passport.medications.map((m, i) => <View key={i} style={s.entry}>
+          <Text style={s.entryName}>{m.name}</Text>
+          {!!(m.dose || m.how_often) && <Text style={ui.body}>{[m.dose, m.how_often].filter(Boolean).join(' · ')}</Text>}
+        </View>) : <Text style={ui.body}>{T.none}</Text>}
+      </Section>
+      <Section title={T.conditions} icon="clipboard">
+        {passport.conditions.length ? passport.conditions.map((c, i) => <View key={i} style={s.entry}>
+          <Text style={s.entryName}>{c.name}</Text>{!!c.note && <Text style={ui.body}>{c.note}</Text>}
+        </View>) : <Text style={ui.body}>{T.none}</Text>}
+      </Section>
+      <Section title={T.contacts} icon="phone">
+        {passport.contacts.length ? passport.contacts.map((c, i) => <View key={i} style={s.entry}>
+          <Text style={s.entryName}>{c.name}{c.relation ? ' · ' + c.relation : ''}</Text>
+          <Text selectable style={ui.body}>{c.phone}</Text>
+          {calling === c.phone + i ? <View style={s.confirm}>
+            <Text accessibilityRole="alert" style={ui.body}>Call {c.name} on {c.phone}?</Text>
+            <View style={s.row}><Button title="Call" icon="phone" onPress={() => { setCalling(null); Linking.openURL(telUrl(c.phone)).catch(() => setCallError(true)); }} />
+              <Button title="Cancel" secondary onPress={() => setCalling(null)} /></View>
+          </View> : <Button title={'Call ' + c.name} icon="phone" secondary onPress={() => { setCallError(false); setCalling(c.phone + i); }} />}
+        </View>) : <Text style={ui.body}>{T.none}</Text>}
+        {!!callError && <Text accessibilityRole="alert" style={ui.caption}>The phone app could not open on this device.</Text>}
+      </Section>
+      {!!passport.notes.trim() && <Section title={T.notes} icon="file-text"><Text style={ui.body}>{passport.notes}</Text></Section>}
+      <Text style={s.disclaimer}>{T.disclaimer}{updatedAt ? ' Last updated ' + formatDate(updatedAt) + '.' : ''}</Text>
+    </View>
+  </View>;
+}
+function Section({ title, icon, children }: { title: string; icon: 'alert-triangle' | 'package' | 'clipboard' | 'phone' | 'file-text'; children: React.ReactNode }) {
+  const s = useStyles();
+  return <View style={s.section}>
+    <View style={s.sectionHead}><Icon name={icon} size={15} /><Text accessibilityRole="header" style={s.sectionTitle}>{title.toUpperCase()}</Text></View>
+    {children}
+  </View>;
+}
+
+function PassportEditor({ userId, initial, documents, setDocuments, service, onDone, onUnavailable }: {
+  userId: string; initial: PassportFields; documents: PassportDocument[]; setDocuments: (d: PassportDocument[]) => void;
+  service: ReturnType<typeof passportService>; onDone: (saved: PassportFields | null, at: string | null) => void; onUnavailable: () => void;
+}) {
+  const ui = useUI(), s = useStyles();
+  const [draft, setDraft] = useState<PassportFields>(initial);
+  const [busy, setBusy] = useState(false), [error, setError] = useState('');
+  const [titles, setTitles] = useState<Record<string, string>>({});
+  const [picking, setPicking] = useState<Supports | null>(null);
+  async function run(action: () => Promise<void>) {
+    setBusy(true); setError('');
+    try { await action(); } catch (e) { if (e instanceof PassportUnavailable) onUnavailable(); else setError(e instanceof Error ? e.message : 'That did not save.'); }
+    finally { setBusy(false); }
+  }
+  const update = <K extends keyof PassportFields>(key: K, value: PassportFields[K]) => setDraft({ ...draft, [key]: value });
+  return <>
+    <Card style={s.editCard}>
+      <Text accessibilityRole="header" style={ui.heading}>{T.bloodGroup}</Text>
+      <Text style={ui.caption}>Shown as “{T.selfReported}” unless you link a supporting document from your Vault below.</Text>
+      <View style={s.chips}>{[null, ...BLOOD_GROUPS].map(g => <MotionPressable key={g ?? 'none'} accessibilityRole="radio" accessibilityState={{ checked: draft.blood_group === g }}
+        accessibilityLabel={g ?? 'Not set'} onPress={() => update('blood_group', g)} style={[s.chip, draft.blood_group === g && s.chipOn]}>
+        <Text style={[s.chipText, draft.blood_group === g && s.chipTextOn]}>{g ?? 'Not set'}</Text></MotionPressable>)}</View>
+    </Card>
+    <AllergyEditor value={draft.allergies} onChange={v => update('allergies', v)} disabled={busy} />
+    <SimpleListEditor title={T.medications} addLabel="Add a medication" value={draft.medications} onChange={v => update('medications', v)} disabled={busy}
+      fields={[{ key: 'name', label: 'Medication name', max: 120 }, { key: 'dose', label: 'Dose, as written on the label (optional)', max: 120 }, { key: 'how_often', label: 'How often (optional)', max: 120 }]} />
+    <SimpleListEditor title={T.conditions} addLabel="Add a condition" value={draft.conditions} onChange={v => update('conditions', v)} disabled={busy}
+      fields={[{ key: 'name', label: 'Condition, as your doctor named it', max: 160 }, { key: 'note', label: 'Note (optional)', max: 200 }]} />
+    <SimpleListEditor title={T.contacts} addLabel="Add a contact" value={draft.contacts} onChange={v => update('contacts', v as Contact[])} disabled={busy}
+      fields={[{ key: 'name', label: 'Name', max: 120 }, { key: 'relation', label: 'Relation (optional)', max: 60 }, { key: 'phone', label: 'Phone', max: 40, phone: true }]} />
+    <Card style={s.editCard}>
+      <FormField label={T.notes + ' (optional)'} value={draft.notes} onChangeText={v => update('notes', v)} maxLength={2000} multiline editable={!busy} style={{ minHeight: 90 }} />
+    </Card>
+    <Card style={s.editCard}>
+      <Text accessibilityRole="header" style={ui.heading}>Supporting documents</Text>
+      <Text style={ui.caption}>Optional. Link documents from your Medical Vault (for example a blood group card). Only a link is saved; titles show after you unlock the Vault here.</Text>
+      {documents.map(d => <View key={d.id} style={s.linkRow}>
+        <Icon name="file-text" size={16} />
+        <View style={s.flex}><Text style={[ui.body, s.strong]}>{titles[d.document_id] ?? 'Medical Vault document'}</Text><Text style={ui.caption}>Supports: {SUPPORT_LABELS[d.supports]}</Text></View>
+        <IconButton label="Remove link" icon="trash-2" disabled={busy} onPress={() => void run(async () => { await service.unlink(d.id); setDocuments(documents.filter(x => x.id !== d.id)); })} />
+      </View>)}
+      {!picking ? <View style={s.chips}>{SUPPORTS.map(k => <MotionPressable key={k} accessibilityRole="button" accessibilityLabel={'Link a document for ' + SUPPORT_LABELS[k]}
+        disabled={busy} onPress={() => setPicking(k)} style={s.chip}><Icon name="plus" size={13} /><Text style={s.chipText}>{SUPPORT_LABELS[k]}</Text></MotionPressable>)}</View>
+        : <VaultPicker userId={userId} purpose={'for ' + SUPPORT_LABELS[picking].toLowerCase()} disabled={busy}
+          linkedIds={documents.filter(d => d.supports === picking).map(d => d.document_id)} onTitles={next => setTitles({ ...titles, ...next })}
+          onPick={doc => run(async () => { const link = await service.link(doc.id, picking); setDocuments([...documents, link]); })} onClose={() => setPicking(null)} />}
+    </Card>
+    {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
+    <Button title="Save Health Passport" icon="check" loading={busy} onPress={() => void run(async () => { const p = await service.save(draft); onDone(draft, p.updated_at); })} />
+    <Button title="Cancel" secondary disabled={busy} onPress={() => onDone(null, null)} />
+  </>;
+}
+
+function AllergyEditor({ value, onChange, disabled }: { value: Allergy[]; onChange: (v: Allergy[]) => void; disabled: boolean }) {
+  const ui = useUI(), s = useStyles();
+  const set = (i: number, patch: Partial<Allergy>) => onChange(value.map((a, j) => j === i ? { ...a, ...patch } : a));
+  return <Card style={s.editCard}>
+    <Text accessibilityRole="header" style={ui.heading}>{T.allergies}</Text>
+    {value.map((a, i) => <View key={i} style={s.item}>
+      <FormField label="Allergy" value={a.name} onChangeText={v => set(i, { name: v })} maxLength={120} editable={!disabled} />
+      <FormField label="Reaction (optional)" value={a.reaction ?? ''} onChangeText={v => set(i, { reaction: v })} maxLength={200} editable={!disabled} />
+      <Text style={ui.caption}>Severity, as you were told</Text>
+      <View style={s.chips}>{SEVERITIES.map(k => <MotionPressable key={k} accessibilityRole="radio" accessibilityState={{ checked: (a.severity ?? 'unknown') === k }}
+        accessibilityLabel={T.severity[k]} disabled={disabled} onPress={() => set(i, { severity: k })} style={[s.chip, (a.severity ?? 'unknown') === k && s.chipOn]}>
+        <Text style={[s.chipText, (a.severity ?? 'unknown') === k && s.chipTextOn]}>{T.severity[k]}</Text></MotionPressable>)}</View>
+      <Button title="Remove allergy" icon="trash-2" secondary disabled={disabled} onPress={() => onChange(value.filter((_, j) => j !== i))} />
+    </View>)}
+    {value.length < MAX_ENTRIES && <Button title="Add an allergy" icon="plus" secondary disabled={disabled} onPress={() => onChange([...value, { name: '', severity: 'unknown' }])} />}
+  </Card>;
+}
+
+type FieldSpec = { key: string; label: string; max: number; phone?: boolean };
+function SimpleListEditor<T extends { name: string }>({ title, addLabel, value, onChange, fields, disabled }: {
+  title: string; addLabel: string; value: T[]; onChange: (v: T[]) => void; fields: FieldSpec[]; disabled: boolean;
+}) {
+  const ui = useUI(), s = useStyles();
+  const rows = value as unknown as Record<string, string>[];
+  return <Card style={s.editCard}>
+    <Text accessibilityRole="header" style={ui.heading}>{title}</Text>
+    {rows.map((row, i) => <View key={i} style={s.item}>
+      {fields.map(f => <FormField key={f.key} label={f.label} value={row[f.key] ?? ''} maxLength={f.max} editable={!disabled}
+        keyboardType={f.phone ? 'phone-pad' : 'default'} onChangeText={v => onChange(rows.map((r, j) => j === i ? { ...r, [f.key]: v } : r) as unknown as T[])} />)}
+      <Button title="Remove" icon="trash-2" secondary disabled={disabled} onPress={() => onChange(value.filter((_, j) => j !== i))} />
+    </View>)}
+    {value.length < MAX_ENTRIES && <Button title={addLabel} icon="plus" secondary disabled={disabled}
+      onPress={() => onChange([...rows, Object.fromEntries(fields.map(f => [f.key, '']))] as unknown as T[])} />}
+  </Card>;
+}
+
+const useStyles = makeStyles(t => ({
+  card: { borderRadius: t.radius.card, borderWidth: 1, borderColor: t.color.border, backgroundColor: t.color.surface, overflow: 'hidden' },
+  band: { backgroundColor: t.color.ink, padding: 20, gap: 6 },
+  bandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  bandTitle: { color: t.color.onAccent, fontSize: 12, fontWeight: '800', letterSpacing: 1.6 },
+  name: { color: t.color.onAccent, fontSize: 26, fontWeight: '800', letterSpacing: -0.5 },
+  bandMeta: { color: t.color.onAccent, fontSize: 14, opacity: 0.9 },
+  body: { padding: 20, gap: 20 },
+  bloodRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 },
+  bloodBox: { gap: 2 },
+  bloodLabel: { color: t.color.muted, fontSize: 12, fontWeight: '700', letterSpacing: 1 },
+  blood: { color: t.color.text, fontSize: 40, fontWeight: '800', letterSpacing: -1 },
+  section: { gap: 10, paddingTop: 16, borderTopWidth: 1, borderColor: t.color.border },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  sectionTitle: { color: t.color.accent, fontSize: 12, fontWeight: '800', letterSpacing: 1.4 },
+  entry: { gap: 4 },
+  entryHead: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
+  entryName: { color: t.color.text, fontSize: 17, fontWeight: '700' },
+  badge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: t.radius.pill, backgroundColor: t.color.elevated },
+  badgeText: { color: t.color.text, fontSize: 12, fontWeight: '700' },
+  badgeSevere: { backgroundColor: t.color.errorSurface, borderWidth: 1, borderColor: t.color.errorBorder },
+  badgeSevereText: { color: t.color.error },
+  confirm: { gap: 8, padding: 12, borderRadius: t.radius.sm, backgroundColor: t.color.elevated },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  disclaimer: { color: t.color.muted, fontSize: 12, lineHeight: 18, paddingTop: 12, borderTopWidth: 1, borderColor: t.color.border },
+  editCard: { gap: 12 },
+  item: { gap: 10, paddingBottom: 14, borderBottomWidth: 1, borderColor: t.color.border },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { minHeight: 40, minWidth: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 12, borderRadius: t.radius.pill, borderWidth: 1, borderColor: t.color.border, backgroundColor: t.color.surface },
+  chipOn: { borderColor: t.color.accent, backgroundColor: t.color.accentSurface },
+  chipText: { color: t.color.text, fontSize: 14 },
+  chipTextOn: { color: t.color.accent, fontWeight: '700' },
+  linkRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  flex: { flex: 1, minWidth: 0 }, strong: { color: t.color.text },
+  error: { color: t.color.error, fontSize: 14, lineHeight: 20 },
+}));

@@ -1,10 +1,10 @@
 // Smart Appointment Preparation for one appointment. Everything here is written or ticked by the
 // user; MediLoop never suggests, ranks or interprets. Vault documents are linked by id only and
 // their titles are shown only while the user has unlocked the Vault with their PIN in this screen.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
 import { Text, TextInput, View } from 'react-native';
-import { Button, Card, Chip, Icon, IconButton, useUI } from '@/design/primitives';
+import { Button, Card, Icon, IconButton, useUI } from '@/design/primitives';
 import { MotionPressable } from '@/design/motion';
 import { makeStyles, useTheme } from '@/design/theme';
 import { FEATURE_ICONS } from '@/design/ux-model';
@@ -12,8 +12,7 @@ import { LoopLoader } from '@/design/loop';
 import { FormField } from '@/components/auth/auth-ui';
 import { FeaturePage } from '@/features/community/feature-page';
 import { handOffDraft } from '@/features/medi-ai/draft-handoff';
-import { vaultService } from '@/features/vault/vault-service';
-import type { MedicalDocument } from '@/features/vault/vault-model';
+import { VaultPicker } from '@/features/vault/vault-picker';
 import { formatDate, formatDateTime } from '@/lib/format-date';
 import { appointmentService } from './appointment-service';
 import type { Appointment } from './appointment-model';
@@ -119,7 +118,7 @@ export function AppointmentPrepScreen({ userId, appointmentId }: { userId: strin
 type Run = (action: () => Promise<void>, done?: string) => Promise<void>;
 type Service = ReturnType<typeof prepService>;
 
-function SymptomsCard({ fields, setFields, busy, onSave }: { fields: PrepFields; setFields: (f: PrepFields) => void; busy: boolean; onSave: () => void }) {
+export function SymptomsCard({ fields, setFields, busy, onSave }: { fields: PrepFields; setFields: (f: PrepFields) => void; busy: boolean; onSave: () => void }) {
   const ui = useUI(), s = useStyles();
   return <Card style={s.card}>
     <Text accessibilityRole="header" style={ui.heading}>Symptoms</Text>
@@ -139,7 +138,7 @@ function SymptomsCard({ fields, setFields, busy, onSave }: { fields: PrepFields;
   </Card>;
 }
 
-function QuestionsCard({ questions, busy, run, appointmentId, setQuestions, service }: {
+export function QuestionsCard({ questions, busy, run, appointmentId, setQuestions, service }: {
   questions: Question[]; busy: boolean; run: Run; appointmentId: string; setQuestions: (q: Question[]) => void; service: Service;
 }) {
   const ui = useUI(), s = useStyles();
@@ -155,9 +154,8 @@ function QuestionsCard({ questions, busy, run, appointmentId, setQuestions, serv
       <View style={s.row}><Button title="Save" icon="check" loading={busy} onPress={() => void run(async () => {
         await service.editQuestion(q.id, editing.text); setQuestions(questions.map(x => x.id === q.id ? { ...x, body: editing.text.trim() } : x)); setEditing(null); })} />
         <Button title="Cancel" secondary disabled={busy} onPress={() => setEditing(null)} /></View>
-    </View> : <View key={q.id} style={s.listRow}>
-      <Text style={s.index}>{index + 1}.</Text>
-      <Text style={[ui.body, s.flex, s.strong]}>{q.body}</Text>
+    </View> : <View key={q.id} style={s.questionItem}>
+      <View style={s.questionText}><Text style={s.index}>{index + 1}.</Text><Text style={[ui.body, s.flex, s.strong]}>{q.body}</Text></View>
       <View style={s.tools}>
         <IconButton label={`Move question ${index + 1} up`} icon="chevron-up" disabled={busy || index === 0} onPress={() => void run(async () => {
           const next = move(questions, q.id, -1); setQuestions(next); await service.reorder('appointment_questions', next); })} />
@@ -196,34 +194,16 @@ function PreviewInput({ value, onChange }: { value: string; onChange: (v: string
     placeholderTextColor={t.color.muted} style={s.previewInput} textAlignVertical="top" />;
 }
 
-function BringCard({ userId, items, busy, run, appointmentId, setItems, service }: {
+export function BringCard({ userId, items, busy, run, appointmentId, setItems, service }: {
   userId: string; items: BringItem[]; busy: boolean; run: Run; appointmentId: string; setItems: (i: BringItem[]) => void; service: Service;
 }) {
   const ui = useUI(), s = useStyles();
   const [text, setText] = useState('');
   const [titles, setTitles] = useState<Record<string, string>>({});
-  const [picker, setPicker] = useState<{ pin: string; docs: MedicalDocument[] | null } | null>(null);
-  const vault = useMemo(() => vaultService(userId), [userId]);
-  const unlocked = useRef(false);
-  // Never leave the Vault unlocked behind this screen.
-  useEffect(() => () => { if (unlocked.current) void vault.pin('lock').catch(() => {}); }, [vault]);
+  const [picking, setPicking] = useState(false);
   const sorted = [...items].sort((a, b) => a.position - b.position);
   const add = (item: { label: string } | { documentId: string }) => run(async () => {
     const saved = await service.addItem(appointmentId, item, nextPosition(items)); setItems([...items, saved]); });
-  async function openVault() {
-    await run(async () => {
-      const result = await vault.pin('unlock', picker?.pin ?? '');
-      if (result !== 'unlocked') throw new Error(result === 'incorrect' ? 'That PIN is not correct.' : result === 'setup' ? 'Set up your Medical Vault first.' : 'The Vault could not be unlocked. Try again.');
-      unlocked.current = true;
-      const docs = await vault.list();
-      setTitles(Object.fromEntries(docs.map(d => [d.id, d.title])));
-      setPicker({ pin: '', docs: docs.filter(d => d.upload_status === 'ready') });
-    });
-  }
-  async function closeVault() {
-    setPicker(null);
-    if (unlocked.current) { unlocked.current = false; await vault.pin('lock').catch(() => {}); }
-  }
   return <Card style={s.card}>
     <Text accessibilityRole="header" style={ui.heading}>Documents to bring</Text>
     <Text style={ui.caption}>Tick each one when it’s packed.</Text>
@@ -247,31 +227,13 @@ function BringCard({ userId, items, busy, run, appointmentId, setItems, service 
       <View style={s.flex}><FormField label="Add something else" value={text} onChangeText={setText} maxLength={LIMITS.item} editable={!busy} /></View>
       <Button title="Add" icon="plus" disabled={busy || !text.trim()} onPress={() => void add({ label: text }).then(() => setText(''))} />
     </View>
-    {!picker ? <Button title="Add from Medical Vault" icon={FEATURE_ICONS.vault} secondary disabled={busy} onPress={() => setPicker({ pin: '', docs: null })} />
-      : <View style={s.preview}>
-        {picker.docs === null ? <>
-          <Text style={ui.heading}>Unlock your Medical Vault</Text>
-          <Text style={ui.caption}>Only a link is saved here. The document stays in your Vault and is never sent to Medi AI.</Text>
-          <FormField label="Vault PIN" value={picker.pin} onChangeText={v => setPicker({ ...picker, pin: v })} secureTextEntry keyboardType="number-pad" maxLength={12} autoComplete="off" editable={!busy} />
-          <View style={s.row}><Button title="Unlock" icon={FEATURE_ICONS.vault} loading={busy} disabled={!/^\d{6,12}$/.test(picker.pin)} onPress={() => void openVault()} />
-            <Button title="Cancel" secondary disabled={busy} onPress={() => void closeVault()} /></View>
-        </> : <>
-          <Text style={ui.heading}>Choose documents</Text>
-          {!picker.docs.length && <Text style={ui.body}>Your Vault has no documents yet.</Text>}
-          {picker.docs.map(d => { const linked = items.some(i => i.document_id === d.id);
-            return <MotionPressable key={d.id} accessibilityRole="button" accessibilityState={{ disabled: linked || busy }} disabled={linked || busy}
-              onPress={() => void add({ documentId: d.id })} style={[s.checkRow, linked && s.done]}>
-              <Icon name={linked ? 'check' : 'file-text'} size={18} />
-              <View style={s.flex}><Text style={[ui.body, s.strong]}>{d.title}</Text><Text style={ui.caption}>{d.category}{d.document_date ? ' · ' + formatDate(d.document_date) : ''}</Text></View>
-              {!linked && <Chip label="ADD" accent />}
-            </MotionPressable>; })}
-          <Button title="Done and lock Vault" icon="check" secondary disabled={busy} onPress={() => void closeVault()} />
-        </>}
-      </View>}
+    {!picking ? <Button title="Add from Medical Vault" icon={FEATURE_ICONS.vault} secondary disabled={busy} onPress={() => setPicking(true)} />
+      : <VaultPicker userId={userId} linkedIds={items.flatMap(i => i.document_id ? [i.document_id] : [])} disabled={busy} purpose="to this appointment"
+        onTitles={next => setTitles({ ...titles, ...next })} onPick={doc => add({ documentId: doc.id })} onClose={() => setPicking(false)} />}
   </Card>;
 }
 
-function AfterCard({ appointment, fields, setFields, busy, followUpId, onSave, onFollowUp }: {
+export function AfterCard({ appointment, fields, setFields, busy, followUpId, onSave, onFollowUp }: {
   appointment: Appointment; fields: PrepFields; setFields: (f: PrepFields) => void; busy: boolean; followUpId: string | null;
   onSave: () => void; onFollowUp: (time: string) => Promise<void>;
 }) {
@@ -321,7 +283,9 @@ const useStyles = makeStyles(t => ({
   listRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4, borderBottomWidth: 1, borderColor: t.color.border },
   editRow: { gap: 8 },
   index: { color: t.color.accent, fontSize: 15, fontWeight: '700', minWidth: 22 },
-  tools: { flexDirection: 'row', gap: 4 },
+  tools: { flexDirection: 'row', gap: 6, justifyContent: 'flex-end' },
+  questionItem: { gap: 8, paddingVertical: 8, borderBottomWidth: 1, borderColor: t.color.border },
+  questionText: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
   flex: { flex: 1, minWidth: 0 },
   strong: { color: t.color.text },
   done: { opacity: 0.6 },
