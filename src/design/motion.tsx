@@ -3,9 +3,9 @@ import { AccessibilityInfo, Animated, AppState, Platform, Pressable, type Pressa
 import { useFocusEffect } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { motionSettings } from './ux-model';
-import { theme } from './tokens';
+import { brand } from './tokens';
 
-const DOT_COLORS = [theme.brand.sky, theme.brand.mist, theme.brand.mint];
+const DOT_COLORS = [brand.sky, brand.mist, brand.mint];
 
 const MotionContext = createContext({ reduced: true, active: true });
 export function MotionProvider({ children }: PropsWithChildren) {

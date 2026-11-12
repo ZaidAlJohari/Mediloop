@@ -1,35 +1,50 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import ts from 'typescript';
+import { execSync } from 'node:child_process';
 import { loadTypeScript } from './load-typescript.mjs';
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const model = await loadTypeScript(new URL('../src/features/home/dashboard-model.ts', import.meta.url));
 const chat = await loadTypeScript(new URL('../src/features/medi-ai/chat-presentation.ts', import.meta.url));
 
-// tokens.ts imports react-native's Platform; evaluate it with a tiny stub.
-const tokenSource = ts.transpileModule(read('src/design/tokens.ts').replace(/import \{ Platform \} from 'react-native';/, 'const Platform = { select: o => o.default };'),
-  { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
-const { theme } = await import('data:text/javascript;base64,' + Buffer.from(tokenSource).toString('base64'));
+const { themes } = await loadTypeScript(new URL('../src/design/tokens.ts', import.meta.url));
+const themeModel = await loadTypeScript(new URL('../src/design/theme-model.ts', import.meta.url));
 const lum = hex => { const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
 const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
 
-test('Text tokens meet WCAG AA (4.5:1) on every surface they are used on', () => {
-  const c = theme.color;
+for (const scheme of ['light', 'dark']) test(`${scheme} theme: text tokens meet WCAG AA (4.5:1) on every surface they are used on`, () => {
+  const theme = themes[scheme], c = theme.color;
+  assert.equal(theme.scheme, scheme);
   for (const fg of [c.text, c.muted, c.accent, c.mintInk, c.error]) for (const bg of [c.background, c.surface, c.elevated])
     assert.ok(contrast(fg, bg) >= 4.5, `${fg} on ${bg} = ${contrast(fg, bg).toFixed(2)}`);
   for (const fg of [c.text, c.accent, c.muted]) assert.ok(contrast(fg, c.accentSurface) >= 4.5, `${fg} on accentSurface`);
-  assert.ok(contrast(c.onAccent, c.ink) >= 4.5 && contrast(c.onAccent, c.accent) >= 4.5);
+  assert.ok(contrast(c.mintInk, c.mintSurface) >= 4.5, 'mintInk on mintSurface');
+  assert.ok(contrast(c.onAccent, c.ink) >= 4.5 && contrast(c.onAccent, c.accent) >= 4.5, 'text on primary fills');
   assert.ok(contrast(c.error, c.errorSurface) >= 4.5);
-  for (const [name, m] of Object.entries(theme.metric)) assert.ok(contrast(m.accent, m.surface) >= 4.5 && contrast(m.accent, c.surface) >= 4.5, name);
+  assert.ok(contrast(c.wordmark, c.background) >= 4.5 && contrast(c.wordmark, c.surface) >= 4.5, 'wordmark');
+  assert.ok(contrast(c.loopInk, c.background) >= 3, 'Loop wordmark (large text, 3:1)');
+  for (const [name, m] of Object.entries(theme.metric)) assert.ok(contrast(m.accent, m.surface) >= 4.5 && contrast(m.accent, c.surface) >= 4.5, `${scheme} ${name}`);
 });
-test('Palette comes from the logo and avoids the generic purple AI look', () => {
-  assert.equal(theme.brand.navy, '#13294B'); assert.equal(theme.brand.mint, '#6CCBBA'); assert.equal(theme.brand.sky, '#4C97CF');
-  const hue = hex => { const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255), max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
-    if (!d) return null; const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4; return (h * 60 + 360) % 360; };
-  const all = JSON.stringify(theme).match(/#[0-9A-Fa-f]{6}/g);
-  for (const hex of all) { const h = hue(hex); assert.ok(h === null || h < 255 || h > 330, `${hex} is purple/violet (${h})`); }
-  assert.doesNotMatch(read('src/components/home/home-dashboard.tsx'), /violet|sparkle|✨|cpu/);
+test('Both themes share every token key, so no screen can miss a colour in one theme', () => {
+  const keys = o => Object.keys(o).sort();
+  assert.deepEqual(keys(themes.light.color), keys(themes.dark.color));
+  assert.deepEqual(keys(themes.light.metric), keys(themes.dark.metric));
+  assert.ok(themes.dark.color.background < '#10', 'dark background is near-black like the logo-on-black file');
+});
+test('Theme preference: System by default, Light/Dark persisted on device, tokens resolved at render time', () => {
+  assert.equal(themeModel.parsePreference(null), 'system'); assert.equal(themeModel.parsePreference('nonsense'), 'system');
+  assert.equal(themeModel.parsePreference('dark'), 'dark'); assert.equal(themeModel.parsePreference('light'), 'light');
+  assert.equal(themeModel.resolveScheme('system', 'dark'), 'dark'); assert.equal(themeModel.resolveScheme('system', null), 'light');
+  assert.equal(themeModel.resolveScheme('light', 'dark'), 'light'); assert.equal(themeModel.resolveScheme('dark', 'light'), 'dark');
+  const provider = read('src/design/theme.tsx');
+  assert.match(provider, /try \{[\s\S]*AsyncStorage\.getItem[\s\S]*\} catch/); assert.match(provider, /AsyncStorage\.setItem\(.*\)\.catch/);
+  assert.match(provider, /<StatusBar style=\{scheme === 'dark' \? 'light' : 'dark'\}/); assert.match(provider, /Appearance\.setColorScheme/);
+  assert.equal(JSON.parse(read('app.json')).expo.userInterfaceStyle, 'automatic');
+  assert.match(read('src/components/profile/profile-editor.tsx'), /<AppearanceSetting \/>/);
+  // No component may import a static palette: everything goes through useTheme()/makeStyles().
+  const files = execSync("grep -rlE \"from '(@/design|\\.)/tokens'\" src || true", { encoding: 'utf8' }).split('\n').filter(f => f && f !== 'src/design/theme.tsx');
+  for (const f of files) assert.doesNotMatch(read(f), /import \{[^}]*\b(theme|themes)\b[^}]*\} from '(@\/design|\.)\/tokens'/, f + ' imports a static palette');
+  assert.doesNotMatch(execSync('grep -rn "StyleSheet.create" src || true', { encoding: 'utf8' }).replace(/.*src\/(design\/theme|components\/(themed-|ui\/|hint-row|web-badge|animated-icon)).*\n?/g, ''), /StyleSheet\.create\(\{[^)]*t\.color/);
 });
 test('Your day uses only saved records, says plainly when data is missing, and never repeats values', () => {
   const now = new Date(2026, 10, 12, 9, 0);

@@ -1,8 +1,9 @@
 import { NativeTabs } from 'expo-router/unstable-native-tabs';
-import { theme } from '@/design/tokens';
+import { useTheme } from '@/design/theme';
 import { PRIMARY_TABS } from '@/design/ux-model';
 
 export default function AppTabs() {
+  const theme = useTheme();
   return <NativeTabs backgroundColor={theme.color.surface} indicatorColor={theme.color.accentSurface} tintColor={theme.color.accent}
     iconColor={{ default: theme.color.muted, selected: theme.color.accent }}
     labelStyle={{ default: { color: theme.color.muted }, selected: { color: theme.color.accent } }}>

@@ -1,13 +1,14 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, EmptyState } from '@/design/primitives';
-import { theme } from '@/design/tokens';
+import { useTheme } from '@/design/theme';
 import { useAuth } from '@/features/auth/auth-provider';
 import { ChatScreen } from '@/features/medi-ai/chat-screen';
 import { validId } from '@/features/medi-ai/chat-model';
 
 export default function AIChatScreen() {
   const { session } = useAuth();
+  const theme = useTheme();
   const { id, starter } = useLocalSearchParams<{ id?: string | string[]; starter?: string | string[] }>();
   if (!session) return null;
   if (id !== undefined && (typeof id !== 'string' || !validId(id))) return <SafeAreaView style={{ flex: 1, backgroundColor: theme.color.background, padding: 24 }}>

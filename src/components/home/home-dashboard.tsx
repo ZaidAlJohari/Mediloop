@@ -1,13 +1,13 @@
 import { UpcomingAppointments, useUpcomingAppointments } from '@/features/appointments/upcoming-appointments';
 import { EmergencyContacts } from '@/components/safety/emergency-contacts';
 import { router } from 'expo-router';
-import { RefreshControl, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { RefreshControl, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, Card, Chip, EmptyState, Icon, IconButton, LoadingCards, MediLoopHeader, PressableCard, SectionHeader, SourceBadge, ui, type IconName } from '@/design/primitives';
+import { Button, Card, Chip, EmptyState, Icon, IconButton, LoadingCards, MediLoopHeader, PressableCard, SectionHeader, SourceBadge, useUI, type IconName } from '@/design/primitives';
 import { LoopLoader } from '@/design/loop';
 import { METRIC_ICONS as metricIcons } from '@/design/ux-model';
-import { theme as t } from '@/design/tokens';
+import { makeStyles, useTheme } from '@/design/theme';
 import { dashboardRows, daySummary, greeting, nextAppointment, readingValue, snapshotState } from '@/features/home/dashboard-model';
 import { useDashboard } from '@/features/home/use-dashboard';
 import { HEALTH_METRICS, type HealthMeasurement, type HealthMetricType } from '@/types/health-measurement';
@@ -16,6 +16,7 @@ function addReading(metric?: HealthMetricType) {
   router.navigate({ pathname: '/health', params: { add: String(Date.now()), ...(metric ? { metric } : {}) } });
 }
 function MetricCard({ metric, row }: { metric: HealthMetricType; row?: HealthMeasurement }) {
+  const t = useTheme(), s = useSStyles(), ui = useUI();
   return <PressableCard label={row ? 'View ' + HEALTH_METRICS[metric].label + ' in Health' : 'Add ' + HEALTH_METRICS[metric].label}
     onPress={() => row ? router.navigate('/health') : addReading(metric)} style={s.metricCard}>
     <View style={s.row}><View style={[s.metricIcon, { backgroundColor: t.metric[metric].surface }]}><Icon name={metricIcons[metric]} color={t.metric[metric].accent} size={17} /></View>{row ? <SourceBadge source={row.source} /> : <Icon name="plus" size={16} color={t.color.muted} />}</View>
@@ -32,6 +33,7 @@ function MetricCard({ metric, row }: { metric: HealthMetricType; row?: HealthMea
 // Medi AI appears where it helps: before a saved appointment it offers to draft questions.
 // Only a fixed, generic starter is prefilled; appointment details never leave this screen.
 export function MediAIEntry({ hasUpcoming }: { hasUpcoming: boolean }) {
+  const s = useSStyles(), ui = useUI();
   if (hasUpcoming) {
     return <Card style={s.aiCard}>
       <Text style={ui.eyebrow}>BEFORE YOUR APPOINTMENT</Text>
@@ -51,6 +53,7 @@ export function MediAIEntry({ hasUpcoming }: { hasUpcoming: boolean }) {
   </PressableCard>;
 }
 function Shortcut({ title, icon, onPress }: { title: string; icon: IconName; onPress: () => void }) {
+  const s = useSStyles();
   return <PressableCard label={title} onPress={onPress} style={s.shortcut}>
     <View style={s.shortcutIcon}><Icon name={icon} size={18} /></View><Text style={s.shortcutText}>{title}</Text>
   </PressableCard>;
@@ -60,6 +63,7 @@ export function HomeDashboard({ userId }: { userId: string }) {
 }
 export function DashboardView({ data }: { data: ReturnType<typeof useDashboard> }) {
   const { width, fontScale } = useWindowDimensions();
+  const t = useTheme(), s = useSStyles(), ui = useUI();
   const columns = fontScale > 1.3 || width < 370 ? 1 : width >= 900 ? 3 : 2;
   const insets = useSafeAreaInsets();
   const appointments = useUpcomingAppointments(data.now);
@@ -127,7 +131,7 @@ export function DashboardView({ data }: { data: ReturnType<typeof useDashboard> 
     </ScrollView>
   </SafeAreaView>;
 }
-const s = StyleSheet.create({
+const useSStyles = makeStyles(t => ({
   screen: { flex: 1, backgroundColor: t.color.background },
   scroll: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 36 },
   content: { width: '100%', maxWidth: t.maxWidth, alignSelf: 'center', gap: t.space.xl },
@@ -163,4 +167,4 @@ const s = StyleSheet.create({
   shortcutText: { color: t.color.text, fontSize: 15, fontWeight: '600', flexShrink: 1 },
   sources: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, alignItems: 'center', justifyContent: 'space-between', padding: 18 },
   footer: { color: t.color.muted, fontSize: 13, textAlign: 'center' },
-});
+}));

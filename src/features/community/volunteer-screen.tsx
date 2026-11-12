@@ -1,11 +1,11 @@
 import { ChoiceChips } from './choice-chips';
 import { useState } from 'react';
 import { Linking,Text } from 'react-native';
-import { Button,Card,Chip,ui } from '@/design/primitives';
+import { Button, Card, Chip, useUI } from '@/design/primitives';
 import { FeaturePage } from './feature-page';
 import { DEMO_OPPORTUNITIES,VOLUNTEER_CATEGORIES,VOLUNTEER_SOURCES,verifiedSourceUrl } from './community-model';
 import VolunteerDemoMap from './volunteer-demo-map';
-export function VolunteerScreen(){const[demo,setDemo]=useState(false),[category,setCategory]=useState('All'),[error,setError]=useState(false);
+export function VolunteerScreen(){const ui=useUI();const[demo,setDemo]=useState(false),[category,setCategory]=useState('All'),[error,setError]=useState(false);
  return <FeaturePage title="Volunteer Map" subtitle="Community opportunities, with clear sources">
  <Card style={{gap:12}}><Text style={ui.heading}>Find organized opportunities</Text><Text style={ui.body}>Live opportunities are not connected. Explore current campaigns through the official source below.</Text><Text style={ui.caption}>Never self-deploy to floods, fires, disaster zones or active rescue scenes. Join only organized, authorized opportunities. Blood donation eligibility and screening are determined by the official provider.</Text></Card>
  {VOLUNTEER_SOURCES.map(s=><Card key={s.url} style={{gap:12}}><Chip label={s.provenance}/><Text style={ui.heading}>{s.title}</Text><Text style={ui.body}>{s.description}</Text><Button title="Open official platform" icon="external-link" onPress={()=>{if(verifiedSourceUrl(s.url))void Linking.openURL(s.url).catch(()=>setError(true));}}/></Card>)}

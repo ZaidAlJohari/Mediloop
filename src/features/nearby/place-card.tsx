@@ -1,13 +1,14 @@
 import { memo } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
-import { Button, Icon, type IconName, ui } from '@/design/primitives';
+import { Platform, Text, View } from 'react-native';
+import { Button, Icon, type IconName, useUI } from '@/design/primitives';
 import { MotionPressable } from '@/design/motion';
-import { theme as t } from '@/design/tokens';
+import { makeStyles, useTheme } from '@/design/theme';
 import { CATEGORY_LABELS, directionsUrl, formatDistance, osmUrl, placeName, type Place, type PlaceCategory } from './nearby-data';
 export const PLACE_ICONS: Record<PlaceCategory, IconName> = { hospital: 'plus-square', clinic: 'heart', doctors: 'user', pharmacy: 'package' };
 export const PlaceCard = memo(function PlaceCard({ place, selected, onSelect, onExternal }: {
   place: Place; selected: boolean; onSelect: (id: string) => void; onExternal: (url: string) => void;
 }) {
+  const t = useTheme(), s = useSStyles(), ui = useUI();
   return <View style={[s.card, selected && s.selected]}>
     <MotionPressable accessibilityRole="button" accessibilityLabel={'Select ' + placeName(place) + ' on map'}
       accessibilityState={{ selected }} onPress={() => onSelect(place.osmId)} style={({ pressed }) => [s.head, pressed && { opacity: 0.7 }]}>
@@ -30,7 +31,7 @@ export const PlaceCard = memo(function PlaceCard({ place, selected, onSelect, on
     </MotionPressable>
   </View>;
 });
-const s = StyleSheet.create({
+const useSStyles = makeStyles(t => ({
   card: { borderWidth: 1, borderColor: t.color.border, borderRadius: t.radius.card, backgroundColor: t.color.surface, padding: 18, gap: 10 },
   selected: { borderColor: t.color.accent }, head: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
   icon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', backgroundColor: t.color.accentSurface, borderRadius: t.radius.sm },
@@ -39,4 +40,4 @@ const s = StyleSheet.create({
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }, action: { flexGrow: 1, flexBasis: 110 },
   source: { minHeight: 44, flexDirection: 'row', gap: 5, alignItems: 'center', alignSelf: 'flex-start' },
   sourceText: { color: t.color.accent, fontSize: 12 },
-});
+}));

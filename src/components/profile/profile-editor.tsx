@@ -1,16 +1,16 @@
 import { router } from 'expo-router';
 import { EmergencyContacts } from '@/components/safety/emergency-contacts';
 import { useEffect, useRef, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 import { LoopLoader } from '@/design/loop';
 
 import { MotionPressable, useSuccessFeedback } from '@/design/motion';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PROFILE_SEX_OPTIONS, hasLegacySex } from '@/features/profile/profile-presentation';
-import { theme as t } from '@/design/tokens';
-import { Card, PageHeader, SectionHeader, ui } from '@/design/primitives';
+import { makeStyles, useThemePreference, type ThemePreference } from '@/design/theme';
+import { Card, PageHeader, SectionHeader, useUI } from '@/design/primitives';
 import { HealthSources } from '@/design/health-sources';
-import { ActionButton, Feedback, FormField, styles } from '@/components/auth/auth-ui';
+import { ActionButton, Feedback, FormField, useAuthStyles } from '@/components/auth/auth-ui';
 import { useAuth } from '@/features/auth/auth-provider';
 import { BLOOD_TYPE_OPTIONS } from '@/features/profile/profile-validation';
 import { useProfile } from '@/features/profile/use-profile';
@@ -19,6 +19,7 @@ function ChoiceField({ label, value, options, onChange, disabled, error }: {
   label: string; value: string; options: readonly { value: string; label: string }[];
   onChange: (value: string) => void; disabled: boolean; error?: string;
 }) {
+  const styles = useAuthStyles(), local = useLocalStyles();
   return (
     <View style={local.field}>
       <Text style={styles.label}>{label}</Text>
@@ -38,7 +39,23 @@ function ChoiceField({ label, value, options, onChange, disabled, error }: {
   );
 }
 
+const APPEARANCE_OPTIONS: readonly { value: ThemePreference; label: string }[] = [
+  { value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' },
+];
+// Stored on this device only. Works even while the profile is loading or offline.
+function AppearanceSetting() {
+  const { preference, setPreference } = useThemePreference();
+  const ui = useUI(), local = useLocalStyles();
+  return <View style={local.section}>
+    <SectionHeader title="Appearance" icon="sun" />
+    <ChoiceField label="Theme" value={preference} options={APPEARANCE_OPTIONS} disabled={false}
+      onChange={value => setPreference(value as ThemePreference)} />
+    <Text style={ui.caption}>System follows your phone’s light or dark setting. Saved on this device only.</Text>
+  </View>;
+}
+
 export function ProfileEditor() {
+  const styles = useAuthStyles(), local = useLocalStyles(), ui = useUI();
   const { session, signOut } = useAuth();
   const { state, draft, errors, edit, save, retryLoad } = useProfile();
   const [signingOut, setSigningOut] = useState(false);
@@ -120,6 +137,7 @@ export function ProfileEditor() {
         {saving && <Text accessibilityLiveRegion="polite" style={styles.subtitle}>Saving your profile...</Text>}
         <ActionButton title={saving ? "Saving..." : "Save Changes"} icon="check" onPress={save} loading={saving} disabled={signingOut} />
       </>}
+      <AppearanceSetting />
       <HealthSources />
       <View style={local.section}><SectionHeader title="Your tools" icon="folder" />
       <ActionButton title="Medical Vault" icon="lock" secondary onPress={()=>router.navigate('/medical-vault')} />
@@ -135,7 +153,7 @@ export function ProfileEditor() {
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeStyles(t => ({
   scroll: { padding: t.space.xl, paddingBottom: t.space.section },
   content: { width: '100%', maxWidth: 600, alignSelf: 'center', gap: 20 },
   section: { gap: 14, borderTopWidth: 1, borderTopColor: t.color.border, paddingTop: 20 },
@@ -148,4 +166,4 @@ const local = StyleSheet.create({
   choice: { flexGrow: 1, alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12, minHeight: 48, borderWidth: 1, borderColor: t.color.border, borderRadius: t.radius.sm },
   selected: { backgroundColor: t.color.accent, borderColor: t.color.accent },
   selectedText: { color: t.color.onAccent, fontWeight: '700' },
-});
+}));

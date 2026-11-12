@@ -2,7 +2,7 @@ import { useCallback,useMemo,useRef,useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { randomUUID } from 'expo-crypto';
 import { Linking,Text,View } from 'react-native';
-import { Button,Card,Chip,ui } from '@/design/primitives';
+import { Button, Card, Chip, useUI } from '@/design/primitives';
 import { FormField } from '@/components/auth/auth-ui';
 import { useAuth } from '@/features/auth/auth-provider';
 import { FeaturePage } from '@/features/community/feature-page';
@@ -11,7 +11,7 @@ import { appointmentService } from './appointment-service';
 import { EMPTY_APPOINTMENT,STATUSES,appointmentDraft,isUpcoming,type Appointment,type AppointmentDraft } from './appointment-model';
 export function AppointmentsScreen(){const{session}=useAuth();return session?<AppointmentContent key={session.user.id} userId={session.user.id}/>:null;}
 function AppointmentContent({userId}:{userId:string}){
- const service=useMemo(()=>appointmentService(userId),[userId]);const[rows,setRows]=useState<Appointment[]>([]),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[filter,setFilter]=useState('Upcoming');
+ const ui=useUI();const service=useMemo(()=>appointmentService(userId),[userId]);const[rows,setRows]=useState<Appointment[]>([]),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[filter,setFilter]=useState('Upcoming');
  const[cancelSave,setCancelSave]=useState(false);
  const[form,setForm]=useState<{id:string;existing:boolean;draft:AppointmentDraft}|null>(null),[confirm,setConfirm]=useState<{id:string;action:'delete'|'cancel'}|null>(null);const guard=useRef(false),epoch=useRef(0);
  const load=useCallback(async()=>{const v=++epoch.current;setLoading(true);try{const data=await service.list();if(v===epoch.current){setRows(data);setError('');}}catch{if(v===epoch.current)setError('Appointments could not load. Check your connection or database setup.');}finally{if(v===epoch.current)setLoading(false);}},[service]);

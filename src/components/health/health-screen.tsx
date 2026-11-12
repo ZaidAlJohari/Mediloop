@@ -1,20 +1,21 @@
 import { useCallback, useRef, useState } from 'react';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 import { LoopLoader } from '@/design/loop';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon, PageHeader, SectionHeader, SourceBadge } from '@/design/primitives';
 import { METRIC_ICONS } from '@/design/ux-model';
-import { theme as t } from '@/design/tokens';
+import { makeStyles, useTheme } from '@/design/theme';
 import { useMotion, useSuccessFeedback } from '@/design/motion';
-import { ActionButton, Feedback, styles as common } from '@/components/auth/auth-ui';
+import { ActionButton, Feedback, useAuthStyles } from '@/components/auth/auth-ui';
 import { MeasurementForm } from '@/components/health/measurement-form';
 import { measurementText } from '@/features/health/measurement-validation';
 import { useHealth } from '@/features/health/use-health';
 import { HEALTH_METRICS, type HealthMeasurement, type HealthMetricType } from '@/types/health-measurement';
 
 function Reading({ row }: { row: HealthMeasurement }) {
+  const styles = useStylesStyles(), common = useAuthStyles();
   return <>
     <Text style={styles.value}>{measurementText(row)}</Text>
     <Text style={common.subtitle}>{new Date(row.recorded_at).toLocaleString()}</Text>
@@ -24,6 +25,7 @@ function Reading({ row }: { row: HealthMeasurement }) {
 
 export function HealthScreenContent({ userId }: { userId: string }) {
   const health = useHealth(userId);
+  const t = useTheme(), styles = useStylesStyles(), common = useAuthStyles();
   const feedback = useSuccessFeedback();
   const { animate } = useMotion();
   const scroll = useRef<ScrollView>(null);
@@ -97,7 +99,7 @@ export function HealthScreenContent({ userId }: { userId: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStylesStyles = makeStyles(t => ({
   scroll: { padding: t.space.xl, paddingBottom: t.space.section },
   content: { width: '100%', maxWidth: 640, alignSelf: 'center', gap: 18 },
   metricTitle: { flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -107,4 +109,4 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: 12 },
   action: { flex: 1 },
   loading: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-});
+}));

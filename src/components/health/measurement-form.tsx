@@ -3,8 +3,8 @@ import { Text, View } from 'react-native';
 
 import { MotionPressable, useSuccessFeedback } from '@/design/motion';
 import { Icon, SourceBadge } from '@/design/primitives';
-import { theme as t } from '@/design/tokens';
-import { ActionButton, Feedback, FormField, styles } from '@/components/auth/auth-ui';
+import { useTheme } from '@/design/theme';
+import { ActionButton, Feedback, FormField, useAuthStyles } from '@/components/auth/auth-ui';
 import { inputHint, measurementToDraft, validateMeasurement, type MeasurementDraft, type MeasurementErrors } from '@/features/health/measurement-validation';
 import { HEALTH_METRICS, type HealthMeasurement, type HealthMetricType } from '@/types/health-measurement';
 
@@ -17,6 +17,7 @@ export function MeasurementForm({ original, initialMetric, busy, error, onSave, 
   onCancel: () => void;
 }) {
   const feedback = useSuccessFeedback();
+  const t = useTheme(), styles = useAuthStyles();
   const [draft, setDraft] = useState(() => ({ ...measurementToDraft(original), metric: original?.metric_type ?? initialMetric ?? 'weight' }));
   const [errors, setErrors] = useState<MeasurementErrors>({});
   function edit(field: keyof MeasurementDraft, value: string) {

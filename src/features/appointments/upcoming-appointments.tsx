@@ -1,10 +1,10 @@
 import { useCallback,useMemo,useState } from 'react';
 import { router,useFocusEffect } from 'expo-router';
-import { ScrollView,StyleSheet,Text,View } from 'react-native';
+import { ScrollView,Text,View } from 'react-native';
 import { useAuth } from '@/features/auth/auth-provider';
 import { getSupabase } from '@/lib/supabase';
-import { Button,Card,ui } from '@/design/primitives';
-import { theme as t } from '@/design/tokens';
+import { Button, Card, useUI } from '@/design/primitives';
+import { makeStyles, useTheme } from '@/design/theme';
 import { nearbyDates } from '@/features/home/dashboard-model';
 import { localDateKey,isUpcoming,type Appointment } from './appointment-model';
 export type UpcomingState={rows:Appointment[];phase:'loading'|'ready'|'error'};
@@ -14,17 +14,17 @@ export function useUpcomingAppointments(now:Date):UpcomingState{const {session}=
  const currentRows=useMemo(()=>rows.filter(row=>isUpcoming(row,now)),[rows,now]);
  return {rows:currentRows,phase};
 }
-export function UpcomingAppointments({now,appointments}:{now:Date;appointments:UpcomingState}){const {rows:currentRows,phase}=appointments;
+export function UpcomingAppointments({now,appointments}:{now:Date;appointments:UpcomingState}){const t=useTheme(),s=useSStyles(),ui=useUI();const {rows:currentRows,phase}=appointments;
  const dates=useMemo(()=>new Set(currentRows.map(r=>localDateKey(r.starts_at))),[currentRows]);
  return <Card style={{gap:12,padding:18}}><Text style={ui.heading}>Upcoming</Text><Text style={ui.caption}>Your saved appointments. Device calendar not connected.</Text>
  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8}}>{nearbyDates(now).map(d=><View key={d.key} accessible accessibilityLabel={d.label+(dates.has(d.key)?', appointment scheduled':'')} style={[s.day,d.today&&s.today]}><Text style={[ui.caption,d.today&&{color:t.color.onAccent}]}>{d.weekday}</Text><Text style={[s.date,d.today&&{color:t.color.onAccent}]}>{d.day}</Text>{dates.has(d.key)?<View style={[s.mark,d.today&&{backgroundColor:t.brand.mint}]}/>:<View style={s.empty}/>}</View>)}</ScrollView>
  {phase==='loading'?<Text style={ui.body}>Loading appointments...</Text>:phase==='error'?<Text style={ui.body}>Appointments unavailable. Open the manager to retry.</Text>:currentRows.length?currentRows.slice(0,2).map(a=><View key={a.id} style={{gap:4}}><Text style={ui.heading}>{a.provider}</Text><Text style={ui.caption}>{new Date(a.starts_at).toLocaleString()}{a.facility?' - '+a.facility:''}</Text></View>):<Text style={ui.body}>No upcoming appointments.</Text>}
  <Button title="Manage appointments" secondary onPress={()=>router.navigate('/appointments')}/></Card>;
 }
-const s=StyleSheet.create({
+const useSStyles = makeStyles(t => ({
  day:{width:46,minHeight:76,alignItems:'center',gap:4,paddingVertical:8,borderRadius:23,backgroundColor:t.color.elevated},
  today:{backgroundColor:t.color.ink},
  date:{color:t.color.text,fontSize:20,fontWeight:'700'},
  mark:{width:6,height:6,borderRadius:3,backgroundColor:t.color.accent},
  empty:{width:6,height:6},
-});
+}));

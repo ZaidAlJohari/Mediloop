@@ -1,10 +1,11 @@
 import { Text, View } from 'react-native';
-import { Button, Icon, ui } from '@/design/primitives';
+import { Button, Icon, useUI } from '@/design/primitives';
 import { areaUrl } from './nearby-data';
 import type { NearbyMapProps } from './nearby-map-types';
 
 // Web/SSR fallback never imports a native map module or silently requests tiles.
 export default function NearbyMap({ origin, onExternal }: NearbyMapProps) {
+  const ui = useUI();
   return <View style={{ gap: 12, paddingVertical: 12 }}>
     <Icon name="map" size={24} />
     <Text style={ui.heading}>Explore this area</Text>

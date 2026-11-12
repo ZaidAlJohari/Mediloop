@@ -1,13 +1,14 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, RefreshControl, Text, View } from 'react-native';
 import { LoopLoader } from '@/design/loop';
-import { Button, Card, EmptyState, Icon, PageHeader, PressableCard, ui } from '@/design/primitives';
-import { theme as t } from '@/design/tokens';
+import { Button, Card, EmptyState, Icon, PageHeader, PressableCard, useUI } from '@/design/primitives';
+import { makeStyles, useTheme } from '@/design/theme';
 import { recentConversations, type Conversation, type Cursor } from './chat-model';
 import { createChatService } from './chat-service';
 
 export function ConversationsScreen({ userId }: { userId: string }) {
+  const t = useTheme(), s = useSStyles(), ui = useUI();
   const service = useMemo(() => createChatService(userId), [userId]);
   const [rows, setRows] = useState<Conversation[]>([]);
   const [next, setNext] = useState<Cursor | null>(null);
@@ -62,7 +63,7 @@ export function ConversationsScreen({ userId }: { userId: string }) {
       <Text style={[ui.caption, s.center]}>Medi AI provides health information, not medical diagnosis.</Text></View>}
   />;
 }
-const s = StyleSheet.create({
+const useSStyles = makeStyles(t => ({
   page: { flex: 1, backgroundColor: t.color.background },
   content: { padding: 24, paddingBottom: 110, gap: 12, width: '100%', maxWidth: 850, alignSelf: 'center' },
   intro: { gap: t.space.xl, marginBottom: 8 },
@@ -74,4 +75,4 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 18 },
   rowTitle: { color: t.color.text, fontSize: 16, fontWeight: '600', lineHeight: 23 },
   footer: { gap: 24, paddingVertical: 20 }, center: { textAlign: 'center' },
-});
+}));

@@ -15,27 +15,48 @@ MediLoop asks people to trust it with readings, appointments and documents. The 
 not care. We want the app to feel like a well-kept personal record that a clinician would take
 seriously and a parent would be comfortable using.
 
-## Colour (from the logo)
+## Colour (from the logo), light and dark
 
-All colours were sampled from `assets/brand/mediloop-logo-on-white.png`, not invented.
+All colours were sampled from the brand files in `assets/brand/`, not invented. There are two themes:
+**Light** is the logo on white (paper and navy ink), and **Dark** is the logo on black (near-black ground,
+navy surfaces, sky-to-mint ribbon accents, white "Medi" and teal "Loop" wordmark).
 
-| Role | Token | Hex | Source |
+| Role | Token | Light | Dark |
 |---|---|---|---|
-| Ink, primary buttons, text | `color.text`, `color.ink` | `#13294B` | "Medi" wordmark |
-| Paper background | `color.background` | `#F6F4EF` | warm off-white, so screens feel like paper, not glass |
-| Links, selection | `color.accent` | `#1F5F99` | ribbon blue, darkened to pass WCAG AA |
-| Decorative sky | `brand.sky` | `#4C97CF` | ribbon highlight (loops, dots, progress) |
-| Decorative mint | `brand.mint` | `#6CCBBA` | ribbon tip (the "you are here" dot, the Your day rule) |
-| Mint text | `color.mintInk` | `#1C6B5E` | mint, darkened for text |
-| "Loop" teal | `brand.loopInk` | `#3F8395` | wordmark |
+| Background | `color.background` | `#F6F4EF` warm paper | `#05090F` near-black |
+| Cards | `color.surface` | `#FFFFFF` | `#0E1A2B` navy |
+| Secondary fill | `color.elevated` | `#EEF1F4` | `#15253B` |
+| Hairline | `color.border` | `#E3E0D8` | `#22364F` |
+| Text | `color.text` | `#13294B` navy ink | `#F2F6FA` |
+| Secondary text | `color.muted` | `#55657A` | `#A3B4C6` |
+| Primary button fill | `color.ink` | `#13294B` (white text) | `#8DC6EF` light sky (navy text) |
+| Links, selection | `color.accent` | `#1F5F99` | `#7CC4F0` |
+| Mint text | `color.mintInk` | `#1C6B5E` | `#7EE0C9` |
+| Wordmark "Medi" / "Loop" | `color.wordmark` / `color.loopInk` | navy / `#3F8395` | white / `#4E95AE` |
+
+Decorative brand colours are the same in both themes: `brand.sky` `#4C97CF`, `brand.mist` `#7ABFCE`,
+`brand.mint` `#6CCBBA` (loops, dots, rules; never used for text).
 
 Rules:
-- Text colours meet WCAG AA (4.5:1) on every surface they're used on. `tests/design-system.test.mjs` checks this
-  automatically, and also fails if a purple or violet hue gets into the tokens.
-- Sky and mint are **decorative only** (loops, dots, rules). Never use them for text.
-- Metric colours (weight, heart rate…) are muted inks on pale tints, so a reading never looks like an alarm.
-- The UI is light-only for now (`userInterfaceStyle: "light"`). A dark theme needs tokens resolved at render
-  time, which is a separate piece of work.
+- **No violet or purple anywhere.** The old `main` tokens had violet for Medi AI; it is gone in both themes,
+  and a test fails if a purple hue appears in any token.
+- Text colours meet WCAG AA (4.5:1) on every surface they're used on, **in both themes**.
+  `tests/design-system.test.mjs` checks this automatically, plus the metric colours and text on primary fills.
+- Metric colours (weight, heart rate…) are muted inks on pale tints in light, and soft tints on deep tints in
+  dark, so a reading never looks like an alarm.
+
+### How theming works
+- `src/design/tokens.ts` holds both palettes (`themes.light`, `themes.dark`) with identical keys (tested).
+- `src/design/theme.tsx`: `ThemeProvider` at the root, `useTheme()` for inline colours, and
+  `makeStyles(t => ({...}))`, which creates each screen's styles once per theme and caches them. **Tokens are
+  resolved at render time**: no component imports a static palette (tested).
+- Setting: **Profile → Appearance → System / Light / Dark**. Default is System. It's stored on the device with
+  AsyncStorage (read and write wrapped in try/catch; a failure just leaves System), never synced to the server.
+- `app.json` `userInterfaceStyle` is `"automatic"`. An explicit Light or Dark choice is also applied natively
+  with `Appearance.setColorScheme`, so the iOS tab bar, keyboard and alerts follow it. The status bar
+  (`expo-status-bar`), the native tab bar colours, the root background (`expo-system-ui`) and the maps'
+  `userInterfaceStyle` all follow the active theme.
+- The splash stays navy in both themes; it works on either.
 
 ## Typography
 
@@ -99,7 +120,6 @@ information, not a diagnosis."
 
 - Check on iPhone (the native tab bar uses iOS 26 glass, and its tint and contrast need checking on a device).
 - Arabic and right-to-left layout: the tokens and type are ready, but the copy isn't translated.
-- Dark theme.
 - Deeper per-screen layout work on Health, Vault, Appointments and Medi AI. They currently pick up the new
   look through the shared tokens and components only.
 - A vector (SVG) master of the logo, for sharper icons.

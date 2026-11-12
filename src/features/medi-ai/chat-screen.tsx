@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Modal, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, Modal, Platform, Text, TextInput, View } from 'react-native';
 import { LoopLoader } from '@/design/loop';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button, Card, Icon, IconButton, ui } from '@/design/primitives';
-import { theme as t } from '@/design/tokens';
+import { Button, Card, Icon, IconButton, useUI } from '@/design/primitives';
+import { makeStyles, useTheme } from '@/design/theme';
 import { createChat, MAX_MESSAGE, validMessage, type Message } from './chat-model';
 import { createChatService } from './chat-service';
 import { MotionPressable, useMotion, useSuccessFeedback } from '@/design/motion';
@@ -14,6 +14,7 @@ import { STARTER_PROMPTS, starterText } from './chat-presentation';
 export const PRIVACY_NOTICE = 'Medi AI uses what you type in this conversation. Your connected MediLoop health measurements and records are not shared with Medi AI.';
 export const SAFETY_NOTICE = 'Health information, not medical diagnosis.';
 export function ChatScreen({ userId, conversationId, starter }: { userId: string; conversationId?: string; starter?: string }) {
+  const t = useTheme(), s = useSStyles(), ui = useUI();
   const chat = useMemo(() => createChat(createChatService(userId), conversationId), [userId, conversationId]);
   const { animate, reduced } = useMotion();
   const feedback = useSuccessFeedback();
@@ -126,7 +127,7 @@ export function ChatScreen({ userId, conversationId, starter }: { userId: string
     </Modal>
   </SafeAreaView>;
 }
-const s = StyleSheet.create({
+const useSStyles = makeStyles(t => ({
   flex: { flex: 1 }, safe: { flex: 1, backgroundColor: t.color.background },
   shell: { flex: 1, width: '100%', maxWidth: 850, alignSelf: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderBottomWidth: 1, borderColor: t.color.border },
@@ -149,4 +150,4 @@ const s = StyleSheet.create({
   errorText: { color: t.color.error, fontSize: 14, lineHeight: 20 },
   overlay: { flex: 1, backgroundColor: '#000000BB', justifyContent: 'center', padding: 24 },
   dialog: { gap: 16, width: '100%', maxWidth: 440, alignSelf: 'center' },
-});
+}));

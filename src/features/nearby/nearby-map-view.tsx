@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 import type MapViewType from 'react-native-maps';
-import { theme as t } from '@/design/tokens';
+import { makeStyles, useTheme } from '@/design/theme';
 import { useMotion } from '@/design/motion';
 import { markerPlaces, placeName } from './nearby-data';
 import type { NearbyMapProps } from './nearby-map-types';
@@ -10,6 +10,7 @@ import { MapUnavailable as Unavailable } from './nearby-map-fallback';
 
 export default function NativeMap(props: NearbyMapProps) {
   const map = useRef<MapViewType>(null), { animate } = useMotion();
+  const t = useTheme(), s = useSStyles();
   const [ready, setReady] = useState(false), [failed, setFailed] = useState(false);
   const { origin, radius, places, selected, recenter, onSelect } = props;
   const previousRecenter = useRef(recenter);
@@ -27,7 +28,7 @@ export default function NativeMap(props: NearbyMapProps) {
   if (failed) return <Unavailable {...props} />;
   return <View style={s.frame}>
     <MapView ref={map} style={StyleSheet.absoluteFill} initialRegion={region} onMapReady={() => setReady(true)}
-      userInterfaceStyle="light" showsUserLocation={false} showsMyLocationButton={false} showsPointsOfInterests={false}
+      userInterfaceStyle={t.scheme} showsUserLocation={false} showsMyLocationButton={false} showsPointsOfInterests={false}
       showsTraffic={false} toolbarEnabled={false} rotateEnabled={false} pitchEnabled={false}
       accessibilityLabel="Healthcare map. All facilities are also available in the list below.">
       <Marker coordinate={{ latitude: origin.latitude, longitude: origin.longitude }} title="Search origin" description="One-time location estimate" pinColor={t.color.accent} tracksViewChanges={false} />
@@ -38,4 +39,4 @@ export default function NativeMap(props: NearbyMapProps) {
     </MapView>
   </View>;
 }
-const s = StyleSheet.create({ frame: { height: 280, overflow: 'hidden', borderRadius: t.radius.card, borderWidth: 1, borderColor: t.color.border, backgroundColor: t.color.surface } });
+const useSStyles = makeStyles(t => ({ frame: { height: 280, overflow: 'hidden', borderRadius: t.radius.card, borderWidth: 1, borderColor: t.color.border, backgroundColor: t.color.surface } }));

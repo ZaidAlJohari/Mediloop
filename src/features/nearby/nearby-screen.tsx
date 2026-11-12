@@ -1,12 +1,12 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { FlatList, Keyboard, Linking, Platform, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Keyboard, Linking, Platform, Text, View } from 'react-native';
 import { LoopLoader } from '@/design/loop';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FormField } from '@/components/auth/auth-ui';
-import { Button, Card, Icon, IconButton, PageHeader, SectionHeader, ui } from '@/design/primitives';
+import { Button, Card, Icon, IconButton, PageHeader, SectionHeader, useUI } from '@/design/primitives';
 import { MotionPressable, useMotion } from '@/design/motion';
-import { theme as t } from '@/design/tokens';
+import { makeStyles, useTheme } from '@/design/theme';
 import { CATEGORIES, CATEGORY_LABELS, filterPlaces, formatDataDate, MAX_PLACES, RADII, safePhone, safeWebsite, type Place } from './nearby-data';
 import { NEARBY_ERRORS } from './nearby-state';
 import { useNearby } from './use-nearby';
@@ -16,6 +16,7 @@ import { EmergencyHub } from './emergency-hub';
 
 export function NearbyContent() {
   const { controller, state } = useNearby(), { animate } = useMotion(), insets = useSafeAreaInsets();
+  const t = useTheme(), s = useSStyles(), ui = useUI();
   const [term, setTerm] = useState(''), [recenter, setRecenter] = useState(0), [mapVisible, setMapVisible] = useState(true), [linkError, setLinkError] = useState(false);
   const list = useRef<FlatList<Place>>(null), params = useLocalSearchParams<{ emergency?: string }>();
   const consumed = useRef<string | undefined>(undefined);
@@ -129,7 +130,7 @@ export function NearbyContent() {
       </View>} />
   </SafeAreaView>;
 }
-const s = StyleSheet.create({
+const useSStyles = makeStyles(t => ({
   page: { flex: 1, backgroundColor: t.color.background },
   content: { padding: t.space.xl, width: '100%', maxWidth: 850, alignSelf: 'center' },
   header: { gap: t.space.xl, paddingBottom: 12 }, compact: { padding: 18, gap: 12 },
@@ -142,4 +143,4 @@ const s = StyleSheet.create({
   chipText: { color: t.color.muted, fontSize: 13, fontWeight: '600', flexShrink: 1 }, activeText: { color: t.color.accent }, dim: { opacity: 0.65 },
   error: { color: t.color.error, fontSize: 15, lineHeight: 23 },
   footer: { paddingTop: 24, gap: 4 }, attribution: { minHeight: 44, flexDirection: 'row', gap: 6, alignItems: 'center', flexWrap: 'wrap' }, source: { color: t.color.accent, fontSize: 12 },
-});
+}));

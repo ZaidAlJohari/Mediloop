@@ -1,10 +1,11 @@
 import { Text, View } from 'react-native';
-import { Button, Card, Icon, ui } from '@/design/primitives';
-import { theme as t } from '@/design/tokens';
+import { Button, Card, Icon, useUI } from '@/design/primitives';
+import { useTheme } from '@/design/theme';
 
 // Independent from location and profile data; a future private offline card can be
 // added behind a separate explicit action without exposing medical details here.
 export function EmergencyHub({ active, onFind }: { active: boolean; onFind: () => void }) {
+  const t = useTheme(), ui = useUI();
   return <Card style={{ padding: 18, gap: 12 }}>
     <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
       <Icon name="shield" size={22} /><Text accessibilityRole="header" style={ui.heading}>Emergency help</Text>

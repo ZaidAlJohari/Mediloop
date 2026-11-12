@@ -7,7 +7,7 @@ import { randomUUID } from 'expo-crypto';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { useAuth } from '@/features/auth/auth-provider';
-import { Button,Card,Chip,ui } from '@/design/primitives';
+import { Button, Card, Chip, useUI } from '@/design/primitives';
 import { FormField } from '@/components/auth/auth-ui';
 import { FeaturePage } from '@/features/community/feature-page';
 import { CATEGORIES,documentFields,pinFeedback,validPin,safeVaultFailure,type MedicalDocument } from './vault-model';
@@ -16,7 +16,7 @@ import { vaultService } from './vault-service';
 export function VaultScreen(){const{session}=useAuth();return session?<VaultContent key={session.user.id} userId={session.user.id}/>:null;}
 type DocumentForm={id:string;existing:MedicalDocument|null;title:string;category:string;date:string};
 function VaultContent({userId}:{userId:string}){
- const service=useMemo(()=>vaultService(userId),[userId]),{signOut}=useAuth();
+ const ui=useUI();const service=useMemo(()=>vaultService(userId),[userId]),{signOut}=useAuth();
  const[status,setStatus]=useState('loading'),[mode,setMode]=useState<'unlock'|'change'|'recover'>('unlock'),[pin,setPin]=useState(''),[next,setNext]=useState(''),[confirmPin,setConfirmPin]=useState('');
  const[rows,setRows]=useState<MedicalDocument[]>([]),[error,setError]=useState(''),[busy,setBusy]=useState(false),[term,setTerm]=useState(''),[category,setCategory]=useState('All');
  const[form,setForm]=useState<DocumentForm|null>(null),[confirm,setConfirm]=useState<{doc:MedicalDocument;action:'open'|'delete'}|null>(null);

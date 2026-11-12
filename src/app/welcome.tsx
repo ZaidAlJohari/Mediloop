@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { BrandMark, Wordmark } from '@/design/loop';
-import { theme as t } from '@/design/tokens';
+import { makeStyles } from '@/design/theme';
 
-import { ActionButton, AuthPage, styles } from '@/components/auth/auth-ui';
+import { ActionButton, AuthPage, useAuthStyles } from '@/components/auth/auth-ui';
 
 // Only what the app really does today. No claims about integrations or clinical use.
 const PROMISES = [
@@ -14,6 +14,7 @@ const PROMISES = [
 ] as const;
 
 export default function WelcomeScreen() {
+  const s = useSStyles(), styles = useAuthStyles();
   return (
     <AuthPage>
       <View style={s.hero}>
@@ -34,7 +35,7 @@ export default function WelcomeScreen() {
     </AuthPage>
   );
 }
-const s = StyleSheet.create({
+const useSStyles = makeStyles(t => ({
   hero: { alignItems: 'flex-start', gap: 14, paddingBottom: 8 },
   list: { gap: 12, paddingVertical: 4 },
   row: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
@@ -42,4 +43,4 @@ const s = StyleSheet.create({
   flex: { flex: 1 },
   actions: { gap: 12, paddingTop: 8 },
   note: { color: t.color.muted, fontSize: t.type.caption, lineHeight: 18 },
-});
+}));

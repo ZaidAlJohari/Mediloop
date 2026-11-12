@@ -1,18 +1,20 @@
 import { memo, useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
-import { Button, Icon, ui } from '@/design/primitives';
+import { Button, Icon, useUI } from '@/design/primitives';
 import { Entrance, ProcessingDots } from '@/design/motion';
-import { theme as t } from '@/design/tokens';
+import { makeStyles } from '@/design/theme';
 import { copyMessage, messageBlocks } from './chat-presentation';
 import type { Message } from './chat-model';
 
 function InlineText({ text }: { text: string }) {
+  const s = useSStyles();
   return <>{text.split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/g).map((part, index) =>
     part.startsWith('**') && part.endsWith('**') ? <Text key={index} style={{ fontWeight: '700' }}>{part.slice(2, -2)}</Text>
       : part.startsWith('`') && part.endsWith('`') ? <Text key={index} style={s.inlineCode}>{part.slice(1, -1)}</Text> : part)}</>;
 }
 export const MessageBubble = memo(function MessageBubble({ message, arriving }: { message: Message; arriving: boolean }) {
+  const s = useSStyles(), ui = useUI();
   const [copyStatus, setCopyStatus] = useState('');
   const [copying, setCopying] = useState(false);
   async function copy() {
@@ -39,6 +41,7 @@ export const MessageBubble = memo(function MessageBubble({ message, arriving }: 
   </Entrance>;
 });
 export function AIProcessing() {
+  const s = useSStyles(), ui = useUI();
   return <View style={s.processing} accessibilityLabel="Medi AI is waiting for the server response"
     accessibilityState={{ busy: true }} accessibilityLiveRegion="polite">
     <View style={s.avatar}><Icon name="message-circle" size={18} /></View>
@@ -46,7 +49,7 @@ export function AIProcessing() {
     <ProcessingDots />
   </View>;
 }
-const s = StyleSheet.create({
+const useSStyles = makeStyles(t => ({
   bubble: { padding: 16, borderRadius: 20, gap: 12, maxWidth: '94%', borderWidth: 1 },
   user: { alignSelf: 'flex-end', backgroundColor: t.color.accentSurface, borderColor: t.color.accentBorder },
   assistant: { alignSelf: 'flex-start', backgroundColor: t.color.surface, borderColor: t.color.border },
@@ -60,4 +63,4 @@ const s = StyleSheet.create({
   footer: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, alignItems: 'center', justifyContent: 'space-between' },
   processing: { padding: 12, gap: 12, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
   avatar: { width: 36, height: 36, borderRadius: 12, backgroundColor: t.color.accentSurface, alignItems: 'center', justifyContent: 'center' },
-});
+}));

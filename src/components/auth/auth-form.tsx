@@ -2,12 +2,13 @@ import { Link } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Text } from 'react-native';
 
-import { ActionButton, AuthBrand, AuthPage, Feedback, FormField, styles } from './auth-ui';
+import { ActionButton, AuthBrand, AuthPage, Feedback, FormField, useAuthStyles } from './auth-ui';
 
 import { authErrorMessage, validateCredentials, type AuthMode } from '@/features/auth/validation';
 import { getSupabase } from '@/lib/supabase';
 
 export function AuthForm({ mode }: { mode: AuthMode }) {
+  const styles = useAuthStyles();
   const register = mode === 'register';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

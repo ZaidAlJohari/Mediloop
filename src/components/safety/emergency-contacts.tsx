@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Linking, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { Button, Card, ui } from '@/design/primitives';
+import { Button, Card, useUI } from '@/design/primitives';
 import { UAE_CONTACTS, UAE_EMERGENCY_SOURCE, emergencyTel } from '@/features/community/community-model';
-export function EmergencyContacts(){const[expanded,setExpanded]=useState(false),[selected,setSelected]=useState<string|null>(null),[error,setError]=useState(false);
+export function EmergencyContacts(){const ui=useUI();const[expanded,setExpanded]=useState(false),[selected,setSelected]=useState<string|null>(null),[error,setError]=useState(false);
  const open=async(url:string)=>{try{await Linking.openURL(url);}catch{setError(true);}};
  return <Card style={{gap:12,padding:16}}><Button title="UAE Emergency Contacts" icon="shield" secondary onPress={()=>{setExpanded(!expanded);setSelected(null);}} />
  {expanded&&<><Text style={ui.caption}>UAE ONLY. Outside the UAE, contact your local emergency services. Calls require confirmation.</Text>

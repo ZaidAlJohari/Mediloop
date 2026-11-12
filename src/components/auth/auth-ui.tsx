@@ -1,14 +1,15 @@
 import { useState, type PropsWithChildren } from 'react';
 import { Button, type IconName } from '@/design/primitives';
 import { BrandMark, LoopLoader, Wordmark } from '@/design/loop';
-import { theme as t } from '@/design/tokens';
+import { makeStyles, useTheme } from '@/design/theme';
 import {
   KeyboardAvoidingView, Platform, ScrollView,
-  StyleSheet, Text, TextInput, View, type TextInputProps,
+  Text, TextInput, View, type TextInputProps,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export function AuthPage({ children }: PropsWithChildren) {
+  const styles = useAuthStyles();
   return (
     <SafeAreaView style={styles.page}>
       <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -28,6 +29,7 @@ export function ActionButton({ title, onPress, loading = false, secondary = fals
 
 export function FormField({ label, unit, ...props }: TextInputProps & { label: string; unit?: string }) {
   const [focused, setFocused] = useState(false);
+  const t = useTheme(), styles = useAuthStyles();
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
@@ -41,11 +43,13 @@ export function FormField({ label, unit, ...props }: TextInputProps & { label: s
 }
 
 export function Feedback({ message, error = false }: { message: string; error?: boolean }) {
+  const styles = useAuthStyles();
   return <Text accessibilityRole={error ? 'alert' : undefined} accessibilityLiveRegion="polite"
     style={[styles.message, error && styles.error]}>{message}</Text>;
 }
 
 export function AuthBrand() {
+  const styles = useAuthStyles();
   return <View style={styles.brandRow}><BrandMark width={48} /><Wordmark size={22} /></View>;
 }
 
@@ -53,7 +57,7 @@ export function SessionLoading() {
   return <AuthPage><View style={{ alignItems: 'center', gap: 20 }}><BrandMark width={120} /><LoopLoader size={44} label="Opening MediLoop" /></View></AuthPage>;
 }
 
-export const styles = StyleSheet.create({
+export const useAuthStyles = makeStyles(t => ({
   page: { flex: 1, backgroundColor: t.color.background },
   scroll: { flexGrow: 1, justifyContent: 'center', padding: 24 },
   content: { width: '100%', maxWidth: 460, alignSelf: 'center', gap: 18 },
@@ -72,4 +76,4 @@ export const styles = StyleSheet.create({
   message: { color: t.color.accent, fontSize: 15, lineHeight: 22 },
   error: { color: t.color.error },
   link: { minHeight: 48, color: t.color.accent, fontSize: 16, fontWeight: '600', paddingVertical: 12, textAlign: 'center' },
-});
+}));

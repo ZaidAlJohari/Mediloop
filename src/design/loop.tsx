@@ -2,8 +2,9 @@
 // the in-content refresh indicator and the progress mark. Pure React Native Animated (native
 // driver), no SVG dependency. Motion respects Reduce Motion and app background state.
 import { useEffect, useState } from 'react';
-import { Animated, Image, Platform, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import { theme as t } from './tokens';
+import { Animated, Image, Platform, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { makeStyles, useTheme } from './theme';
+import { brand } from './tokens';
 import { useMotion } from './motion';
 
 const markSource = require('../../assets/images/mediloop-mark.png');
@@ -29,15 +30,17 @@ export function BrandMark({ width = 44, style }: { width?: number; style?: Style
 }
 
 export function Wordmark({ size = 21 }: { size?: number }) {
+  const t = useTheme(), s = useSStyles();
   return <Text accessibilityRole="header" accessibilityLabel="MediLoop" style={[s.word, { fontSize: size }]}>
-    Medi<Text style={{ color: t.brand.loopInk }}>Loop</Text>
+    Medi<Text style={{ color: t.color.loopInk }}>Loop</Text>
   </Text>;
 }
 
 const TRAIL = [0, 0.035, 0.07, 0.105];
-const TRAIL_COLORS = [t.brand.sky, t.brand.mist, t.brand.mint, t.brand.mint];
+const TRAIL_COLORS = [brand.sky, brand.mist, brand.mint, brand.mint];
 export function LoopLoader({ size = 56, label, style }: { size?: number; label?: string; style?: StyleProp<ViewStyle> }) {
   const { animate } = useMotion();
+  const s = useSStyles();
   const [progress] = useState(() => new Animated.Value(0));
   const stroke = Math.max(1.5, size / 28), r = (size - stroke) / 4, dot = Math.max(4, size / 9);
   const cx = 2 * r + stroke / 2, cy = r + stroke / 2, ring = 2 * r + stroke;
@@ -71,6 +74,7 @@ export function LoopLoader({ size = 56, label, style }: { size?: number; label?:
 
 /** Factual progress only (e.g. messages used of a real allowance). Never a health goal. */
 export function LoopProgress({ value, max, label, detail }: { value: number; max: number; label: string; detail?: string }) {
+  const s = useSStyles();
   const safeMax = Math.max(1, max), clamped = Math.min(safeMax, Math.max(0, value)), pct = clamped / safeMax;
   return <View accessible accessibilityRole="progressbar" accessibilityLabel={label}
     accessibilityValue={{ min: 0, max: safeMax, now: clamped, text: detail }} style={{ gap: 8 }}>
@@ -85,8 +89,8 @@ export function LoopProgress({ value, max, label, detail }: { value: number; max
   </View>;
 }
 
-const s = StyleSheet.create({
-  word: { color: t.color.text, fontWeight: '700', letterSpacing: -0.4 },
+const useSStyles = makeStyles(t => ({
+  word: { color: t.color.wordmark, fontWeight: '700', letterSpacing: -0.4 },
   ring: { position: 'absolute', borderColor: t.color.accentBorder },
   dot: { position: 'absolute' },
   label: { color: t.color.muted, fontSize: t.type.caption, lineHeight: 18 },
@@ -95,4 +99,4 @@ const s = StyleSheet.create({
   track: { height: 6, borderRadius: 3, backgroundColor: t.color.elevated, overflow: 'visible', justifyContent: 'center' },
   fill: { height: 6, borderRadius: 3, backgroundColor: t.brand.sky },
   cap: { position: 'absolute', width: 10, height: 10, marginLeft: -5, borderRadius: 5, backgroundColor: t.brand.mint, borderWidth: 2, borderColor: t.color.surface },
-});
+}));

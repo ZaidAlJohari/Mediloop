@@ -1,9 +1,10 @@
-import { Platform, StyleSheet, Text, View } from 'react-native';
-import { Card, Chip, Icon, SectionHeader, ui } from './primitives';
-import { theme as t } from './tokens';
+import { Platform, Text, View } from 'react-native';
+import { Card, Chip, Icon, SectionHeader, useUI } from './primitives';
+import { makeStyles, useTheme } from './theme';
 import { HEALTH_SOURCES } from './ux-model';
 
 export function HealthSources() {
+  const t = useTheme(), s = useSStyles(), ui = useUI();
   return <Card style={{ gap: 16 }}>
     <SectionHeader title="Connected health sources" icon="link" />
     <Text style={ui.caption}>External sources are not connected. No data is syncing.</Text>
@@ -14,7 +15,7 @@ export function HealthSources() {
     </View>)}
   </Card>;
 }
-const s = StyleSheet.create({
+const useSStyles = makeStyles(t => ({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'center' },
   name: { flexGrow: 1, flexShrink: 1, color: t.color.text },
-});
+}));
