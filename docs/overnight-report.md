@@ -115,7 +115,46 @@ Full rationale is in `docs/design-direction.md`. In short:
 - **Not done:** a "messages left today" indicator. `LoopProgress` is ready for it, but the API doesn't return
   usage yet.
 
-## Check results (final, at `cffbecd`)
+## Round 2 (12 Nov, morning): Zaid's six follow-ups
+
+Same rules: committed on this branch only. Nothing was pushed or deployed, and hosted Supabase was not touched.
+
+| Commit | What changed |
+|---|---|
+| `8f549a9` | **1. Font.** The Georgia / Noto Serif display font is gone everywhere. It's the system font again, as on `main`. The hierarchy now comes from size and weight (36/800, 30/700, 21/700, 28/700 for readings). |
+| `d711c89` | **2. Home.** *Upcoming* (renamed back from "This week") sits directly under the greeting. *Your day* now gives counts and times only, so a reading value appears only in *Latest measures*. *Recent activity* is removed from Home (the history is in Health). The Emergency shortcut is gone, so the UAE Emergency Contacts card is the single Emergency entry, and it now also links to Nearby's emergency-department view so nothing was lost. |
+| `18586cb` | **3. Light and Dark themes.** Dark matches `mediloop-mark-on-black.png`: near-black `#05090F`, navy cards, sky/mint accents, white "Medi". There's no violet in either theme. *Profile → Appearance: System / Light / Dark* is stored on the device (AsyncStorage, try/catch, default System). Tokens are resolved at render time through `useTheme()` / `makeStyles()`, and every screen was converted. The status bar, native tab bar, root background and maps follow the theme. `app.json` `userInterfaceStyle` is `automatic`. The WCAG AA test covers both themes. |
+| `789d9ee` | **4. Loop loader rebuilt.** A sky→mint gradient comet travels the real figure-eight path. It uses react-native-svg (added with `npx expo install`; needed for the path, the gradient and the dash animation) and Reanimated on the UI thread. One shared value drives five stacked strokes, so there are no dots and no jumps: the dash period equals the path length, and the easing slows through the crossing but never stops or skips. Reduce Motion or a backgrounded app shows the still ribbon, and the animation is cancelled on unmount. |
+| `23901c8` | **5. Opening animation.** Its first frame is identical to the native splash. The ribbon then draws itself, resolves into the logo, "MediLoop" fades in, and it fades out. It takes 1.75 s in total. A tap anywhere or **Skip** ends it immediately. It shows once per launch, and sign-in loads underneath the whole time. With Reduce Motion or a screen reader on, it shows the still logo for 300 ms. A 2.5 s safety net always hides the native splash. It's **iOS and Android only**, because the web has no native splash and every reload would replay it. |
+| `d1db8d0` | **6. Icons and dates.** Weight uses a bathroom-scale icon instead of the anchor. Internal links ("Refresh") use `arrow-right`, and external links use `external-link`. There's one formatter, `src/lib/format-date.ts`, giving "9 Nov 2026, 7:00 AM" with no seconds, used on every screen. There's one icon per feature (`FEATURE_ICONS`): the Vault, Appointments and Volunteer pages no longer use a generic grid, and privacy notes no longer borrow Emergency's shield. Tests enforce all of this. |
+| *(this commit)* | Screenshots and this report. |
+
+**Screenshots** (`docs/screenshots/`). Web build, 390 pt wide at 2×, light and dark chosen through the browser's
+colour-scheme setting.
+- `welcome.png`, `welcome-dark.png`
+- `home.png`, `home-dark.png`, `upcoming.png`, `upcoming-dark.png`: from a temporary preview screen with
+  labelled **SAMPLE** data. It was deleted before this commit and never committed.
+- `loop-loader-frames.png`: real-time frames about 140 ms apart, light on top, dark below.
+- `opening-animation-frames.png`: frames 150 ms apart, rendered on web through the preview, because the intro
+  itself is native-only.
+- `login.png`, `home-empty.png`, `parts.png` are **stale** from the first pass (serif type). I didn't delete
+  them; say if you want them removed.
+
+**Still needs an iPhone check (none of this has run on a device):**
+- Dark mode on the native tab bar (iOS 26 glass), the status bar and the keyboard, and switching between
+  System, Light and Dark while the app is open.
+- The Appearance setting surviving an app restart.
+- The opening animation: whether the hand-off from the native splash is truly seamless (the mark's
+  position and size must match), how smooth it is on device, Skip and tap-to-skip, and the Reduce Motion
+  path. **Android 12+ draws its own splash (icon in a circle)**, so the first frame won't match exactly
+  there.
+- How smooth the loader is on device (Reanimated/SVG at 60 fps), and that it stops in the background.
+- The weight scale icon (MaterialCommunityIcons font) loading in the build.
+- Signed-in Home with real data in both themes.
+- **react-native-svg is a new native module**, so the dev build must be rebuilt (step 4 below). It's also in
+  Expo Go.
+
+## Check results (first pass, at `cffbecd`)
 
 | Check | Result |
 |---|---|
@@ -128,6 +167,17 @@ Full rationale is in `docs/design-direction.md`. In short:
 | `npx expo export --platform ios` | ✅ Hermes bytecode (`.hbc`) |
 
 New dev-only dependencies: `@electric-sql/pglite`, `sharp`. No new runtime dependencies.
+
+## Check results (round 2, final, at the screenshots commit)
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit` | ✅ 0 errors |
+| `npm run lint` | ✅ 0 errors, 0 warnings |
+| `node --test tests/*.test.mjs` | ✅ **231/231** |
+| SQL checks (PGlite) | ✅ **36/36** |
+| `npx expo-doctor` | ✅ 21/21 (after adding react-native-svg) |
+| `npx expo export --platform web` / `--platform ios` | ✅ / ✅ Hermes bytecode |
 
 ## Not verified (be honest about these in the demo)
 - **Nothing was tested on an iPhone.** The new icon and splash need a new native build, because Expo Go always
@@ -185,7 +235,8 @@ npx eas-cli@latest deploy            # preview URL first; check it on your iPhon
 npx eas-cli@latest deploy --prod     # only after you're happy
 ```
 
-**4. iPhone build** (to see the new icon and splash and to accept the redesign)
+**4. iPhone build** (to see the new icon, splash and opening animation, and to accept the redesign; required
+again because react-native-svg was added)
 ```
 npx eas-cli@latest build --profile development --platform ios
 ```
