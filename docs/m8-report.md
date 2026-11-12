@@ -6,6 +6,11 @@ build was run, and `main` was not touched.** `work/m8` was pushed to `origin` af
 Status per CLAUDE.md: everything here is **implemented and tested locally**. None of it is iPhone-accepted,
 deployed, or production-ready.
 
+> **Update, 12 Nov 2026 (supervised hosted session):** both migrations are applied, both functions are deployed,
+> and web build `d39ff11` is live on https://mediloop.expo.app. Zaid accepted it on the web preview.
+> Native features are still **not iPhone-accepted**. See
+> [Hosted session log](#hosted-session-log-12-nov-2026) at the end of this report.
+
 ## Commits
 
 | Commit | Feature |
@@ -22,6 +27,10 @@ deployed, or production-ready.
 | `f577ac5` | Review fix 3: `passport-view` trusts only the platform IP header (`cf-connecting-ip`) |
 | `b611048` | Review fix 4: chart axis text in the system font; chart screenshots re-taken |
 | `6a98ae9` | Review fix 5: Arabic "الجواز الصحي" everywhere; Home and Share screenshots re-taken |
+| `a335984` | Review fix 6 (npm audit listing) and report update |
+| `794d383` | Lockfile only: `shell-quote` 1.10.0 → 1.12.0 (critical advisory GHSA-pqg4-j6r4-53mv) |
+| `d5a7535` | Bug found in hosted testing: share links use the current MediLoop origin on web (preview or production) |
+| `d39ff11` | Bug found in hosted testing: `/` redirected to `/p`; the share screen is now declared last |
 
 ## Check results (final)
 
@@ -364,3 +373,99 @@ npx eas-cli@latest build --profile development --platform ios
 - **Migration history:** after a rollback, the history still lists the version. Decide together how to record
   it. No `migration repair` without you.
 - **Web:** promote the previous deployment with `deploy:alias --prod --id <previous id>`.
+
+---
+
+## Hosted session log (12 Nov 2026)
+This session was supervised step by step. Zaid approved each step that changed the hosted project before it ran.
+Times are UTC.
+
+### Git
+- `work/m8` was fast-forwarded into `main` three times: at `794d383`, then `d5a7535`, then `d39ff11`.
+- `main` and `work/m8` are pushed to `origin`. There was no force-push.
+
+### Database (project `ollwlrqakgjntutmddcf`, Postgres 17)
+- **Before:** `migration list --remote` showed 7 applied. `db push --dry-run` listed exactly
+  `20261114000100_passport_shares.sql` and `20261114000200_care_circle.sql`. `rolbypassrls` for postgres was true.
+- **Applied:** `db push --remote --yes` ran 17:54:56–17:55:03. Both migrations applied, each in a single transaction.
+- **Verified** (read-only):
+
+| Check | Result |
+|---|---|
+| FORCE RLS on `passport_shares`, `care_invites`, `care_members` | true ×3 |
+| Who can run `passport_view`: anon / authenticated / service_role | false / false / true |
+| `token_hash` / `code_hash` selectable by authenticated | false / false |
+| The 6 new functions | all present |
+| `migration list --remote` | all 9 match locally and on the hosted project |
+
+### Secrets
+- Zaid set `PASSPORT_VIEW_SALT` in his own terminal. Only the secret names were listed to confirm it; the value
+  was never printed.
+
+### Edge Functions
+- Deployed with `functions deploy --use-api --yes`:
+
+| Function | Version | Deployed | `verify_jwt` | Note |
+|---|---|---|---|---|
+| `passport-view` | v1 (new) | 17:59:38 | false | Public share page; checks are in the handler and SQL |
+| `medi-ai` | v11 | 17:59:41 | false | Arabic replies via `?lang=ar`; sign-in still checked in the handler |
+
+- **Smoke tests:**
+  - `passport-view` with an unknown token → `{"error":"not_found"}` (404).
+  - `passport-view` with a malformed token → the same answer.
+  - `medi-ai` without signing in → 401 `unauthorized`.
+
+### Web (EAS Hosting)
+
+| Preview | Commit | Outcome |
+|---|---|---|
+| `mediloop--5dnybt38hy` | `794d383` | Bugs 1 and 2 below found here |
+| `mediloop--0z80839t9s` | `d5a7535` | Bug 1 fixed; bug 2 still present |
+| `mediloop--06jzti71cd` | `d39ff11` | Zaid tested and accepted it; **promoted to production** |
+
+- Zaid's test on `06jzti71cd` covered:
+  - QR share and revoke;
+  - Care Circle invite, confirm, scope and remove (two accounts);
+  - Arabic;
+  - charts.
+- Promoted with `npx eas-cli@latest deploy:alias --prod --id 06jzti71cd`.
+- **Production check** (headless Chrome, real network, signed out, fresh profile):
+
+| Page | Result |
+|---|---|
+| `/` | lands on `/welcome` |
+| `/p` | loads the share page ("This link is not valid" with no token, as designed) |
+| `/welcome` | loads |
+| All three | 0 console errors or exceptions, 0 failed requests; bundle `entry-5157b318…`, the same as the preview |
+
+- `/care-circle` returns HTTP 200.
+
+### Bugs found in hosted testing, and fixes
+1. **Share links created on a preview pointed at production** (`SHARE_ORIGIN` was hard-coded). Production had
+   no `/p` route yet, so those links showed "Unmatched Route".
+   - **Fix (`d5a7535`):** on web the link uses `window.location.origin`, but only when it is exactly
+     `https://mediloop.expo.app` or `https://mediloop--<id>.expo.app`.
+   - The iPhone app, localhost and any other host keep the production address.
+   - Tested with 3 accepted and 12 rejected addresses.
+2. **Opening `/` sent every visitor to `/p` ("This link is not valid") instead of `/welcome` or Home.**
+   - `<Stack.Screen name="p" />` was declared before the `Stack.Protected` groups, so it was the first available
+     screen.
+   - This also explains the earlier "not valid" reports. The logs showed no sign-in and no share creation, because
+     visitors never got past `/p`.
+   - **Fix (`d39ff11`):** the `p` screen is now declared after both protected groups.
+   - **Test:** the test reads the root Stack in order and checks where `/` lands: `welcome` signed out,
+     `(tabs)` signed in, never `p`. It fails on the old layout.
+   - **Real-browser check on the preview:** Chrome with all Supabase requests answered locally (a fake user stands
+     in for signed-in). The four cases were `/` and `/p#<token>`, each signed out and signed in.
+
+### Status now (per CLAUDE.md)
+- **Deployed:** both migrations, `passport-view` v1, `medi-ai` v11, and web `d39ff11` on mediloop.expo.app.
+- **Accepted on the web preview by Zaid:** sharing (QR, revoke), Care Circle, Arabic, charts.
+- **Not yet:**
+  - iPhone acceptance. It needs a new development build for reminders, voice and native RTL (step 8 above).
+  - Native-speaker review of the Arabic copy.
+  - The open items listed in the review table.
+  - Privacy policy and terms, which must come before sharing publicly.
+- **Web rollback:** promote the previous production deployment with
+  `npx eas-cli@latest deploy:alias --prod --id <id>`. Find the id on the Expo dashboard under Hosting →
+  Deployments. It wasn't recorded during this session.
