@@ -28,7 +28,15 @@ test('The IP is never sent: only a salted, daily-rotating SHA-256 of it', async 
   assert.doesNotMatch(sent, /203\.0\.113\.7/); assert.match(calls[0].body.p_ip_hash, /^[0-9a-f]{64}$/);
   assert.equal(calls[0].body.p_ip_hash, await h.ipHash('203.0.113.7', env.PASSPORT_VIEW_SALT, '2026-11-14'));
   assert.notEqual(await h.ipHash('203.0.113.7', env.PASSPORT_VIEW_SALT, '2026-11-15'), calls[0].body.p_ip_hash, 'rotates daily');
-  assert.equal(h.clientIp(new Request('https://x', { headers: { 'x-forwarded-for': '198.51.100.1, 10.0.0.1' } })), '198.51.100.1');
+  // Only the platform header counts; spoofable client headers are ignored.
+  assert.equal(h.clientIp(new Request('https://x', { headers: { 'x-forwarded-for': '198.51.100.1', 'x-real-ip': '198.51.100.2' } })), null);
+  assert.equal(h.clientIp(new Request('https://x', { headers: { 'cf-connecting-ip': '2001:db8::1', 'x-forwarded-for': '1.2.3.4' } })), '2001:db8::1');
+  assert.equal(h.clientIp(new Request('https://x', { headers: { 'cf-connecting-ip': 'evil<script>' } })), null);
+});
+test('Without the platform IP header, the request is limited per token only (no IP hash sent)', async () => {
+  const { calls, handler } = setup();
+  await handler(new Request('https://fn.example/passport-view', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': '203.0.113.9' }, body: JSON.stringify({ token: TOKEN }) }));
+  assert.equal(calls[0].body.p_ip_hash, null); assert.doesNotMatch(JSON.stringify(calls[0].body), /203\.0\.113\.9/);
 });
 test('Malformed requests and bad tokens get the same generic 404 without touching the database', async () => {
   const { calls, handler } = setup();

@@ -3,7 +3,8 @@
 // * only POST {"token": <22-char base64url>}; anything else gets the same generic answer;
 // * the database function (service_role only) checks the token's SHA-256 hash, expiry and
 //   revocation, returns ONLY the owner's selected sections, counts the view and rate-limits;
-// * the caller's IP is never sent or stored: only a salted, daily-rotating SHA-256 of it is used
+// * the caller's IP (platform header cf-connecting-ip only) is never sent or stored: only a salted,
+//   daily-rotating SHA-256 of it is used
 //   for rate limiting, and those rows are deleted within the hour;
 // * responses are no-store and noindex.
 export type Deps = { env: (name: string) => string | undefined; fetch: typeof fetch; now?: () => Date };
@@ -21,11 +22,14 @@ export function secretKey(raw: string | undefined) {
     return typeof key === 'string' && /^sb_secret_[A-Za-z0-9_-]+$/.test(key) ? key : null;
   } catch { return null; }
 }
-/** First address the platform reports for the caller (Cloudflare header first). */
-export function clientIp(request: Request) {
+/**
+ * The caller's address as set by the platform edge (Cloudflare's cf-connecting-ip). Client-supplied
+ * x-forwarded-for / x-real-ip are ignored because a caller can set them to dodge the per-IP limit.
+ * null when absent: the request is then limited per token only.
+ */
+export function clientIp(request: Request): string | null {
   const cf = request.headers.get('cf-connecting-ip')?.trim();
-  if (cf) return cf;
-  return request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || request.headers.get('x-real-ip')?.trim() || '';
+  return cf && cf.length <= 64 && /^[0-9a-fA-F:.]+$/.test(cf) ? cf : null;
 }
 export async function ipHash(ip: string, salt: string, day: string) {
   const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}:${day}:${ip}`)));
