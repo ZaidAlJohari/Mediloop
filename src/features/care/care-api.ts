@@ -9,7 +9,7 @@ export const CARE_SCOPES = ['appointments', 'passport'] as const;
 export type CareScope = typeof CARE_SCOPES[number];
 export const SCOPE_LABELS = { appointments: 'Upcoming appointments', passport: 'Health Passport' } as const satisfies Record<CareScope, string>;
 export const CODE_PATTERN = /^[A-Za-z0-9_-]{22}$/;
-export type Member = { id: string; member_name: string | null; scopes: CareScope[]; status: string; created_at: string };
+export type Member = { id: string; member_name: string | null; member_email_masked: string | null; identity_confirmed: boolean; scopes: CareScope[]; status: string; created_at: string };
 export type SharedWithMe = { id: string; owner_id: string; owner_name: string | null; scopes: CareScope[] };
 export type CareAppointment = { provider: string; specialty: string; facility: string; starts_at: string };
 export class CareUnavailable extends Error { constructor() { super('care_unavailable'); } }
@@ -39,6 +39,8 @@ export function createCareService(db: SupabaseClient<Database>) {
       return { ownerName: r.owner_name ?? null };
     },
     setScopes: (id: string, scopes: readonly CareScope[]) => call<boolean>('set_care_scopes', { p_membership: id, p_scopes: [...scopes] }, SAVE),
+    /** Owner confirms they recognise the member; required before any view can be shared. */
+    confirm: (id: string) => call<boolean>('confirm_care_member', { p_membership: id }, SAVE),
     revoke: (id: string) => call<boolean>('revoke_care_member', { p_membership: id }, SAVE),
     leave: (id: string) => call<boolean>('leave_care_circle', { p_membership: id }, SAVE),
     appointments: (owner: string) => call<CareAppointment[]>('care_upcoming_appointments', { p_owner: owner }, LOAD).then(r => r ?? []),

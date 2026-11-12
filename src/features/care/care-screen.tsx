@@ -56,10 +56,14 @@ export function CareCircleScreen() {
         {!members.length && <Text style={ui.body}>{tr('No one yet.')}</Text>}
         {members.map(m => <View key={m.id} style={s.person}>
           <Text style={[ui.body, s.strong]}>{m.member_name || tr('A MediLoop user')}</Text>
-          <Text style={ui.caption}>{tr('Choose what they can see. Nothing is shared until you turn it on.')}</Text>
-          {CARE_SCOPES.map(scope => { const on = m.scopes.includes(scope);
-            return <MotionPressable key={scope} accessibilityRole="switch" accessibilityState={{ checked: on, disabled: busy }} accessibilityLabel={tr(SCOPE_LABELS[scope])} disabled={busy}
-              onPress={() => void run(async () => { await service.setScopes(m.id, on ? m.scopes.filter(x => x !== scope) : [...m.scopes, scope]); })} style={s.check}>
+          <Text style={ui.caption}>{m.member_email_masked ? ltr(m.member_email_masked) : tr('Email not available')}</Text>
+          {!m.identity_confirmed ? <View style={s.box}>
+            <Text style={ui.body}>{tr('Check this is the person you invited before sharing anything. If you don’t recognise the name or email, remove them.')}</Text>
+            <Button title={tr('Yes, I know this person')} icon="check" disabled={busy} onPress={() => void run(async () => { await service.confirm(m.id); })} />
+          </View> : <Text style={ui.caption}>{tr('Choose what they can see. Nothing is shared until you turn it on.')}</Text>}
+          {CARE_SCOPES.map(scope => { const on = m.scopes.includes(scope), locked = busy || !m.identity_confirmed;
+            return <MotionPressable key={scope} accessibilityRole="switch" accessibilityState={{ checked: on, disabled: locked }} accessibilityLabel={tr(SCOPE_LABELS[scope])} disabled={locked}
+              onPress={() => void run(async () => { await service.setScopes(m.id, on ? m.scopes.filter(x => x !== scope) : [...m.scopes, scope]); })} style={[s.check, locked && { opacity: 0.55 }]}>
               <Icon name={on ? 'check-square' : 'square'} size={20} /><Text style={[ui.body, s.flex]}>{tr(SCOPE_LABELS[scope])}</Text><Chip label={tr('READ-ONLY')} />
             </MotionPressable>; })}
           <Button title={tr('Remove from my Care Circle')} destructive disabled={busy} onPress={() => void run(async () => { await service.revoke(m.id); }, tr('Removed. Their access ended immediately.'))} />
@@ -84,6 +88,7 @@ export function CareCircleScreen() {
         {shared.map(w => <SharedPerson key={w.id} entry={w} service={service} busy={busy}
           onLeave={() => void run(async () => { await service.leave(w.id); }, tr('You left their Care Circle.'))} />)}
         <View style={s.row}>
+          <Text style={[ui.caption, s.full]}>{tr('When you join, the person who invited you sees your name and a masked version of your email (for example m***@gmail.com), so they can check it is you.')}</Text>
           <View style={s.flex}><FormField label={tr('Join with a code')} value={code} onChangeText={setCode} autoCapitalize="none" autoCorrect={false} maxLength={40} editable={!busy} /></View>
           <Button title={tr('Join')} disabled={busy || !code.trim()} onPress={() => void run(async () => { const r = await service.accept(code); setCode('');
             setNotice(r.ownerName ? tr('You joined {name}’s Care Circle. They choose what you can see.', { name: r.ownerName }) : tr('You joined their Care Circle. They choose what you can see.')); })} />
@@ -127,7 +132,7 @@ function SharedPerson({ entry, service, busy, onLeave }: { entry: SharedWithMe; 
 const useStyles = makeStyles(t => ({
   card: { gap: 12 }, person: { gap: 8, paddingTop: 12, borderTopWidth: 1, borderColor: t.color.border },
   check: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }, row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'flex-end' },
-  flex: { flex: 1, minWidth: 160 }, strong: { color: t.color.text, fontWeight: '600' },
+  flex: { flex: 1, minWidth: 160 }, full: { width: '100%' }, strong: { color: t.color.text, fontWeight: '600' },
   box: { gap: 10, padding: 14, borderRadius: t.radius.sm, borderWidth: 1, borderColor: t.color.accentBorder, backgroundColor: t.color.accentSurface },
   code: { color: t.color.text, fontSize: 20, fontWeight: '700', letterSpacing: 1, textAlign: 'center' },
   owner: { color: t.color.accent, fontSize: 13, fontWeight: '800', letterSpacing: 0.6 },

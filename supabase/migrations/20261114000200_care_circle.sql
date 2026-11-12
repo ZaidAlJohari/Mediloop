@@ -32,6 +32,8 @@ create table public.care_members (
  member_id uuid not null references auth.users(id) on delete cascade,
  scopes text[] not null default '{}' check (scopes <@ array['appointments','passport']::text[]),
  status text not null default 'active' check (status in ('active','revoked','left')),
+ -- The owner must confirm who this is (name + masked email) before any scope can be enabled.
+ identity_confirmed_at timestamptz,
  created_at timestamptz not null default now(), updated_at timestamptz not null default now(),
  unique (owner_id, member_id),
  check (owner_id <> member_id)
@@ -47,7 +49,7 @@ end $$;
 grant select (id, owner_id, expires_at, used_at, created_at) on public.care_invites to authenticated;
 create policy care_invites_owner_read on public.care_invites for select to authenticated
  using (owner_id = (select auth.uid()) and coalesce((select auth.jwt())->>'is_anonymous','false') = 'false');
-grant select (id, owner_id, member_id, scopes, status, created_at, updated_at) on public.care_members to authenticated;
+grant select (id, owner_id, member_id, scopes, status, identity_confirmed_at, created_at, updated_at) on public.care_members to authenticated;
 create policy care_members_party_read on public.care_members for select to authenticated
  using ((owner_id = (select auth.uid()) or member_id = (select auth.uid())) and coalesce((select auth.jwt())->>'is_anonymous','false') = 'false');
 
@@ -86,7 +88,7 @@ begin
  update public.care_invites set used_at = now(), used_by = u where id = inv.id;
  -- Re-joining after revoke/leave starts again with no access; the owner must grant it.
  insert into public.care_members(owner_id, member_id) values (inv.owner_id, u)
-  on conflict (owner_id, member_id) do update set status = 'active', scopes = '{}', updated_at = now();
+  on conflict (owner_id, member_id) do update set status = 'active', scopes = '{}', identity_confirmed_at = null, updated_at = now();
  select full_name into owner_name from public.profiles where id = inv.owner_id;
  return jsonb_build_object('ok', true, 'owner_name', owner_name);
 end; $$;
@@ -96,7 +98,19 @@ declare u uuid := mediloop_private.care_caller(); s text[];
 begin
  select coalesce(array_agg(distinct x order by x), '{}') into s from unnest(coalesce(p_scopes, '{}')) x;
  if u is null or not (s <@ array['appointments','passport']::text[]) then return false; end if;
- update public.care_members set scopes = s, updated_at = now() where id = p_membership and owner_id = u and status = 'active';
+ -- No access can be granted before the owner has seen and confirmed the member's identity.
+ update public.care_members set scopes = s, updated_at = now() where id = p_membership and owner_id = u and status = 'active'
+   and (cardinality(s) = 0 or identity_confirmed_at is not null);
+ return found;
+end; $$;
+
+-- Owner confirms they recognise the member (shown with name and masked email).
+create function public.confirm_care_member(p_membership uuid) returns boolean language plpgsql security definer set search_path = '' as $$
+declare u uuid := mediloop_private.care_caller();
+begin
+ if u is null then return false; end if;
+ update public.care_members set identity_confirmed_at = coalesce(identity_confirmed_at, now()), updated_at = now()
+  where id = p_membership and owner_id = u and status = 'active';
  return found;
 end; $$;
 
@@ -116,10 +130,18 @@ begin
  return found;
 end; $$;
 
--- Names are shown only between the two people in an active membership.
-create function public.care_my_members() returns table (id uuid, member_name text, scopes text[], status text, created_at timestamptz)
+-- "m***@gmail.com": enough for the owner to recognise who joined, without revealing the address.
+create function mediloop_private.mask_email(e text) returns text language sql immutable set search_path = '' as $$
+ select case when e is null or position('@' in e) < 2 then null
+   else left(e, 1) || '***@' || split_part(e, '@', 2) end;
+$$;
+revoke all on function mediloop_private.mask_email(text) from public, anon, authenticated;
+-- Names are shown only between the two people in an active membership. The owner also sees the
+-- member's masked email (the invitee is told this before accepting).
+create function public.care_my_members() returns table (id uuid, member_name text, member_email_masked text, identity_confirmed boolean, scopes text[], status text, created_at timestamptz)
 language sql stable security definer set search_path = '' as $$
- select m.id, p.full_name, m.scopes, m.status, m.created_at from public.care_members m left join public.profiles p on p.id = m.member_id
+ select m.id, p.full_name, mediloop_private.mask_email(u.email::text), m.identity_confirmed_at is not null, m.scopes, m.status, m.created_at
+ from public.care_members m left join public.profiles p on p.id = m.member_id left join auth.users u on u.id = m.member_id
  where m.owner_id = mediloop_private.care_caller() and m.status = 'active' order by m.created_at;
 $$;
 create function public.care_shared_with_me() returns table (id uuid, owner_id uuid, owner_name text, scopes text[])
@@ -142,7 +164,7 @@ create function public.care_passport(p_owner uuid) returns jsonb language sql st
 $$;
 
 do $$ declare f text; begin
- foreach f in array array['create_care_invite(integer)','accept_care_invite(text)','set_care_scopes(uuid,text[])','revoke_care_member(uuid)','leave_care_circle(uuid)',
+ foreach f in array array['create_care_invite(integer)','accept_care_invite(text)','set_care_scopes(uuid,text[])','confirm_care_member(uuid)','revoke_care_member(uuid)','leave_care_circle(uuid)',
    'care_my_members()','care_shared_with_me()','care_upcoming_appointments(uuid)','care_passport(uuid)'] loop
   execute format('revoke all on function public.%s from public, anon', f);
   execute format('grant execute on function public.%s to authenticated', f);
@@ -155,7 +177,7 @@ commit;
 -- Rollback (ends all sharing immediately):
 -- begin;
 -- drop function public.care_passport(uuid), public.care_upcoming_appointments(uuid), public.care_shared_with_me(), public.care_my_members(),
---   public.leave_care_circle(uuid), public.revoke_care_member(uuid), public.set_care_scopes(uuid, text[]), public.accept_care_invite(text),
+--   public.leave_care_circle(uuid), public.revoke_care_member(uuid), public.confirm_care_member(uuid), mediloop_private.mask_email(text), public.set_care_scopes(uuid, text[]), public.accept_care_invite(text),
 --   public.create_care_invite(integer), mediloop_private.care_can(uuid, text), mediloop_private.care_caller();
 -- drop table public.care_members, public.care_invites;
 -- commit;

@@ -10,7 +10,7 @@ const db = new PGlite({ extensions: { pgcrypto } });
 await baseSchema(db);
 for (const m of ['20261001000100_create_profiles.sql', '20261113000100_appointment_preparation.sql', '20261113000200_health_passport.sql', '20261114000100_passport_shares.sql', '20261114000200_care_circle.sql'])
   await db.exec(migration(m));
-await db.exec(`insert into auth.users values ('${C}'); insert into auth.sessions(id,user_id) values ('${SC}','${C}');
+await db.exec(`insert into auth.users(id, email) values ('${C}', 'outsider@example.com'); update auth.users set email = 'owner.a@example.com' where id = '${A}'; update auth.users set email = 'member.b@gmail.com' where id = '${B}'; insert into auth.sessions(id,user_id) values ('${SC}','${C}');
 insert into public.profiles(id, full_name) values ('${A}','Owner A'),('${B}','Member B'),('${C}','Outsider C') on conflict (id) do update set full_name = excluded.full_name;
 insert into public.appointments(id,user_id,provider,specialty,facility,starts_at,notes,address,phone) values
  ('a0000000-0000-4000-8000-00000000000a','${A}','Dr Future','GP','Clinic','2099-01-01','SECRET NOTE','SECRET ADDRESS','+971500000001'),
@@ -59,6 +59,21 @@ test('CARE SQL: a new member sees nothing until the owner grants a scope', async
     assert.equal((await one('select public.care_passport($1) as p', [A])).p, null);
   });
 });
+test('CARE SQL: the owner sees name + masked email and must confirm identity before any scope is enabled', async () => {
+  const row = await as(A, () => one('select * from public.care_my_members()'));
+  assert.equal(row.member_name, 'Member B'); assert.equal(row.member_email_masked, 'm***@gmail.com'); assert.equal(row.identity_confirmed, false);
+  assert.ok(!JSON.stringify(row).includes('member.b@'), 'the full address is never returned');
+  assert.equal((await as(A, () => one("select public.set_care_scopes($1, array['appointments']) as ok", [membership]))).ok, false, 'blocked before confirmation');
+  assert.equal((await as(A, () => one("select public.set_care_scopes($1, '{}') as ok", [membership]))).ok, true, 'clearing is always allowed');
+  assert.equal((await as(B, () => one('select public.confirm_care_member($1) as ok', [membership]))).ok, false, 'only the owner can confirm');
+  assert.equal((await as(C, () => one('select public.confirm_care_member($1) as ok', [membership]))).ok, false);
+  const shared = await as(B, () => one('select * from public.care_shared_with_me()'));
+  assert.ok(!Object.keys(shared).some(k => /email/.test(k)) && !JSON.stringify(shared).includes('owner.a@'), 'members never see the owner email');
+  assert.equal((await as(A, () => one('select public.confirm_care_member($1) as ok', [membership]))).ok, true);
+  assert.equal((await as(A, () => one('select identity_confirmed from public.care_my_members()'))).identity_confirmed, true);
+  const masks = await q("select mediloop_private.mask_email(e) as m from unnest(array['a@b.co', 'x', null, '@nouser.com']::text[]) e");
+  assert.deepEqual(masks.map(x => x.m), ['a***@b.co', null, null, null]);
+});
 test('CARE SQL: scopes are enforced per view, with a minimal set of fields', async () => {
   assert.equal((await as(A, () => one("select public.set_care_scopes($1, array['appointments']) as ok", [membership]))).ok, true);
   await as(B, async () => {
@@ -101,6 +116,9 @@ test('CARE SQL: revocation is immediate; a member can leave; rejoining starts wi
   const again = (await as(A, () => one('select public.create_care_invite(168) as r'))).r;
   await as(B, () => db.query('select public.accept_care_invite($1)', [again.code]));
   assert.deepEqual((await as(B, () => one('select scopes from public.care_shared_with_me()'))).scopes, [], 'no access after rejoining');
+  assert.equal((await as(A, () => one('select identity_confirmed from public.care_my_members()'))).identity_confirmed, false, 'identity must be confirmed again');
+  assert.equal((await as(A, () => one("select public.set_care_scopes($1, array['passport']) as ok", [membership]))).ok, false);
+  await as(A, () => db.query('select public.confirm_care_member($1)', [membership]));
   await as(A, () => db.query("select public.set_care_scopes($1, array['passport'])", [membership]));
   assert.equal((await as(B, () => one('select public.leave_care_circle($1) as ok', [membership]))).ok, true);
   assert.equal((await as(B, () => one('select public.care_passport($1) as p', [A]))).p, null, 'left');

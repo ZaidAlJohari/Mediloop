@@ -26,3 +26,10 @@ test('Care Circle UI: read-only, default none, whose data is labelled, adults on
   const mig = read('supabase/migrations/20261114000200_care_circle.sql');
   assert.doesNotMatch(mig, /create policy [^;]* on public\.(appointments|health_passports|profiles|appointment_prep|appointment_questions|medical_documents)/i, 'no existing table is widened');
 });
+test('Care Circle identity: masked email shown, confirmation required before toggles, invitee told in advance', () => {
+  const ui = read('src/features/care/care-screen.tsx');
+  assert.match(ui, /ltr\(m\.member_email_masked\)/); assert.match(ui, /locked = busy \|\| !m\.identity_confirmed/);
+  assert.match(ui, /Yes, I know this person/); assert.match(ui, /await service\.confirm\(m\.id\)/);
+  assert.match(ui, /sees your name and a masked version of your email/);
+  assert.match(read('src/features/care/care-api.ts'), /confirm: \(id: string\) => call<boolean>\('confirm_care_member'/);
+});

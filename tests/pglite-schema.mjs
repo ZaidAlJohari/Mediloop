@@ -5,7 +5,7 @@ export const SA = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', SB = 'bbbbbbbb-bbbb-4b
 export const migration = name => readFileSync(new URL('../supabase/migrations/' + name, import.meta.url), 'utf8').replace(/^﻿/, '');
 export async function baseSchema(pg) {
   await pg.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create schema storage;create schema extensions;
-create table auth.users(id uuid primary key);create table auth.sessions(id uuid primary key,user_id uuid,created_at timestamptz default now());
+create table auth.users(id uuid primary key, email text);create table auth.sessions(id uuid primary key,user_id uuid,created_at timestamptz default now());
 create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
 create function auth.jwt() returns jsonb language sql stable as $$select jsonb_build_object('session_id',current_setting('request.jwt.claim.session_id',true),'is_anonymous',nullif(current_setting('request.jwt.claim.is_anonymous',true),''))$$;
 grant usage on schema auth,storage to anon,authenticated;grant execute on function auth.uid(),auth.jwt() to anon,authenticated;

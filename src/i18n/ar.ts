@@ -913,4 +913,8 @@ export const AR = {
   "That code is not valid. Check it and try again.": "هذا الرمز غير صالح. تحقّق منه وحاول مرة أخرى.",
   "This is your own invite. Send it to the person you trust.": "هذه دعوتك أنت. أرسلها إلى الشخص الذي تثق به.",
   "That code is not valid, was already used, or has expired.": "هذا الرمز غير صالح أو استُخدم من قبل أو انتهت صلاحيته.",
+  "Email not available": "البريد الإلكتروني غير متاح",
+  "Check this is the person you invited before sharing anything. If you don’t recognise the name or email, remove them.": "تأكد أن هذا هو الشخص الذي دعوته قبل مشاركة أي شيء. إذا لم تتعرّف على الاسم أو البريد الإلكتروني، فأزله.",
+  "Yes, I know this person": "نعم، أعرف هذا الشخص",
+  "When you join, the person who invited you sees your name and a masked version of your email (for example m***@gmail.com), so they can check it is you.": "عند انضمامك، يرى الشخص الذي دعاك اسمك ونسخة مخفية جزئياً من بريدك الإلكتروني (مثل m***@gmail.com)، ليتأكد أنه أنت.",
 } as const;
