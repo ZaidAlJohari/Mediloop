@@ -81,7 +81,7 @@ test('UI: a calm "still working" line after 15 s, and a visible check instead of
   const bubble = read('src/features/medi-ai/message-bubble.tsx'), screen = read('src/features/medi-ai/chat-screen.tsx');
   assert.match(bubble, /setTimeout\(\(\) => setSlow\(true\), SLOW_NOTICE_MS\)/); assert.match(bubble, /return \(\) => clearTimeout\(timer\)/);
   assert.match(bubble, /Still working\. Replies can take up to a minute\./);
-  assert.match(screen, /\{!!state\.checking && <LoopLoader size=\{30\} label="Checking for the reply…"/);
+  assert.match(screen, /\{!!state\.checking && <LoopLoader size=\{30\} label=\{tr\('Checking for the reply…'\)\}/);
   assert.doesNotMatch(read('src/features/medi-ai/chat-model.ts'), /Refresh before writing another message/);
   assert.match(m.NO_REPLY_MESSAGE, /does not count towards today’s 30 messages/);
 });

@@ -8,6 +8,7 @@ import { recentConversations, type Conversation, type Cursor } from './chat-mode
 import { createChatService } from './chat-service';
 import { formatDateTime } from '@/lib/format-date';
 import { FEATURE_ICONS } from '@/design/ux-model';
+import { tr, trValue } from '@/i18n';
 
 export function ConversationsScreen({ userId }: { userId: string }) {
   const t = useTheme(), s = useSStyles(), ui = useUI();
@@ -39,28 +40,28 @@ export function ConversationsScreen({ userId }: { userId: string }) {
   return <FlatList style={s.page} contentContainerStyle={s.content} data={rows} keyExtractor={row => row.id}
     refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} tintColor={t.color.accent} />}
     ListHeaderComponent={<View style={s.intro}>
-      <PageHeader title="Medi AI" subtitle="Your AI health companion" icon={FEATURE_ICONS.mediAI} />
-      <Button title="New Chat" icon="plus" onPress={newChat} />
+      <PageHeader title="Medi AI" subtitle={tr('Your AI health companion')} icon={FEATURE_ICONS.mediAI} />
+      <Button title={tr('New Chat')} icon="plus" onPress={newChat} />
       <Card style={s.privacy}><Icon name={FEATURE_ICONS.privacy} size={18} />
-        <Text style={[ui.caption, s.flex]}>A space for your questions. Connected health records are not shared with Medi AI.</Text></Card>
-      <Text style={ui.heading}>Your conversations</Text>
+        <Text style={[ui.caption, s.flex]}>{tr('A space for your questions. Connected health records are not shared with Medi AI.')}</Text></Card>
+      <Text style={ui.heading}>{tr('Your conversations')}</Text>
       {!!error && <Card style={s.feedback}><Text accessibilityRole="alert" style={s.error}>
-        Could not load your conversations. Check your connection and try again.</Text>
-        <Button title="Retry" secondary disabled={loading} onPress={() => void load()} /></Card>}
+        {tr('Could not load your conversations. Check your connection and try again.')}</Text>
+        <Button title={tr('Retry')} secondary disabled={loading} onPress={() => void load()} /></Card>}
     </View>}
     ListEmptyComponent={loading ? <View style={s.loading}><LoopLoader size={40} />
-      <Text style={ui.body}>Loading conversations…</Text></View> : !error
-      ? <EmptyState title="Start a conversation with Medi AI" detail="Your conversations will appear here after you send a message."
-        icon={FEATURE_ICONS.mediAI} action="New Chat" onPress={newChat} /> : null}
-    renderItem={({ item }) => <PressableCard label={'Open ' + (item.title || 'New conversation')}
+      <Text style={ui.body}>{tr('Loading conversations…')}</Text></View> : !error
+      ? <EmptyState title={tr('Start a conversation with Medi AI')} detail={tr('Your conversations will appear here after you send a message.')}
+        icon={FEATURE_ICONS.mediAI} action={tr('New Chat')} onPress={newChat} /> : null}
+    renderItem={({ item }) => <PressableCard label={tr('Open {title}', { title: item.title ? trValue(item.title) : tr('New conversation') })}
       onPress={() => router.push({ pathname: '/ai-chat', params: { id: item.id } })} style={s.row}>
       <View style={s.smallMark}><Icon name={FEATURE_ICONS.mediAI} size={20} /></View>
-      <View style={s.identity}><Text numberOfLines={2} style={s.rowTitle}>{item.title || 'New conversation'}</Text>
+      <View style={s.identity}><Text numberOfLines={2} style={s.rowTitle}>{item.title ? trValue(item.title) : tr('New conversation')}</Text>
         <Text style={ui.caption}>{formatDateTime(item.updated_at)}</Text></View><Icon name="chevron-right" size={18} color={t.color.muted} />
     </PressableCard>}
-    ListFooterComponent={<View style={s.footer}>{!!next && <Button title={loading ? 'Loading…' : 'Load more conversations'}
+    ListFooterComponent={<View style={s.footer}>{!!next && <Button title={loading ? tr('Loading…') : tr('Load more conversations')}
       secondary disabled={loading} onPress={() => void load(next)} />}
-      <Text style={[ui.caption, s.center]}>Medi AI provides health information, not medical diagnosis.</Text></View>}
+      <Text style={[ui.caption, s.center]}>{tr('Medi AI provides health information, not medical diagnosis.')}</Text></View>}
   />;
 }
 const useSStyles = makeStyles(t => ({

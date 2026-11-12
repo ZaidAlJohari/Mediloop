@@ -92,9 +92,16 @@ export function extractText(value: unknown) {
     throw new SafeError(502, 'invalid_ai_output');
   return text;
 }
-export function modelRequest(history: ReturnType<typeof boundedHistory>, message: string) {
+// Reply language follows the app's UI language, sent as ?lang= so older app versions and this
+// function stay compatible (the JSON body schema is unchanged). Only 'ar' changes anything.
+export type ReplyLanguage = 'en' | 'ar';
+export function parseLanguage(value: string | null | undefined): ReplyLanguage { return value === 'ar' ? 'ar' : 'en'; }
+export const ARABIC_INSTRUCTION = `Reply in clear Modern Standard Arabic. Keep medical terms, units and numbers accurate; you may add the
+English term in brackets when it helps. All the rules above apply unchanged. End health answers by noting that this is
+general information, not a diagnosis ("معلومات عامة وليست تشخيصاً").`;
+export function modelRequest(history: ReturnType<typeof boundedHistory>, message: string, language: ReplyLanguage = 'en') {
   return {
-    systemInstruction: { parts: [{ text: INSTRUCTIONS }] },
+    systemInstruction: { parts: [{ text: language === 'ar' ? INSTRUCTIONS + '\n\n' + ARABIC_INSTRUCTION : INSTRUCTIONS }] },
     contents: [...history, { role: 'user' as const, content: message }].map(item => ({
       role: item.role === 'assistant' ? 'model' : 'user', parts: [{ text: item.content }],
     })),
@@ -244,7 +251,7 @@ export function createHandler(deps: Dependencies) {
       try {
         response = await call('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
           method: 'POST', headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
-          body: JSON.stringify(modelRequest(history, input.message)),
+          body: JSON.stringify(modelRequest(history, input.message, parseLanguage(new URL(request.url).searchParams.get('lang')))),
         }, TIMEOUTS.geminiMs);
       } catch {
         try { deps.diagnostic?.({ upstream_http_status: 0, category: 'timeout_or_network' }); }

@@ -1,4 +1,5 @@
 // Pure frontend contract and send coordinator; no credentials or provider SDKs.
+import { tr } from '@/i18n';
 export type Conversation = { id: string; user_id: string; title: string | null; created_at: string; updated_at: string };
 export type Message = { id: string; conversation_id: string; role: 'user' | 'assistant'; content: string; created_at: string };
 export type Cursor = { id: string; at: string };
@@ -11,10 +12,10 @@ export class ChatFailure extends Error {
   }
 }
 // Daily caps reset at midnight UAE time (server: Asia/Dubai). Drafts are always kept.
-export const LIMIT_MESSAGES: Record<LimitCode, string> = {
+export const LIMIT_MESSAGES = {
   daily_limit_reached: 'You have used today’s 30 Medi AI messages. They reset at midnight UAE time. Your draft is still here.',
   service_daily_limit_reached: 'Medi AI has reached its daily limit for everyone. Please try again after midnight UAE time. Your draft is still here.',
-};
+} as const satisfies Record<LimitCode, string>;
 export const MAX_MESSAGE = 32000;
 // Timeout ladder (tested): the app waits longer than the function's whole budget, which is longer
 // than the Gemini call, so a slow-but-successful reply is never abandoned by the app first.
@@ -23,7 +24,7 @@ export const INVOKE_TIMEOUT_MS = 120000;
 // After an uncertain send, quietly re-check the conversation for a late reply.
 export const RECOVERY = { intervalMs: 5000, windowMs: 60000 } as const;
 export const SLOW_NOTICE_MS = 15000;
-export const NO_REPLY_MESSAGE = 'No reply arrived for this message. If Medi AI could not answer, it does not count towards today’s 30 messages.';
+export const NO_REPLY_MESSAGE = 'No reply arrived for this message. If Medi AI could not answer, it does not count towards today’s 30 messages.' as const;
 export function titleFromMessage(input: string) {
   const normalized = input.trim().replace(/\s+/gu, ' ');
   if (!normalized) return 'New conversation';
@@ -139,7 +140,7 @@ export function createChat(io: ChatIO, existingId?: string, timing: Timing = rea
     }
     if (!active || !state.recovery) { update({ checking: false }); return; }
     try { await fetchMessages(); } catch { /* The list stays as it was. */ }
-    update({ checking: false, refreshed: true, error: NO_REPLY_MESSAGE });
+    update({ checking: false, refreshed: true, error: tr(NO_REPLY_MESSAGE) });
   }
   return {
     snapshot: () => state,
@@ -158,7 +159,7 @@ export function createChat(io: ChatIO, existingId?: string, timing: Timing = rea
           await fetchMessages(older);
         }
         update({ error: state.recovery ? state.error : null, refreshed: true });
-      } catch { update({ error: 'Could not load this conversation. Check your connection and refresh.' }); }
+      } catch { update({ error: tr('Could not load this conversation. Check your connection and refresh.') }); }
       finally { working = false; update({ loading: false }); }
     },
     continueWriting() {
@@ -168,7 +169,7 @@ export function createChat(io: ChatIO, existingId?: string, timing: Timing = rea
     async send() {
       if (working || !active || state.recovery || state.deleted || !validMessage(state.draft)) return;
       if (id && activeConversations.has(id)) {
-        update({ error: 'A message is still being sent in this conversation. Wait, then refresh.' }); return;
+        update({ error: tr('A message is still being sent in this conversation. Wait, then refresh.') }); return;
       }
       working = true;
       const message = state.draft.trim();
@@ -202,15 +203,15 @@ export function createChat(io: ChatIO, existingId?: string, timing: Timing = rea
       } catch (error) {
         const failure = error instanceof ChatFailure ? error : new ChatFailure();
         const uncertain = invoked && (succeeded || failure.userState !== 'not_saved' || failure.assistantState !== 'not_saved');
-        if (!succeeded && !uncertain && failure.limit) { update({ error: LIMIT_MESSAGES[failure.limit], recovery: false, refreshed: false }); return; }
+        if (!succeeded && !uncertain && failure.limit) { update({ error: tr(LIMIT_MESSAGES[failure.limit]), recovery: false, refreshed: false }); return; }
         const detail = succeeded
-          ? 'Your reply was saved, but could not be loaded. Refresh to see the conversation.'
+          ? tr('Your reply was saved, but could not be loaded. Refresh to see the conversation.')
           : uncertain
             ? (failure.userState === 'saved'
-              ? 'Your message was saved. The reply could not be confirmed.'
-              : 'Your message or reply may already be saved.')
-            : 'Could not send your message. Your draft is still here. Check your connection before trying again.';
-        update({ error: detail + (uncertain ? ' Checking for the reply… This message will not be resent.' : ''),
+              ? tr('Your message was saved. The reply could not be confirmed.')
+              : tr('Your message or reply may already be saved.'))
+            : tr('Could not send your message. Your draft is still here. Check your connection before trying again.');
+        update({ error: detail + (uncertain ? ' ' + tr('Checking for the reply… This message will not be resent.') : ''),
           recovery: uncertain, refreshed: false });
         if (uncertain && id && requestId) void recover(id, requestId);
         // Do not silently retry generation or invent an assistant response.
@@ -220,7 +221,7 @@ export function createChat(io: ChatIO, existingId?: string, timing: Timing = rea
       if (!confirmed || working || !id || !active || activeConversations.has(id)) return false;
       working = true; update({ busy: true });
       try { await io.remove(id); update({ deleted: true }); return true; }
-      catch { update({ error: 'Deletion could not be confirmed. Refresh to check whether the conversation still exists.' }); return false; }
+      catch { update({ error: tr('Deletion could not be confirmed. Refresh to check whether the conversation still exists.') }); return false; }
       finally { working = false; update({ busy: false }); }
     },
   };

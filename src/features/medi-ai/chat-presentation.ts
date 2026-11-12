@@ -1,4 +1,5 @@
 // Safe text presentation only; never renders HTML, loads remote media, or writes a message.
+import { tr } from '@/i18n';
 export const STARTER_PROMPTS = [
   { key: 'term', label: 'Explain a health term', text: 'Help me understand a health term. Ask me which term I want explained.' },
   { key: 'visit', label: 'Prepare for a doctor visit', text: 'Help me prepare questions for a doctor visit. Ask me what I would like to discuss.' },
@@ -6,7 +7,8 @@ export const STARTER_PROMPTS = [
 ] as const;
 // Route-safe starter lookup: only fixed, generic texts can prefill a draft (never user data).
 export function starterText(key: unknown) {
-  return typeof key === 'string' ? STARTER_PROMPTS.find(p => p.key === key)?.text ?? null : null;
+  const text = typeof key === 'string' ? STARTER_PROMPTS.find(p => p.key === key)?.text : undefined;
+  return text ? tr(text) : null;
 }
 // Generic follow-ups offered under the latest reply. A tap only fills the draft; nothing is sent
 // until the user taps Send. They never suggest a diagnosis, condition or treatment.
@@ -15,7 +17,7 @@ export const FOLLOW_UPS = [
   { key: 'doctor', label: 'Questions for my doctor', text: 'What questions could I ask my doctor about this?' },
   { key: 'summary', label: 'Summarise the key points', text: 'Please summarise the key points in a short list.' },
 ] as const;
-export const ANSWER_FOOTER = 'General information, not a diagnosis.';
+export const ANSWER_FOOTER = 'General information, not a diagnosis.' as const;
 /** Stagger for revealing the blocks of a reply that has fully arrived (visual only, capped). */
 export function revealDelay(index: number) { return Math.min(Math.max(0, index), 8) * 70; }
 export type TextBlock = { kind: 'paragraph' | 'heading' | 'list' | 'code'; text: string; marker?: string };

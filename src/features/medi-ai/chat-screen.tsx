@@ -12,9 +12,10 @@ import { AIProcessing, MessageBubble } from './message-bubble';
 import { FOLLOW_UPS, STARTER_PROMPTS, starterText } from './chat-presentation';
 import { takeHandedOffDraft } from './draft-handoff';
 import { FEATURE_ICONS } from '@/design/ux-model';
+import { tr, trValue } from '@/i18n';
 
-export const PRIVACY_NOTICE = 'Medi AI uses what you type in this conversation. Your connected MediLoop health measurements and records are not shared with Medi AI.';
-export const SAFETY_NOTICE = 'Health information, not medical diagnosis.';
+export const PRIVACY_NOTICE = 'Medi AI uses what you type in this conversation. Your connected MediLoop health measurements and records are not shared with Medi AI.' as const;
+export const SAFETY_NOTICE = 'Health information, not medical diagnosis.' as const;
 export function ChatScreen({ userId, conversationId, starter }: { userId: string; conversationId?: string; starter?: string }) {
   const t = useTheme(), s = useSStyles(), ui = useUI();
   const chat = useMemo(() => createChat(createChatService(userId), conversationId), [userId, conversationId]);
@@ -60,15 +61,15 @@ export function ChatScreen({ userId, conversationId, starter }: { userId: string
     <KeyboardAvoidingView style={s.flex} behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}>
       <View style={s.shell}>
         <View style={s.header}>
-          <IconButton label="Back to conversations" icon="arrow-left" onPress={back} disabled={state.busy} />
+          <IconButton label={tr('Back to conversations')} icon="arrow-left" onPress={back} disabled={state.busy} />
           <View style={s.identity}><Text numberOfLines={1} style={ui.heading}>Medi AI</Text>
-            <Text numberOfLines={1} style={ui.caption}>{state.conversation?.title || 'New conversation'}</Text></View>
-          <IconButton label="About Medi AI and privacy" icon="info" onPress={() => setInfo(value => !value)} />
-          {!!state.conversation && <IconButton label="Delete conversation" icon="trash-2"
+            <Text numberOfLines={1} style={ui.caption}>{state.conversation?.title ? trValue(state.conversation.title) : tr('New conversation')}</Text></View>
+          <IconButton label={tr('About Medi AI and privacy')} icon="info" onPress={() => setInfo(value => !value)} />
+          {!!state.conversation && <IconButton label={tr('Delete conversation')} icon="trash-2"
             disabled={blocked} onPress={() => setConfirmDelete(true)} />}
         </View>
-        {!!info && <View style={s.notice}><Text style={ui.body}>{PRIVACY_NOTICE}</Text></View>}
-        <View style={s.noticeRow}><Icon name="info" size={13} color={t.color.muted} /><Text style={ui.caption}>{SAFETY_NOTICE}</Text></View>
+        {!!info && <View style={s.notice}><Text style={ui.body}>{tr(PRIVACY_NOTICE)}</Text></View>}
+        <View style={s.noticeRow}><Icon name="info" size={13} color={t.color.muted} /><Text style={ui.caption}>{tr(SAFETY_NOTICE)}</Text></View>
         <FlatList ref={list} style={s.flex} contentContainerStyle={s.messages} data={state.messages}
           keyExtractor={item => item.id} keyboardShouldPersistTaps="handled"
           maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
@@ -85,58 +86,58 @@ export function ChatScreen({ userId, conversationId, starter }: { userId: string
             else setNewMessages(true);
           }}
           ListHeaderComponent={<View style={s.listActions}>
-            {!!state.next && <Button title="Load earlier messages" secondary disabled={blocked}
+            {!!state.next && <Button title={tr('Load earlier messages')} secondary disabled={blocked}
               onPress={() => { addingOlder.current = true; nearBottom.current = false; void chat.refresh(true); }} />}
-            {!!state.conversation && <Button title={state.loading ? 'Refreshing…' : 'Refresh messages'} secondary
+            {!!state.conversation && <Button title={state.loading ? tr('Refreshing…') : tr('Refresh messages')} secondary
               icon="refresh-cw" disabled={blocked} onPress={() => void chat.refresh()} />}
           </View>}
-          ListEmptyComponent={state.loading ? <LoopLoader size={40} label="Loading messages" style={{ paddingVertical: 24 }} />
+          ListEmptyComponent={state.loading ? <LoopLoader size={40} label={tr('Loading messages')} style={{ paddingVertical: 24 }} />
             : <View style={s.empty}><View style={s.avatar}><Icon name={FEATURE_ICONS.mediAI} size={30} /></View>
-              <Text style={ui.heading}>{conversationId ? 'No messages yet' : 'What’s on your mind?'}</Text>
-              <Text style={[ui.body, s.center]}>Ask a health question or talk through something you want to understand.</Text>
-              <Text style={[ui.caption, s.center]}>{PRIVACY_NOTICE}</Text>
+              <Text style={ui.heading}>{conversationId ? tr('No messages yet') : tr('What’s on your mind?')}</Text>
+              <Text style={[ui.body, s.center]}>{tr('Ask a health question or talk through something you want to understand.')}</Text>
+              <Text style={[ui.caption, s.center]}>{tr(PRIVACY_NOTICE)}</Text>
               {!state.draft.trim() && <View style={s.prompts}>{STARTER_PROMPTS.map(prompt =>
-                <MotionPressable key={prompt.label} accessibilityRole="button" accessibilityLabel={'Use prompt: ' + prompt.label} disabled={blocked || state.recovery}
-                  accessibilityState={{ disabled: blocked || state.recovery }} onPress={() => chat.draft(prompt.text)} style={({ pressed }) => [s.prompt, pressed && { opacity: 0.7 }]}>
-                  <Text style={s.promptText}>{prompt.label}</Text><Icon name="arrow-up-left" size={15} />
+                <MotionPressable key={prompt.label} accessibilityRole="button" accessibilityLabel={tr('Use prompt: {prompt}', { prompt: tr(prompt.label) })} disabled={blocked || state.recovery}
+                  accessibilityState={{ disabled: blocked || state.recovery }} onPress={() => chat.draft(tr(prompt.text))} style={({ pressed }) => [s.prompt, pressed && { opacity: 0.7 }]}>
+                  <Text style={s.promptText}>{tr(prompt.label)}</Text><Icon name="arrow-up-left" size={15} />
                 </MotionPressable>)}</View>}</View>}
           renderItem={({ item }) => <MessageBubble message={item} arriving={state.arrivingIds.includes(item.id)} />}
           ListFooterComponent={state.processing ? <AIProcessing /> : state.busy ? <View style={s.sending} accessibilityLiveRegion="polite">
-            <ActivityIndicator color={t.color.accent} /><Text style={ui.body}>{confirmDelete ? 'Deleting conversation…' : 'Updating conversation…'}</Text></View>
-            : followUps ? <View style={s.followUps} accessibilityLabel="Suggested follow-ups">
-              <Text style={ui.caption}>Follow up</Text>
-              <View style={[s.prompts, s.start]}>{FOLLOW_UPS.map(f => <MotionPressable key={f.key} accessibilityRole="button" accessibilityLabel={'Put in draft: ' + f.label}
-                onPress={() => chat.draft(f.text)} style={({ pressed }) => [s.prompt, pressed && { opacity: 0.7 }]}>
-                <Text style={s.promptText}>{f.label}</Text><Icon name="corner-down-left" size={14} />
+            <ActivityIndicator color={t.color.accent} /><Text style={ui.body}>{confirmDelete ? tr('Deleting conversation…') : tr('Updating conversation…')}</Text></View>
+            : followUps ? <View style={s.followUps} accessibilityLabel={tr('Suggested follow-ups')}>
+              <Text style={ui.caption}>{tr('Follow up')}</Text>
+              <View style={[s.prompts, s.start]}>{FOLLOW_UPS.map(f => <MotionPressable key={f.key} accessibilityRole="button" accessibilityLabel={tr('Put in draft: {text}', { text: tr(f.label) })}
+                onPress={() => chat.draft(tr(f.text))} style={({ pressed }) => [s.prompt, pressed && { opacity: 0.7 }]}>
+                <Text style={s.promptText}>{tr(f.label)}</Text><Icon name="corner-down-left" size={14} />
               </MotionPressable>)}</View></View> : null}
         />
-        {!!newMessages && <Button title="Go to latest messages" secondary onPress={bottom} />}
+        {!!newMessages && <Button title={tr('Go to latest messages')} secondary onPress={bottom} />}
         {!!state.error && <View style={s.error} accessibilityLiveRegion="polite">
           <Text style={s.errorText}>{state.error}</Text>
-          {!!state.checking && <LoopLoader size={30} label="Checking for the reply…" style={s.checking} />}
-          {!state.checking && <Button title="Refresh conversation" secondary disabled={blocked} onPress={() => void chat.refresh()} />}
-          {state.recovery && state.refreshed && <Button title="Write another message" disabled={blocked} onPress={chat.continueWriting} />}
+          {!!state.checking && <LoopLoader size={30} label={tr('Checking for the reply…')} style={s.checking} />}
+          {!state.checking && <Button title={tr('Refresh conversation')} secondary disabled={blocked} onPress={() => void chat.refresh()} />}
+          {state.recovery && state.refreshed && <Button title={tr('Write another message')} disabled={blocked} onPress={chat.continueWriting} />}
         </View>}
         <View style={s.composer}>
           <View style={s.composeRow}>
-            <TextInput accessibilityLabel="Message Medi AI" multiline value={state.draft} onChangeText={chat.draft}
-              placeholder="Message Medi AI…" placeholderTextColor={t.color.muted} style={s.input}
+            <TextInput accessibilityLabel={tr('Message Medi AI')} multiline value={state.draft} onChangeText={chat.draft}
+              placeholder={tr('Message Medi AI…')} placeholderTextColor={t.color.muted} style={s.input}
               editable={!blocked && !state.recovery} maxLength={MAX_MESSAGE * 2}
               textAlignVertical="top" />
-            <IconButton label={state.busy ? 'Sending message' : 'Send message'} icon="arrow-up" loading={state.busy} onPress={() => void send()}
+            <IconButton label={state.busy ? tr('Sending message') : tr('Send message')} icon="arrow-up" loading={state.busy} onPress={() => void send()}
               disabled={blocked || state.recovery || !validMessage(state.draft)} />
           </View>
           {count > 30000 && <Text style={[ui.caption, count > MAX_MESSAGE && s.errorText]}>
-            {count.toLocaleString()} / {MAX_MESSAGE.toLocaleString()} characters</Text>}
+            {tr('{count} / {max} characters', { count: count.toLocaleString('en-US'), max: MAX_MESSAGE.toLocaleString('en-US') })}</Text>}
         </View>
       </View>
     </KeyboardAvoidingView>
     <Modal visible={confirmDelete} transparent animationType={reduced ? "none" : "fade"} onRequestClose={() => !state.busy && setConfirmDelete(false)}>
-      <View style={s.overlay}><Card style={s.dialog}><Text style={ui.heading}>Delete this conversation?</Text>
-        <Text style={ui.body}>This permanently deletes the conversation and all its messages.</Text>
-        <Button title={state.busy ? 'Deleting…' : 'Delete conversation'} destructive disabled={state.busy}
+      <View style={s.overlay}><Card style={s.dialog}><Text style={ui.heading}>{tr('Delete this conversation?')}</Text>
+        <Text style={ui.body}>{tr('This permanently deletes the conversation and all its messages.')}</Text>
+        <Button title={state.busy ? tr('Deleting…') : tr('Delete conversation')} destructive disabled={state.busy}
           onPress={() => void chat.remove(true).then(deleted => { setConfirmDelete(false); if (deleted) { feedback(); back(); } })} />
-        <Button title="Cancel" secondary disabled={state.busy} onPress={() => setConfirmDelete(false)} />
+        <Button title={tr('Cancel')} secondary disabled={state.busy} onPress={() => setConfirmDelete(false)} />
       </Card></View>
     </Modal>
   </SafeAreaView>;

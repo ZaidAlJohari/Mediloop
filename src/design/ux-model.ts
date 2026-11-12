@@ -25,4 +25,6 @@ export function motionSettings(reduced: boolean, active = true) {
 
 /** Medications are shown with a pill wherever they appear (Passport, preparation notes). */
 export const MEDICATION_ICON = 'pill' as const;
+/** Language setting (a globe). */
+export const LANGUAGE_ICON = 'globe' as const;
 export const METRIC_ICONS = { weight: 'scale', resting_heart_rate: 'heart', blood_pressure: 'activity', blood_oxygen: 'droplet', body_temperature: 'thermometer', blood_glucose: 'zap' } as const;

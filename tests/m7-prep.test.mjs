@@ -104,7 +104,7 @@ test('Service: first save creates the record, later saves update it (no upsert o
 test('UI: the app keeps working before the migration (calm "Not available yet", no progress noise)', () => {
   const screen = read('src/features/appointments/prep-screen.tsx');
   assert.match(screen, /if \(e instanceof PrepUnavailable\) setPhase\('unavailable'\)/); assert.match(screen, /\{phase === 'unavailable' && <PrepNotAvailable \/>\}/);
-  assert.match(screen, /<Text style=\{ui\.heading\}>Not available yet<\/Text>/);
+  assert.match(screen, /<Text style=\{ui\.heading\}>\{tr\('Not available yet'\)\}<\/Text>/);
   assert.match(read('src/features/appointments/upcoming-appointments.tsx'), /\{counts!==null&&<Text style=\{s\.progress\}>/);
   assert.match(read('src/features/appointments/appointments-screen.tsx'), /\{counts!==null&&<Text/);
   assert.match(read('src/features/appointments/use-prep-counts.ts'), /\.catch\(\(\) => \{\}\)/);

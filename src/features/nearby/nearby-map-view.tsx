@@ -7,6 +7,7 @@ import { useMotion } from '@/design/motion';
 import { markerPlaces, placeName } from './nearby-data';
 import type { NearbyMapProps } from './nearby-map-types';
 import { MapUnavailable as Unavailable } from './nearby-map-fallback';
+import { tr } from '@/i18n';
 
 export default function NativeMap(props: NearbyMapProps) {
   const map = useRef<MapViewType>(null), { animate } = useMotion();
@@ -30,10 +31,10 @@ export default function NativeMap(props: NearbyMapProps) {
     <MapView ref={map} style={StyleSheet.absoluteFill} initialRegion={region} onMapReady={() => setReady(true)}
       userInterfaceStyle={t.scheme} showsUserLocation={false} showsMyLocationButton={false} showsPointsOfInterests={false}
       showsTraffic={false} toolbarEnabled={false} rotateEnabled={false} pitchEnabled={false}
-      accessibilityLabel="Healthcare map. All facilities are also available in the list below.">
-      <Marker coordinate={{ latitude: origin.latitude, longitude: origin.longitude }} title="Search origin" description="One-time location estimate" pinColor={t.color.accent} tracksViewChanges={false} />
+      accessibilityLabel={tr('Healthcare map. All facilities are also available in the list below.')}>
+      <Marker coordinate={{ latitude: origin.latitude, longitude: origin.longitude }} title={tr('Search origin')} description={tr('One-time location estimate')} pinColor={t.color.accent} tracksViewChanges={false} />
       {markerPlaces(places, selected).map(place => <Marker key={place.osmId} coordinate={{ latitude: place.latitude, longitude: place.longitude }}
-        title={placeName(place)} description={place.osmId === selected ? 'Selected facility' : 'Select to view details below the map'}
+        title={placeName(place)} description={place.osmId === selected ? tr('Selected facility') : tr('Select to view details below the map')}
         pinColor={place.osmId === selected ? t.color.accent : t.color.muted} tracksViewChanges={false}
         onPress={() => onSelect(place.osmId)} />)}
     </MapView>

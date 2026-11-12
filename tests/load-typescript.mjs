@@ -26,6 +26,8 @@ async function source(url) {
   }
   return outputText;
 }
+/** data: URI of a transpiled module with its local imports inlined (for tests that patch sources). */
+export async function typeScriptUri(url) { return 'data:text/javascript;base64,' + Buffer.from(await source(url)).toString('base64'); }
 export async function loadTypeScript(url) {
   return import('data:text/javascript;base64,' + Buffer.from(await source(url)).toString('base64'));
 }

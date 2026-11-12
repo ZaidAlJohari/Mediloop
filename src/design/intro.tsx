@@ -14,6 +14,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { brand } from './tokens';
 import { RibbonGradient, useSvgId } from './loop';
 import { loopGeometry } from './loop-path';
+import { tr } from '@/i18n';
 
 const markSource = require('../../assets/images/mediloop-mark.png');
 // Must match app.json → expo-splash-screen: imageWidth 200 on #13294B.
@@ -93,7 +94,7 @@ export function IntroAnimation({ onDone }: { onDone?: () => void }) {
   return <Animated.View style={[StyleSheet.absoluteFill, s.overlay, overlayStyle]} onLayout={hideSplash}
     accessibilityViewIsModal accessibilityLabel="MediLoop">
     <Pressable style={StyleSheet.absoluteFill} onPress={finish} accessibilityRole="button"
-      accessibilityLabel="Skip opening animation" accessibilityHint="Opens MediLoop" />
+      accessibilityLabel={tr('Skip opening animation')} accessibilityHint={tr('Opens MediLoop')} />
     <View pointerEvents="none" style={s.center}>
       <View style={s.markBox}>
         <Animated.View style={[StyleSheet.absoluteFill, markStyle]}>
@@ -109,9 +110,9 @@ export function IntroAnimation({ onDone }: { onDone?: () => void }) {
         <Text style={s.word}>Medi<Text style={{ color: brand.loopInkDark }}>Loop</Text></Text>
       </Animated.View>
     </View>
-    <Pressable onPress={finish} accessibilityRole="button" accessibilityLabel="Skip"
+    <Pressable onPress={finish} accessibilityRole="button" accessibilityLabel={tr('Skip')}
       hitSlop={12} style={({ pressed }) => [s.skip, { top: insets.top + 12 }, pressed && { opacity: 0.6 }]}>
-      <Text style={s.skipText}>Skip</Text>
+      <Text style={s.skipText}>{tr('Skip')}</Text>
     </Pressable>
   </Animated.View>;
 }
@@ -125,7 +126,7 @@ const s = StyleSheet.create({
   mark: { width: INTRO_MARK_WIDTH, height: MARK_HEIGHT },
   wordWrap: { position: 'absolute', top: '50%', marginTop: MARK_HEIGHT / 2 + 18 },
   word: { color: '#FFFFFF', fontSize: 30, fontWeight: '700', letterSpacing: -0.5 },
-  skip: { position: 'absolute', right: 20, minHeight: 44, minWidth: 64, paddingHorizontal: 16, borderRadius: 22,
+  skip: { position: 'absolute', end: 20, minHeight: 44, minWidth: 64, paddingHorizontal: 16, borderRadius: 22,
     alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
   skipText: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
 });

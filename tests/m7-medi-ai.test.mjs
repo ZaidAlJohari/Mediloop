@@ -14,14 +14,14 @@ test('Reply cards: lists keep their own markers, headings stay headings, HTML st
 test('Every Medi AI reply shows the "General information, not a diagnosis" footer and a copy action', () => {
   assert.equal(text.ANSWER_FOOTER, 'General information, not a diagnosis.');
   const bubble = read('src/features/medi-ai/message-bubble.tsx');
-  assert.match(bubble, /\{!!assistant && <View style=\{s\.disclaimer\}>/); assert.match(bubble, /\{ANSWER_FOOTER\}/);
-  assert.match(bubble, /accessibilityLabel=\{copyStatus === 'Copied' \? 'Copied' : 'Copy response'\}/);
+  assert.match(bubble, /\{!!assistant && <View style=\{s\.disclaimer\}>/); assert.match(bubble, /\{tr\(ANSWER_FOOTER\)\}/);
+  assert.match(bubble, /accessibilityLabel=\{copyStatus === 'Copied' \? tr\('Copied'\) : tr\('Copy response'\)\}/);
 });
 test('Follow-up chips are generic, never diagnostic, and only fill an empty draft (nothing is sent)', () => {
   assert.ok(text.FOLLOW_UPS.length >= 2 && text.FOLLOW_UPS.length <= 3);
   for (const f of text.FOLLOW_UPS) assert.doesNotMatch(f.label + ' ' + f.text, /diagnos|do I have|condition|disease|treat|medicat|dose|cure/i);
   const screen = read('src/features/medi-ai/chat-screen.tsx');
-  assert.match(screen, /onPress=\{\(\) => chat\.draft\(f\.text\)\}/);
+  assert.match(screen, /onPress=\{\(\) => chat\.draft\(tr\(f\.text\)\)\}/);
   assert.match(screen, /const followUps = last\?\.role === 'assistant' && !state\.busy && !state\.processing && !state\.error && !state\.recovery && !state\.draft\.trim\(\)/);
 });
 test('Waiting uses the loop motif; the reveal is visual only, capped, and off with Reduce Motion', () => {

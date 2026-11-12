@@ -9,17 +9,22 @@ import { makeStyles, useTheme } from './theme';
 import type { Theme } from './tokens';
 import { MotionPressable } from './motion';
 import { BrandMark, LoopLoader, Wordmark } from './loop';
+import { isRTL, tr } from '@/i18n';
 
 // Feather is the app's icon set. The few glyphs it lacks come from MaterialCommunityIcons under
 // our own name (e.g. a bathroom scale for weight).
 const EXTRA_ICONS = { scale: 'scale-bathroom', pill: 'pill' } as const satisfies Record<string, ComponentProps<typeof MaterialCommunityIcons>['name']>;
 export type IconName = ComponentProps<typeof Feather>['name'] | keyof typeof EXTRA_ICONS;
+// Glyphs that point along the reading direction are mirrored in right-to-left languages.
+export const DIRECTIONAL_ICONS: ReadonlySet<string> = new Set(['arrow-left', 'arrow-right', 'chevron-left', 'chevron-right', 'arrow-up-left',
+  'corner-down-left', 'corner-down-right', 'log-out', 'share']);
 export function Icon({ name, size = 20, color }: { name: IconName; size?: number; color?: string }) {
   const t = useTheme();
   color ??= t.color.accent;
+  const style = isRTL() && DIRECTIONAL_ICONS.has(name) ? { transform: [{ scaleX: -1 }] } : undefined;
   return Object.hasOwn(EXTRA_ICONS, name)
-    ? <MaterialCommunityIcons name={EXTRA_ICONS[name as keyof typeof EXTRA_ICONS]} size={size} color={color} accessible={false} />
-    : <Feather name={name as ComponentProps<typeof Feather>['name']} size={size} color={color} accessible={false} />;
+    ? <MaterialCommunityIcons name={EXTRA_ICONS[name as keyof typeof EXTRA_ICONS]} size={size} color={color} style={style} accessible={false} />
+    : <Feather name={name as ComponentProps<typeof Feather>['name']} size={size} color={color} style={style} accessible={false} />;
 }
 export function Card({ children, style }: PropsWithChildren<{ style?: StyleProp<ViewStyle> }>) {
   const s = useS();
@@ -60,7 +65,7 @@ export function Chip({ label, accent = false }: { label: string; accent?: boolea
 }
 export function SourceBadge({ source }: { source: string }) {
   const t = useTheme(), s = useS();
-  return <View accessibilityLabel={'Source: ' + sourceLabel(source)} style={s.source}>
+  return <View accessibilityLabel={tr('Source: {source}', { source: sourceLabel(source) })} style={s.source}>
     <Icon name={source === 'manual' ? 'edit-3' : 'link'} size={11} color={t.color.muted} />
     <Text style={s.chipText}>{sourceLabel(source).toUpperCase()}</Text>
   </View>;
@@ -96,8 +101,8 @@ export function PageHeader({ title, subtitle, icon }: { title: string; subtitle:
 }
 export function LoadingCards() {
   const s = useS();
-  return <View accessibilityLabel="Loading health snapshot" accessibilityState={{ busy: true }} style={{ gap: 12 }}>
-    <View style={s.loadingRow}><LoopLoader size={40} /><Text style={s.body}>Loading your health snapshot</Text></View>
+  return <View accessibilityLabel={tr('Loading health snapshot')} accessibilityState={{ busy: true }} style={{ gap: 12 }}>
+    <View style={s.loadingRow}><LoopLoader size={40} /><Text style={s.body}>{tr('Loading your health snapshot')}</Text></View>
     <View style={s.skeleton} /><View style={s.skeleton} />
   </View>;
 }
@@ -109,8 +114,8 @@ export function MediLoopHeader({ back = false, trailing }: { back?: boolean; tra
   const s = useS();
   return <View style={s.sectionHeader}>
     <View style={s.brandRow}>
-      {!!back && <IconButton label="Back" icon="arrow-left" onPress={() => router.canGoBack() ? router.back() : router.navigate('/')} />}
-      <MotionPressable accessibilityRole="button" accessibilityLabel="MediLoop Home" onPress={() => router.navigate('/')}
+      {!!back && <IconButton label={tr('Back')} icon="arrow-left" onPress={() => router.canGoBack() ? router.back() : router.navigate('/')} />}
+      <MotionPressable accessibilityRole="button" accessibilityLabel={tr('MediLoop Home')} onPress={() => router.navigate('/')}
         style={({ pressed }) => [s.brandRow, pressed && s.pressed]}>
         <MediLoopMark width={40} /><Wordmark size={20} />
       </MotionPressable>

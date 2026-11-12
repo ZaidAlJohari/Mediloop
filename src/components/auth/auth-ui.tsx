@@ -7,6 +7,7 @@ import {
   Text, TextInput, View, type TextInputProps,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { tr } from '@/i18n';
 
 export function AuthPage({ children }: PropsWithChildren) {
   const styles = useAuthStyles();
@@ -54,7 +55,7 @@ export function AuthBrand() {
 }
 
 export function SessionLoading() {
-  return <AuthPage><View style={{ alignItems: 'center', gap: 20 }}><BrandMark width={120} /><LoopLoader size={44} label="Opening MediLoop" /></View></AuthPage>;
+  return <AuthPage><View style={{ alignItems: 'center', gap: 20 }}><BrandMark width={120} /><LoopLoader size={44} label={tr('Opening MediLoop')} /></View></AuthPage>;
 }
 
 export const useAuthStyles = makeStyles(t => ({

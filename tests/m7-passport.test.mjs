@@ -30,12 +30,12 @@ test('Blood group is "Self-reported" unless a Vault document is linked as suppor
 test('Emergency contacts: tap-to-call needs a confirmation and dials digits only', () => {
   assert.equal(model.telUrl('+971 (50) 000-0000'), 'tel:+971500000000');
   const screen = read('src/features/passport/passport-screen.tsx');
-  assert.match(screen, /Call \{c\.name\} on \{c\.phone\}\?/); assert.match(screen, /Linking\.openURL\(telUrl\(c\.phone\)\)/);
+  assert.match(screen, /tr\('Call \{name\} on \{phone\}\?', \{ name: c\.name, phone: c\.phone \}\)/); assert.match(screen, /Linking\.openURL\(telUrl\(c\.phone\)\)/);
   assert.match(screen, /onPress=\{\(\) => \{ setCallError\(false\); setCalling\(c\.phone \+ i\); \}\}/, 'first tap only asks');
 });
 test('No QR or public sharing yet: only a clearly labelled, disabled "Share (coming soon)"', () => {
   const screen = read('src/features/passport/passport-screen.tsx');
-  assert.match(screen, /<Button title="Share \(coming soon\)" icon="share-2" secondary disabled/);
+  assert.match(screen, /<Button title=\{tr\('Share \(coming soon\)'\)\} icon="share-2" secondary disabled/);
   const code = (screen + read('src/features/passport/passport-api.ts')).replace(/\/\/.*$/gm, '');
   assert.doesNotMatch(code, /qrcode|react-native-qr|Share\.share|public_url|signedUrl|createSignedUrl|anon/i);
   assert.match(screen, /PASSPORT_TEXT as T/); assert.equal(model.PASSPORT_TEXT.disclaimer, 'Entered by the owner. Not verified by MediLoop or a clinician.');
@@ -64,8 +64,8 @@ test('Passport queries are scoped to the owner; first save inserts, later saves 
 });
 test('Entry points: Home shortcut and Profile; one passport icon used everywhere', () => {
   assert.equal(ux.FEATURE_ICONS.passport, 'book');
-  assert.match(read('src/components/home/home-dashboard.tsx'), /<Shortcut title="Health Passport" icon=\{FEATURE_ICONS\.passport\} onPress=\{\(\) => router\.navigate\('\/health-passport'\)\} \/>/);
-  assert.match(read('src/components/profile/profile-editor.tsx'), /title="Health Passport" icon=\{FEATURE_ICONS\.passport\}/);
+  assert.match(read('src/components/home/home-dashboard.tsx'), /<Shortcut title=\{tr\('Health Passport'\)\} icon=\{FEATURE_ICONS\.passport\} onPress=\{\(\) => router\.navigate\('\/health-passport'\)\} \/>/);
+  assert.match(read('src/components/profile/profile-editor.tsx'), /title=\{tr\('Health Passport'\)\} icon=\{FEATURE_ICONS\.passport\}/);
   assert.match(read('src/features/passport/passport-screen.tsx'), /icon=\{FEATURE_ICONS\.passport\}/);
   assert.match(read('src/app/_layout.tsx'), /<Stack\.Screen name="health-passport" \/>/);
 });

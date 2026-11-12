@@ -1,3 +1,4 @@
+import { tr } from '@/i18n';
 // Contract for the health_measurements migration confirmed applied by the owner.
 // Only manual source is enabled; integrations require an explicit future migration.
 export const HEALTH_METRICS = {
@@ -10,6 +11,8 @@ export const HEALTH_METRICS = {
 } as const;
 
 export type HealthMetricType = keyof typeof HEALTH_METRICS;
+/** The metric's name in the current UI language. */
+export function metricLabel(metric: HealthMetricType) { return tr(HEALTH_METRICS[metric].label); }
 export type MeasurementSource = 'manual';
 
 type ScalarMetricType = Exclude<HealthMetricType, 'blood_pressure'>;

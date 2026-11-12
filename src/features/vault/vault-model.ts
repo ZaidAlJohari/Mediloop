@@ -1,3 +1,4 @@
+import { tr, trValue } from '@/i18n';
 export const CATEGORIES = ['Lab Results','Prescriptions','Imaging / Radiology','Vaccination','Doctor Reports','Discharge Documents','Insurance','Other'] as const;
 export type DocumentCategory = typeof CATEGORIES[number];
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -28,7 +29,7 @@ export function objectPath(userId:string,id:string,ext:string) {
  if(!uuid.test(userId)||!uuid.test(id)||!['pdf','jpg','png'].includes(ext))throw new Error('Invalid document identity.');
  return `${userId}/${id}/original.${ext}`;
 }
-export function pinFeedback(code:string) { return ({incorrect:'Incorrect PIN.',throttled:'Too many attempts. Wait 15 minutes before trying again.',reauthenticate:'Sign in again to your account, then reset your PIN within five minutes.',invalid:'Use 6 to 12 digits.',setup:'Create your Vault PIN first.',locked:'Vault is locked.'} as Record<string,string>)[code]??'Vault could not unlock. Try again.'; }
+export function pinFeedback(code:string) { return ({incorrect:tr('Incorrect PIN.'),throttled:tr('Too many attempts. Wait 15 minutes before trying again.'),reauthenticate:tr('Sign in again to your account, then reset your PIN within five minutes.'),invalid:tr('Use 6 to 12 digits.'),setup:tr('Create your Vault PIN first.'),locked:tr('Vault is locked.')} as Record<string,string>)[code]??tr('Vault could not unlock. Try again.'); }
 
 const SAFE_FAILURES=new Set([
  'Deletion could not start. Refresh and retry.',
@@ -47,4 +48,5 @@ const SAFE_FAILURES=new Set([
  'Vault locked while selecting. Unlock and choose the file again.','Vault locked. Unlock and try again.',
  'Enter a title of 1 to 120 characters.','Choose a document category.','Use a valid date in YYYY-MM-DD format.'
 ]);
-export function safeVaultFailure(error:unknown){return error instanceof Error&&SAFE_FAILURES.has(error.message)?error.message:'The document action was not confirmed. Unlock or refresh before retrying.';}
+// Errors are thrown in English (stable for this check) and translated only when shown.
+export function safeVaultFailure(error:unknown){return error instanceof Error&&SAFE_FAILURES.has(error.message)?trValue(error.message):tr('The document action was not confirmed. Unlock or refresh before retrying.');}

@@ -1,9 +1,10 @@
 // Pure, bounded OSM data boundary. No persistence, analytics, auth, or AI dependencies.
 import { formatDate, UNKNOWN_DATE } from '@/lib/format-date';
+import { tr } from '@/i18n';
 export const CATEGORIES = ['all', 'hospital', 'clinic', 'doctors', 'pharmacy', 'emergency'] as const;
 export type Category = typeof CATEGORIES[number];
 export type PlaceCategory = Exclude<Category, 'all' | 'emergency'>;
-export const CATEGORY_LABELS: Record<Category, string> = { all: 'All', hospital: 'Hospitals', clinic: 'Clinics', doctors: 'Doctors', pharmacy: 'Pharmacies', emergency: 'Emergency care' };
+export const CATEGORY_LABELS = { all: 'All', hospital: 'Hospitals', clinic: 'Clinics', doctors: 'Doctors', pharmacy: 'Pharmacies', emergency: 'Emergency care' } as const satisfies Record<Category, string>;
 export const RADII = [5000, 10000, 20000] as const;
 export type Radius = typeof RADII[number];
 export type Point = { latitude: number; longitude: number };
@@ -72,9 +73,9 @@ export function formatDistance(meters: number) {
 // The OSM snapshot timestamp is UTC; shown with the app-wide formatter ("10 Nov 2026").
 export function formatDataDate(iso: string) {
   const out = formatDate(iso, { utc: true });
-  return out === UNKNOWN_DATE ? 'an unknown date' : out;
+  return out === tr(UNKNOWN_DATE) ? tr('an unknown date') : out;
 }
-export function placeName(place: Place) { return place.name ?? `Unnamed ${place.category === 'doctors' ? "doctor's practice" : place.category}`; }
+export function placeName(place: Place) { return place.name ?? tr(place.category === 'doctors' ? "Unnamed doctor's practice" : place.category === 'hospital' ? 'Unnamed hospital' : place.category === 'clinic' ? 'Unnamed clinic' : 'Unnamed pharmacy'); }
 function categoryOf(tags: Record<string, unknown>): PlaceCategory | null {
   const amenities: Record<string, PlaceCategory> = { hospital: 'hospital', clinic: 'clinic', doctors: 'doctors', pharmacy: 'pharmacy' };
   const types: Record<string, PlaceCategory> = { hospital: 'hospital', clinic: 'clinic', doctor: 'doctors', pharmacy: 'pharmacy' };
@@ -117,7 +118,7 @@ export function filterPlaces(places: Place[], category: Category, term = '') {
   if (!CATEGORIES.includes(category)) throw new NearbyError('invalid_search');
   const query = term.trim().slice(0, 100).toLocaleLowerCase();
   return places.filter(p => (category === 'all' || (category === 'emergency' ? p.emergencyCapability === 'yes' : p.category === category))
-    && (!query || [p.name, p.category, CATEGORY_LABELS[p.category]].some(v => v?.toLocaleLowerCase().includes(query))));
+    && (!query || [p.name, p.category, CATEGORY_LABELS[p.category], tr(CATEGORY_LABELS[p.category])].some(v => v?.toLocaleLowerCase().includes(query))));
 }
 export function markerPlaces(places: Place[], selected: string | null) {
   const limited = places.slice(0, 80), match = places.find(p => p.osmId === selected);

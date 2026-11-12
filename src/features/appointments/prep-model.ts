@@ -1,6 +1,7 @@
 // Smart Appointment Preparation: pure model (unit-tested). Everything is entered by the user.
 // MediLoop never suggests, ranks or interprets symptoms: the list below is a neutral, alphabetical
 // set of everyday words the user may tick, with no severity, no grouping and no conditions.
+import { tr } from '@/i18n';
 export const SYMPTOM_OPTIONS = [
   'Appetite changes', 'Cough', 'Dizziness', 'Fever', 'Headache', 'Mood changes', 'Nausea', 'Pain',
   'Rash or skin changes', 'Shortness of breath', 'Sleep changes', 'Sore throat', 'Stomach upset', 'Tiredness',
@@ -20,17 +21,17 @@ export const EMPTY_FIELDS: PrepFields = { symptoms: [], symptom_onset: '', sympt
 /** Free text written by the user: trimmed and length-checked, otherwise unchanged. */
 export function cleanText(value: string, max: number, required = false) {
   const text = value.trim();
-  if (required && !text) throw new Error('Write something first.');
-  if (text.length > max) throw new Error(`Keep this under ${max} characters.`);
+  if (required && !text) throw new Error(tr('Write something first.'));
+  if (text.length > max) throw new Error(tr('Keep this under {max} characters.', { max }));
   return text;
 }
 export function prepFields(input: PrepFields): PrepFields {
   const symptoms = [...new Set(input.symptoms.map(s => s.trim()).filter(Boolean))];
-  if (symptoms.length > LIMITS.symptoms || symptoms.some(s => s.length > 60)) throw new Error('Too many symptom entries.');
-  if (input.follow_up_on !== null && !/^\d{4}-\d{2}-\d{2}$/.test(input.follow_up_on)) throw new Error('Enter the follow-up date as YYYY-MM-DD.');
+  if (symptoms.length > LIMITS.symptoms || symptoms.some(s => s.length > 60)) throw new Error(tr('Too many symptom entries.'));
+  if (input.follow_up_on !== null && !/^\d{4}-\d{2}-\d{2}$/.test(input.follow_up_on)) throw new Error(tr('Enter the follow-up date as YYYY-MM-DD.'));
   if (input.follow_up_on) {
     const [y, m, d] = input.follow_up_on.split('-').map(Number), date = new Date(y, m - 1, d);
-    if (y < 1900 || y > 2199 || date.getMonth() !== m - 1 || date.getDate() !== d) throw new Error('Enter a real follow-up date.');
+    if (y < 1900 || y > 2199 || date.getMonth() !== m - 1 || date.getDate() !== d) throw new Error(tr('Enter a real follow-up date.'));
   }
   return {
     symptoms,
@@ -55,11 +56,11 @@ export function nextPosition(list: readonly { position: number }[]) {
 }
 
 export type PrepCounts = { questions: number; documents: number; packed: number; symptoms: number };
-const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 /** "3 questions · 2 documents" from saved records only; null when nothing is prepared yet. */
 export function prepProgress(c: PrepCounts | null | undefined): string | null {
   if (!c) return null;
-  const parts = [c.questions && plural(c.questions, 'question'), c.documents && plural(c.documents, 'document'), c.symptoms && plural(c.symptoms, 'symptom') + ' noted'].filter(Boolean);
+  const parts = [c.questions && (c.questions === 1 ? tr('1 question') : tr('{n} questions', { n: c.questions })), c.documents && (c.documents === 1 ? tr('1 document') : tr('{n} documents', { n: c.documents })),
+    c.symptoms && (c.symptoms === 1 ? tr('1 symptom noted') : tr('{n} symptoms noted', { n: c.symptoms }))].filter(Boolean);
   return parts.length ? parts.join(' · ') : null;
 }
 
@@ -69,7 +70,7 @@ export function prepProgress(c: PrepCounts | null | undefined): string | null {
 export const DRAFT_INTRO = 'Help me prepare questions for a doctor visit. Ask me what I would like to discuss.';
 export function draftQuestionsText(questions: readonly Pick<Question, 'body' | 'position'>[], includeMine: boolean) {
   const mine = [...questions].sort((a, b) => a.position - b.position).map(q => q.body.trim()).filter(Boolean);
-  return includeMine && mine.length ? `${DRAFT_INTRO}\n\nQuestions I have so far:\n${mine.map(q => '- ' + q).join('\n')}` : DRAFT_INTRO;
+  return includeMine && mine.length ? `${tr(DRAFT_INTRO)}\n\n${tr('Questions I have so far:')}\n${mine.map(q => '- ' + q).join('\n')}` : tr(DRAFT_INTRO);
 }
 
 export { isMissingFeature } from '@/lib/missing-feature';

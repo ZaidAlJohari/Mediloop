@@ -8,6 +8,9 @@ import { MotionPressable, useSuccessFeedback } from '@/design/motion';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PROFILE_SEX_OPTIONS, hasLegacySex } from '@/features/profile/profile-presentation';
 import { makeStyles, useThemePreference, type ThemePreference } from '@/design/theme';
+import { useLanguage } from '@/i18n/provider';
+import type { LanguagePreference } from '@/i18n/language-model';
+import { LANGUAGE_ICON } from '@/design/ux-model';
 import { Card, PageHeader, SectionHeader, useUI } from '@/design/primitives';
 import { HealthSources } from '@/design/health-sources';
 import { ActionButton, Feedback, FormField, useAuthStyles } from '@/components/auth/auth-ui';
@@ -15,6 +18,7 @@ import { useAuth } from '@/features/auth/auth-provider';
 import { BLOOD_TYPE_OPTIONS } from '@/features/profile/profile-validation';
 import { useProfile } from '@/features/profile/use-profile';
 import { FEATURE_ICONS } from '@/design/ux-model';
+import { tr, trValue } from '@/i18n';
 
 function ChoiceField({ label, value, options, onChange, disabled, error }: {
   label: string; value: string; options: readonly { value: string; label: string }[];
@@ -27,11 +31,11 @@ function ChoiceField({ label, value, options, onChange, disabled, error }: {
       <View accessibilityRole="radiogroup" accessibilityLabel={label} style={local.choices}>
         {options.map((option) => (
           <MotionPressable key={option.value} accessibilityRole="radio"
-            accessibilityLabel={label + ': ' + option.label}
+            accessibilityLabel={tr('{field}: {option}', { field: label, option: trValue(option.label) })}
             accessibilityState={{ checked: option.value === value, disabled }}
             disabled={disabled} onPress={() => onChange(option.value)}
             style={({ pressed }) => [local.choice, option.value === value && local.selected, (disabled || pressed) && styles.dim]}>
-            <Text style={[styles.label, option.value === value && local.selectedText]}>{option.label}</Text>
+            <Text style={[styles.label, option.value === value && local.selectedText]}>{trValue(option.label)}</Text>
           </MotionPressable>
         ))}
       </View>
@@ -48,10 +52,26 @@ function AppearanceSetting() {
   const { preference, setPreference } = useThemePreference();
   const ui = useUI(), local = useLocalStyles();
   return <View style={local.section}>
-    <SectionHeader title="Appearance" icon="sun" />
-    <ChoiceField label="Theme" value={preference} options={APPEARANCE_OPTIONS} disabled={false}
+    <SectionHeader title={tr('Appearance')} icon="sun" />
+    <ChoiceField label={tr('Theme')} value={preference} options={APPEARANCE_OPTIONS} disabled={false}
       onChange={value => setPreference(value as ThemePreference)} />
-    <Text style={ui.caption}>System follows your phone’s light or dark setting. Saved on this device only.</Text>
+    <Text style={ui.caption}>{tr('System follows your phone’s light or dark setting. Saved on this device only.')}</Text>
+  </View>;
+}
+
+// Language names are shown in their own script so either reader can find theirs.
+const LANGUAGE_OPTIONS: readonly { value: LanguagePreference; label: string }[] = [
+  { value: 'system', label: 'System' }, { value: 'en', label: 'English' }, { value: 'ar', label: 'العربية' },
+];
+function LanguageSetting() {
+  const { preference, setPreference, restartNeeded } = useLanguage();
+  const ui = useUI(), local = useLocalStyles();
+  return <View style={local.section}>
+    <SectionHeader title={tr('Language')} icon={LANGUAGE_ICON} />
+    <ChoiceField label={tr('Language')} value={preference} options={LANGUAGE_OPTIONS} disabled={false}
+      onChange={value => setPreference(value as LanguagePreference)} />
+    <Text style={ui.caption}>{tr('System follows your phone’s language. Saved on this device only.')}</Text>
+    {!!restartNeeded && Platform.OS !== 'web' && <Text accessibilityLiveRegion="polite" style={ui.caption}>{tr('Close and reopen MediLoop to also switch the direction of the tab bar and navigation.')}</Text>}
   </View>;
 }
 
@@ -90,66 +110,67 @@ export function ProfileEditor() {
       <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'} contentContainerStyle={local.scroll}>
       <View style={local.content}>
-      <PageHeader title="Profile" subtitle="Your details and preferences" icon={FEATURE_ICONS.profile} />
-      {state.status === 'loading' && <><LoopLoader size={40} /><Text style={styles.subtitle}>Loading your profile...</Text></>}
+      <PageHeader title={tr('Profile')} subtitle={tr('Your details and preferences')} icon={FEATURE_ICONS.profile} />
+      {state.status === 'loading' && <><LoopLoader size={40} /><Text style={styles.subtitle}>{tr('Loading your profile...')}</Text></>}
       {state.status === 'error' && <Feedback message={state.message} error />}
-      {!!loadFailed && <ActionButton title="Retry loading profile" disabled={signingOut} onPress={retryLoad} />}
+      {!!loadFailed && <ActionButton title={tr('Retry loading profile')} disabled={signingOut} onPress={retryLoad} />}
       {state.status !== 'loading' && !loadFailed && <>
-        <Text style={ui.caption}>All fields are optional.</Text>
+        <Text style={ui.caption}>{tr('All fields are optional.')}</Text>
         <View style={local.section}>
-        <SectionHeader title="Personal" icon="user" />
-        <FormField label="Full name" value={draft.full_name} onChangeText={(value) => edit('full_name', value)}
+        <SectionHeader title={tr('Personal')} icon="user" />
+        <FormField label={tr('Full name')} value={draft.full_name} onChangeText={(value) => edit('full_name', value)}
           editable={!locked} autoComplete="name" autoCapitalize="words" autoCorrect={false} returnKeyType="done" onSubmitEditing={Keyboard.dismiss} />
         {!!errors.full_name && <Feedback message={errors.full_name} error />}
-        <FormField label="Date of birth" value={draft.date_of_birth}
+        <FormField label={tr('Date of birth')} value={draft.date_of_birth}
           onChangeText={(value) => edit('date_of_birth', value)} editable={!locked}
-          placeholder="YYYY-MM-DD" accessibilityHint="Year, month, day, separated by hyphens"
+          placeholder={tr('YYYY-MM-DD')} accessibilityHint={tr('Year, month, day, separated by hyphens')}
           autoCapitalize="none" autoCorrect={false} maxLength={10} returnKeyType="done" onSubmitEditing={Keyboard.dismiss} />
         {!!errors.date_of_birth && <Feedback message={errors.date_of_birth} error />}
-        <ChoiceField label="Sex" value={draft.sex} options={PROFILE_SEX_OPTIONS}
+        <ChoiceField label={tr('Sex')} value={draft.sex} options={PROFILE_SEX_OPTIONS}
           onChange={(value) => edit('sex', value)} disabled={locked} error={errors.sex} />
-        {hasLegacySex(draft.sex) && <Text style={ui.caption}>Your saved selection is preserved unless you choose Male or Female.</Text>}
+        {hasLegacySex(draft.sex) && <Text style={ui.caption}>{tr('Your saved selection is preserved unless you choose Male or Female.')}</Text>}
         </View>
         <View style={local.section}>
-        <SectionHeader title="Body" icon="activity" />
+        <SectionHeader title={tr('Body')} icon="activity" />
         <View style={local.bodyRow}>
           <View style={local.bodyField}>
-            <FormField label="Height" unit="cm" value={draft.height_cm} onChangeText={(value) => edit('height_cm', value)}
+            <FormField label={tr('Height')} unit="cm" value={draft.height_cm} onChangeText={(value) => edit('height_cm', value)}
               editable={!locked} keyboardType="decimal-pad" autoComplete="off" />
             {!!errors.height_cm && <Feedback message={errors.height_cm} error />}
           </View>
           <View style={local.bodyField}>
-            <FormField label="Weight" unit="kg" value={draft.weight_kg} onChangeText={(value) => edit('weight_kg', value)}
+            <FormField label={tr('Weight')} unit="kg" value={draft.weight_kg} onChangeText={(value) => edit('weight_kg', value)}
               editable={!locked} keyboardType="decimal-pad" autoComplete="off" />
             {!!errors.weight_kg && <Feedback message={errors.weight_kg} error />}
           </View>
         </View>
-        <MotionPressable accessibilityRole="button" accessibilityLabel="Dismiss keyboard" onPress={Keyboard.dismiss} style={local.done}>
-          <Text style={local.doneText}>Done editing</Text>
+        <MotionPressable accessibilityRole="button" accessibilityLabel={tr('Dismiss keyboard')} onPress={Keyboard.dismiss} style={local.done}>
+          <Text style={local.doneText}>{tr('Done editing')}</Text>
         </MotionPressable>
         </View>
         <View style={local.section}>
-        <SectionHeader title="Medical information" icon="clipboard" />
-        <ChoiceField label="Blood type" value={draft.blood_type} options={BLOOD_TYPE_OPTIONS}
+        <SectionHeader title={tr('Medical information')} icon="clipboard" />
+        <ChoiceField label={tr('Blood type')} value={draft.blood_type} options={BLOOD_TYPE_OPTIONS}
           onChange={(value) => edit('blood_type', value)} disabled={locked} error={errors.blood_type} />
         </View>
-        {Object.values(errors).some(Boolean) && <Feedback message="Please correct the fields marked above." error />}
-        {state.status === 'saved' && <Feedback message="Changes saved." />}
-        {!!saving && <Text accessibilityLiveRegion="polite" style={styles.subtitle}>Saving your profile...</Text>}
-        <ActionButton title={saving ? "Saving..." : "Save Changes"} icon="check" onPress={save} loading={saving} disabled={signingOut} />
+        {Object.values(errors).some(Boolean) && <Feedback message={tr('Please correct the fields marked above.')} error />}
+        {state.status === 'saved' && <Feedback message={tr('Changes saved.')} />}
+        {!!saving && <Text accessibilityLiveRegion="polite" style={styles.subtitle}>{tr('Saving your profile...')}</Text>}
+        <ActionButton title={saving ? tr('Saving...') : tr('Save Changes')} icon="check" onPress={save} loading={saving} disabled={signingOut} />
       </>}
+      <LanguageSetting />
       <AppearanceSetting />
       <HealthSources />
-      <View style={local.section}><SectionHeader title="Your tools" icon="folder" />
-      <ActionButton title="Health Passport" icon={FEATURE_ICONS.passport} secondary onPress={()=>router.navigate('/health-passport')} />
-      <ActionButton title="Medical Vault" icon={FEATURE_ICONS.vault} secondary onPress={()=>router.navigate('/medical-vault')} />
-      <ActionButton title="Appointments" icon={FEATURE_ICONS.appointments} secondary onPress={()=>router.navigate('/appointments')} />
-      <ActionButton title="Volunteer Map" icon={FEATURE_ICONS.volunteer} secondary onPress={()=>router.navigate('/volunteer')} /></View>
-      <View style={local.section}><SectionHeader title="Safety & Emergency" icon={FEATURE_ICONS.emergency} /><EmergencyContacts /></View>
-      <Card style={{ gap: 12 }}><SectionHeader title="Privacy / Account" icon={FEATURE_ICONS.privacy} /><Text style={ui.body}>Medi AI uses the text in your conversations. Your connected health records are not shared with Medi AI.</Text>
+      <View style={local.section}><SectionHeader title={tr('Your tools')} icon="folder" />
+      <ActionButton title={tr('Health Passport')} icon={FEATURE_ICONS.passport} secondary onPress={()=>router.navigate('/health-passport')} />
+      <ActionButton title={tr('Medical Vault')} icon={FEATURE_ICONS.vault} secondary onPress={()=>router.navigate('/medical-vault')} />
+      <ActionButton title={tr('Appointments')} icon={FEATURE_ICONS.appointments} secondary onPress={()=>router.navigate('/appointments')} />
+      <ActionButton title={tr('Volunteer Map')} icon={FEATURE_ICONS.volunteer} secondary onPress={()=>router.navigate('/volunteer')} /></View>
+      <View style={local.section}><SectionHeader title={tr('Safety & Emergency')} icon={FEATURE_ICONS.emergency} /><EmergencyContacts /></View>
+      <Card style={{ gap: 12 }}><SectionHeader title={tr('Privacy / Account')} icon={FEATURE_ICONS.privacy} /><Text style={ui.body}>{tr('Medi AI uses the text in your conversations. Your connected health records are not shared with Medi AI.')}</Text>
       <Text style={styles.subtitle}>{session?.user.email}</Text>
       {!!signOutError && <Feedback message={signOutError} error />}
-      <ActionButton title="Sign Out" icon="log-out" secondary onPress={handleSignOut} loading={signingOut} disabled={saving} />
+      <ActionButton title={tr('Sign Out')} icon="log-out" secondary onPress={handleSignOut} loading={signingOut} disabled={saving} />
       </Card>
     </View></ScrollView></KeyboardAvoidingView></SafeAreaView>
   );

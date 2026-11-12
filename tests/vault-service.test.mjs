@@ -2,9 +2,10 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import ts from 'typescript';
+import { typeScriptUri } from './load-typescript.mjs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const uri=s=>'data:text/javascript;base64,'+Buffer.from(ts.transpileModule(s,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText).toString('base64');
-const model=uri(read('src/features/vault/vault-model.ts'));
+const model=await typeScriptUri(new URL('../src/features/vault/vault-model.ts',import.meta.url));
 const serviceSource=read('src/features/vault/vault-service.ts').replace("import { getSupabase } from '@/lib/supabase';",'const getSupabase=()=>globalThis.__vaultDb;').replace("from './vault-model'",`from '${model}'`);
 const {vaultService}=await import(uri(serviceSource));
 const calls=[];let responses=[];

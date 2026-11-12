@@ -6,6 +6,7 @@ import vm from 'node:vm';
 import ts from 'typescript';
 import { loadTypeScript } from './load-typescript.mjs';
 const model = await loadTypeScript(new URL('../src/features/medi-ai/chat-model.ts', import.meta.url));
+const i18n = await loadTypeScript(new URL('../src/i18n/core.ts', import.meta.url));
 const id = '00000000-0000-4000-8000-000000000001';
 const user = '00000000-0000-4000-8000-000000000002';
 const source = ts.transpileModule(readFileSync(new URL('../src/features/medi-ai/chat-service.ts', import.meta.url), 'utf8'),
@@ -30,6 +31,7 @@ function fixture(results = [], options = {}) {
     if (name === 'expo-crypto') return { randomUUID };
     if (name === '@/lib/supabase') return { getSupabase: () => client };
     if (name === './chat-model') return model;
+    if (name === '@/i18n') return i18n;
     throw Error('Unexpected dependency');
   } });
   return { service: exports.createChatService(user), queries, invocations };

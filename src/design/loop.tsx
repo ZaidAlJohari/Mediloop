@@ -11,6 +11,7 @@ import { makeStyles, useTheme } from './theme';
 import { brand } from './tokens';
 import { useMotion } from './motion';
 import { loopEase, loopGeometry } from './loop-path';
+import { tr } from '@/i18n';
 
 const markSource = require('../../assets/images/mediloop-mark.png');
 const MARK_RATIO = 174 / 360;
@@ -71,7 +72,7 @@ export function LoopLoader({ size = 56, label, style }: { size?: number; label?:
     progress.value = withRepeat(withTiming(1, { duration: LOOP_PERIOD_MS, easing: Easing.linear }), -1, false);
     return () => cancelAnimation(progress);
   }, [animate, progress]);
-  return <View accessibilityRole="progressbar" accessibilityLabel={label ?? 'Loading'} accessibilityState={{ busy: true }}
+  return <View accessibilityRole="progressbar" accessibilityLabel={label ?? tr('Loading')} accessibilityState={{ busy: true }}
     style={[{ alignItems: 'center', gap: 12 }, style]}>
     <Svg width={geo.width} height={geo.height}>
       <RibbonGradient id={gradient} />
@@ -95,7 +96,7 @@ export function LoopProgress({ value, max, label, detail }: { value: number; max
     </View>
     <View style={s.track}>
       <View style={[s.fill, { width: `${pct * 100}%` }]} />
-      {pct > 0 && <View style={[s.cap, { left: `${pct * 100}%` }]} />}
+      {pct > 0 && <View style={[s.cap, { start: `${pct * 100}%` }]} />}
     </View>
   </View>;
 }
@@ -107,5 +108,5 @@ const useSStyles = makeStyles(t => ({
   progressLabel: { color: t.color.text, fontSize: 14, fontWeight: '600' },
   track: { height: 6, borderRadius: 3, backgroundColor: t.color.elevated, overflow: 'visible', justifyContent: 'center' },
   fill: { height: 6, borderRadius: 3, backgroundColor: t.brand.sky },
-  cap: { position: 'absolute', width: 10, height: 10, marginLeft: -5, borderRadius: 5, backgroundColor: t.brand.mint, borderWidth: 2, borderColor: t.color.surface },
+  cap: { position: 'absolute', width: 10, height: 10, marginStart: -5, borderRadius: 5, backgroundColor: t.brand.mint, borderWidth: 2, borderColor: t.color.surface },
 }));

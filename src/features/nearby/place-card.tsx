@@ -5,30 +5,31 @@ import { MotionPressable } from '@/design/motion';
 import { makeStyles, useTheme } from '@/design/theme';
 import { CATEGORY_LABELS, directionsUrl, formatDistance, osmUrl, placeName, type Place, type PlaceCategory } from './nearby-data';
 import { FEATURE_ICONS } from '@/design/ux-model';
+import { tr } from '@/i18n';
 export const PLACE_ICONS: Record<PlaceCategory, IconName> = { hospital: 'plus-square', clinic: 'heart', doctors: 'user', pharmacy: 'package' };
 export const PlaceCard = memo(function PlaceCard({ place, selected, onSelect, onExternal }: {
   place: Place; selected: boolean; onSelect: (id: string) => void; onExternal: (url: string) => void;
 }) {
   const t = useTheme(), s = useSStyles(), ui = useUI();
   return <View style={[s.card, selected && s.selected]}>
-    <MotionPressable accessibilityRole="button" accessibilityLabel={'Select ' + placeName(place) + ' on map'}
+    <MotionPressable accessibilityRole="button" accessibilityLabel={tr('Select {place} on map', { place: placeName(place) })}
       accessibilityState={{ selected }} onPress={() => onSelect(place.osmId)} style={({ pressed }) => [s.head, pressed && { opacity: 0.7 }]}>
       <View style={s.icon}><Icon name={PLACE_ICONS[place.category]} /></View>
       <View style={s.name}><Text style={s.title}>{placeName(place)}</Text>
-        <Text style={ui.caption}>{CATEGORY_LABELS[place.category]}{selected ? ' · Selected' : ''}</Text></View>
+        <Text style={ui.caption}>{tr(CATEGORY_LABELS[place.category])}{selected ? tr(' · Selected') : ''}</Text></View>
     </MotionPressable>
-    <View style={s.meta}><Icon name="navigation" size={14} color={t.color.muted} /><Text style={ui.caption}>About {formatDistance(place.distanceMeters)} straight-line</Text></View>
+    <View style={s.meta}><Icon name="navigation" size={14} color={t.color.muted} /><Text style={ui.caption}>{tr('About {distance} straight-line', { distance: formatDistance(place.distanceMeters) })}</Text></View>
     {!!place.address && <Text style={ui.body}>{place.address}</Text>}
-    {place.emergencyCapability === 'yes' && <View style={s.meta}><Icon name={FEATURE_ICONS.emergency} size={16} /><Text style={s.emergency}>Emergency tagged in OSM</Text></View>}
-    {!!place.openingHours && <Text style={ui.caption}>Listed hours: {place.openingHours}{'\n'}Check with the facility; current opening is not verified.</Text>}
+    {place.emergencyCapability === 'yes' && <View style={s.meta}><Icon name={FEATURE_ICONS.emergency} size={16} /><Text style={s.emergency}>{tr('Emergency tagged in OSM')}</Text></View>}
+    {!!place.openingHours && <Text style={ui.caption}>{tr('Listed hours: {hours}', { hours: place.openingHours })}{'\n'}{tr('Check with the facility; current opening is not verified.')}</Text>}
     <View style={s.actions}>
-      <View style={s.action}><Button title="Directions" icon="navigation" secondary onPress={() => onExternal(directionsUrl(place, Platform.OS === 'ios' ? 'ios' : 'other'))} /></View>
-      {!!place.phone && <View style={s.action}><Button title="Call" icon="phone" secondary onPress={() => onExternal('tel:' + place.phone)} /></View>}
-      {!!place.website && <View style={s.action}><Button title="Website" icon="external-link" secondary onPress={() => onExternal(place.website!)} /></View>}
+      <View style={s.action}><Button title={tr('Directions')} icon="navigation" secondary onPress={() => onExternal(directionsUrl(place, Platform.OS === 'ios' ? 'ios' : 'other'))} /></View>
+      {!!place.phone && <View style={s.action}><Button title={tr('Call')} icon="phone" secondary onPress={() => onExternal('tel:' + place.phone)} /></View>}
+      {!!place.website && <View style={s.action}><Button title={tr('Website')} icon="external-link" secondary onPress={() => onExternal(place.website!)} /></View>}
     </View>
-    <MotionPressable accessibilityRole="link" accessibilityLabel={'View OpenStreetMap source for ' + placeName(place)}
+    <MotionPressable accessibilityRole="link" accessibilityLabel={tr('View OpenStreetMap source for {place}', { place: placeName(place) })}
       onPress={() => onExternal(osmUrl(place.osmId))} style={({ pressed }) => [s.source, pressed && { opacity: 0.7 }]}>
-      <Text style={s.sourceText}>View OSM source</Text><Icon name="external-link" size={14} />
+      <Text style={s.sourceText}>{tr('View OSM source')}</Text><Icon name="external-link" size={14} />
     </MotionPressable>
   </View>;
 });

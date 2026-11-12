@@ -10,24 +10,25 @@ import { FEATURE_ICONS, METRIC_ICONS as metricIcons } from '@/design/ux-model';
 import { makeStyles, useTheme } from '@/design/theme';
 import { dashboardRows, daySummary, greeting, nextAppointment, readingValue, snapshotState } from '@/features/home/dashboard-model';
 import { useDashboard } from '@/features/home/use-dashboard';
-import { HEALTH_METRICS, type HealthMeasurement, type HealthMetricType } from '@/types/health-measurement';
+import { HEALTH_METRICS, metricLabel, type HealthMeasurement, type HealthMetricType } from '@/types/health-measurement';
 import { formatDateTime, formatDayMonth } from '@/lib/format-date';
+import { tr } from '@/i18n';
 
 function addReading(metric?: HealthMetricType) {
   router.navigate({ pathname: '/health', params: { add: String(Date.now()), ...(metric ? { metric } : {}) } });
 }
 function MetricCard({ metric, row }: { metric: HealthMetricType; row?: HealthMeasurement }) {
   const t = useTheme(), s = useSStyles(), ui = useUI();
-  return <PressableCard label={row ? 'View ' + HEALTH_METRICS[metric].label + ' in Health' : 'Add ' + HEALTH_METRICS[metric].label}
+  return <PressableCard label={row ? tr('View {metric} in Health', { metric: metricLabel(metric) }) : tr('Add {metric}', { metric: metricLabel(metric) })}
     onPress={() => row ? router.navigate('/health') : addReading(metric)} style={s.metricCard}>
     <View style={s.row}><View style={[s.metricIcon, { backgroundColor: t.metric[metric].surface }]}><Icon name={metricIcons[metric]} color={t.metric[metric].accent} size={17} /></View>{row ? <SourceBadge source={row.source} /> : <Icon name="plus" size={16} color={t.color.muted} />}</View>
-    <Text style={s.metricName}>{HEALTH_METRICS[metric].label}</Text>
+    <Text style={s.metricName}>{metricLabel(metric)}</Text>
     {row ? <>
       <Text style={s.reading}>{readingValue(row)} <Text style={s.unit}>{row.unit}</Text></Text>
       <Text style={ui.caption}>{formatDateTime(row.recorded_at)}</Text>
     </> : <>
-      <Text style={s.noReading}>No reading yet</Text>
-      <Text style={[s.addLink, { color: t.metric[metric].accent }]}>Add reading</Text>
+      <Text style={s.noReading}>{tr('No reading yet')}</Text>
+      <Text style={[s.addLink, { color: t.metric[metric].accent }]}>{tr('Add reading')}</Text>
     </>}
   </PressableCard>;
 }
@@ -37,20 +38,20 @@ export function MediAIEntry({ hasUpcoming }: { hasUpcoming: boolean }) {
   const s = useSStyles(), ui = useUI();
   if (hasUpcoming) {
     return <Card style={s.aiCard}>
-      <Text style={ui.eyebrow}>BEFORE YOUR APPOINTMENT</Text>
-      <Text style={s.aiTitle}>Questions for your next visit?</Text>
-      <Text style={ui.body}>Write down what you want to ask while it is fresh. Medi AI can help you shape your questions. It does not see your appointment.</Text>
+      <Text style={ui.eyebrow}>{tr('BEFORE YOUR APPOINTMENT')}</Text>
+      <Text style={s.aiTitle}>{tr('Questions for your next visit?')}</Text>
+      <Text style={ui.body}>{tr('Write down what you want to ask while it is fresh. Medi AI can help you shape your questions. It does not see your appointment.')}</Text>
       <View style={s.actions}>
-        <Button title="Draft questions" icon="edit-3" onPress={() => router.push({ pathname: '/ai-chat', params: { starter: 'visit' } })} />
-        <Button title="Your conversations" secondary onPress={() => router.navigate('/ai')} />
+        <Button title={tr('Draft questions')} icon="edit-3" onPress={() => router.push({ pathname: '/ai-chat', params: { starter: 'visit' } })} />
+        <Button title={tr('Your conversations')} secondary onPress={() => router.navigate('/ai')} />
       </View>
     </Card>;
   }
-  return <PressableCard label="Open Medi AI conversations" onPress={() => router.navigate('/ai')} style={s.aiCard}>
-    <Text style={ui.eyebrow}>MEDI AI</Text>
-    <Text style={s.aiTitle}>A term on a report you don’t recognise?</Text>
-    <Text style={ui.body}>Ask in plain words, or organise what you want to tell your doctor. General information, not a diagnosis.</Text>
-    <View style={s.inline}><Text style={s.link}>Open Medi AI</Text><Icon name="arrow-right" size={16} /></View>
+  return <PressableCard label={tr('Open Medi AI conversations')} onPress={() => router.navigate('/ai')} style={s.aiCard}>
+    <Text style={ui.eyebrow}>{tr('MEDI AI')}</Text>
+    <Text style={s.aiTitle}>{tr('A term on a report you don’t recognise?')}</Text>
+    <Text style={ui.body}>{tr('Ask in plain words, or organise what you want to tell your doctor. General information, not a diagnosis.')}</Text>
+    <View style={s.inline}><Text style={s.link}>{tr('Open Medi AI')}</Text><Icon name="arrow-right" size={16} /></View>
   </PressableCard>;
 }
 function Shortcut({ title, icon, onPress }: { title: string; icon: IconName; onPress: () => void }) {
@@ -80,44 +81,44 @@ export function DashboardView({ data, appointments: supplied }: { data: ReturnTy
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={[s.scroll, { paddingBottom: insets.bottom + 24 }]} refreshControl={<RefreshControl refreshing={refreshing}
       onRefresh={data.refresh} tintColor={t.brand.sky} colors={[t.brand.sky, t.brand.mint]} />} showsVerticalScrollIndicator={false}>
       <View style={s.content}>
-        <MediLoopHeader trailing={<IconButton label="Open your profile" icon={FEATURE_ICONS.profile} onPress={() => router.navigate('/profile')} />} />
+        <MediLoopHeader trailing={<IconButton label={tr('Open your profile')} icon={FEATURE_ICONS.profile} onPress={() => router.navigate('/profile')} />} />
         <View style={s.masthead}>
           <Text style={ui.eyebrow}>{formatDayMonth(data.now).toUpperCase()}</Text>
           <Text accessibilityRole="header" style={s.greeting}>{greeting(data.profile?.full_name, data.now)}.</Text>
-          {!!data.profileError && <Text style={ui.caption}>Your profile name could not be loaded. Pull down to retry.</Text>}
+          {!!data.profileError && <Text style={ui.caption}>{tr('Your profile name could not be loaded. Pull down to retry.')}</Text>}
         </View>
         <UpcomingAppointments now={data.now} appointments={appointments} />
-        {!!refreshing && <LoopLoader size={36} label="Refreshing your day" style={s.refresh} />}
+        {!!refreshing && <LoopLoader size={36} label={tr('Refreshing your day')} style={s.refresh} />}
         <View style={s.brief}>
           <View style={s.briefRule} />
           <View style={s.briefBody}>
-            <Text style={s.briefTitle}>Your day</Text>
+            <Text style={s.briefTitle}>{tr('Your day')}</Text>
             {day.map(line => <View key={line.key} style={s.briefLine}>
               <Icon name={line.icon} size={16} color={t.color.mintInk} /><Text style={s.briefText}>{line.text}</Text>
             </View>)}
-            {!!data.healthError && <Text style={ui.caption}>Your readings could not load. Pull down to retry.</Text>}
+            {!!data.healthError && <Text style={ui.caption}>{tr('Your readings could not load. Pull down to retry.')}</Text>}
           </View>
         </View>
         <MediAIEntry hasUpcoming={!!upcoming} />
         <View style={s.section}>
-          <SectionHeader title="Shortcuts" />
+          <SectionHeader title={tr('Shortcuts')} />
           <View style={s.shortcuts}>
-            <Shortcut title="Add reading" icon="plus" onPress={() => addReading()} />
-            <Shortcut title="Nearby care" icon={FEATURE_ICONS.nearby} onPress={() => router.navigate('/nearby')} />
-            <Shortcut title="Medical Vault" icon={FEATURE_ICONS.vault} onPress={() => router.navigate('/medical-vault')} />
-            <Shortcut title="Appointments" icon={FEATURE_ICONS.appointments} onPress={() => router.navigate('/appointments')} />
-            <Shortcut title="Health Passport" icon={FEATURE_ICONS.passport} onPress={() => router.navigate('/health-passport')} />
+            <Shortcut title={tr('Add reading')} icon="plus" onPress={() => addReading()} />
+            <Shortcut title={tr('Nearby care')} icon={FEATURE_ICONS.nearby} onPress={() => router.navigate('/nearby')} />
+            <Shortcut title={tr('Medical Vault')} icon={FEATURE_ICONS.vault} onPress={() => router.navigate('/medical-vault')} />
+            <Shortcut title={tr('Appointments')} icon={FEATURE_ICONS.appointments} onPress={() => router.navigate('/appointments')} />
+            <Shortcut title={tr('Health Passport')} icon={FEATURE_ICONS.passport} onPress={() => router.navigate('/health-passport')} />
           </View>
         </View>
         <View style={s.section}>
-          <SectionHeader title="Latest measures" action={data.loading ? 'Refreshing…' : 'Refresh'} onPress={data.refresh} />
-          <Text style={ui.caption}>Your most recent recorded values. MediLoop does not interpret them.</Text>
-          {data.healthError ? <EmptyState title="Your measures couldn’t load" detail="Check your connection and refresh. Your saved readings are unchanged."
-            icon="wifi-off" action="Retry" onPress={data.refresh} /> :
+          <SectionHeader title={tr('Latest measures')} action={data.loading ? tr('Refreshing…') : tr('Refresh')} onPress={data.refresh} />
+          <Text style={ui.caption}>{tr('Your most recent recorded values. MediLoop does not interpret them.')}</Text>
+          {data.healthError ? <EmptyState title={tr('Your measures couldn’t load')} detail={tr('Check your connection and refresh. Your saved readings are unchanged.')}
+            icon="wifi-off" action={tr('Retry')} onPress={data.refresh} /> :
             !data.health ? <LoadingCards /> : <>
-              {snapshotState(data.health.latest) === 'empty' && <EmptyState title="Start your timeline"
-                detail="Add a reading you have taken, such as blood pressure or weight. It appears here and in Health."
-                icon="activity" action="Add your first reading" onPress={() => addReading()} />}
+              {snapshotState(data.health.latest) === 'empty' && <EmptyState title={tr('Start your timeline')}
+                detail={tr('Add a reading you have taken, such as blood pressure or weight. It appears here and in Health.')}
+                icon="activity" action={tr('Add your first reading')} onPress={() => addReading()} />}
               <View style={s.grid}>
                 {rows.map((metrics) => <View key={metrics[0]} style={s.metricRow}>
                   {metrics.map((metric) => <MetricCard key={metric} metric={metric}
@@ -128,10 +129,10 @@ export function DashboardView({ data, appointments: supplied }: { data: ReturnTy
         </View>
         <EmergencyContacts />
         <Card style={s.sources}>
-          <View style={s.inline}><Icon name="edit-3" size={18} /><View style={{ flex: 1 }}><Text style={s.metricName}>Data sources</Text><Text style={ui.caption}>Manual entry</Text></View></View>
-          <Chip label="AVAILABLE" accent />
+          <View style={s.inline}><Icon name="edit-3" size={18} /><View style={{ flex: 1 }}><Text style={s.metricName}>{tr('Data sources')}</Text><Text style={ui.caption}>{tr('Manual entry')}</Text></View></View>
+          <Chip label={tr('AVAILABLE')} accent />
         </Card>
-        <Text style={s.footer}>Your readings. Your timeline. Your MediLoop.</Text>
+        <Text style={s.footer}>{tr('Your readings. Your timeline. Your MediLoop.')}</Text>
       </View>
     </ScrollView>
   </SafeAreaView>;

@@ -1,18 +1,19 @@
 import type { HealthMeasurement } from '@/types/health-measurement';
 import { formatDayMonth, formatTime, formatWeekday } from '@/lib/format-date';
+import { tr, trValue } from '@/i18n';
 
 export function greeting(name: string | null | undefined, now = new Date()) {
   const hour = now.getHours();
-  const salutation = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const salutation = hour < 12 ? tr('Good morning') : hour < 18 ? tr('Good afternoon') : tr('Good evening');
   const clean = name?.trim();
-  return clean ? salutation + ', ' + clean : salutation;
+  return clean ? tr('{greeting}, {name}', { greeting: salutation, name: clean }) : salutation;
 }
 
 export function sourceLabel(source: string) {
   const labels: Record<string, string> = {
     manual: 'Manual', whoop: 'WHOOP', apple_health: 'Apple Health', health_connect: 'Health Connect',
   };
-  return Object.hasOwn(labels, source) ? labels[source] : 'Unknown source';
+  return Object.hasOwn(labels, source) ? trValue(labels[source]) : tr('Unknown source');
 }
 
 export function readingValue(row: HealthMeasurement) {
@@ -57,10 +58,10 @@ const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.g
 export function relativeDay(when: Date, now: Date) {
   const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12);
   const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 12);
-  if (sameDay(when, now)) return 'today';
-  if (sameDay(when, yesterday)) return 'yesterday';
-  if (sameDay(when, tomorrow)) return 'tomorrow';
-  return 'on ' + formatDayMonth(when, true);
+  if (sameDay(when, now)) return tr('today');
+  if (sameDay(when, yesterday)) return tr('yesterday');
+  if (sameDay(when, tomorrow)) return tr('tomorrow');
+  return tr('on {date}', { date: formatDayMonth(when, true) });
 }
 const clock = (d: Date) => formatTime(d);
 // Counts and times only: the appointments themselves are listed in "Upcoming" and reading values in
@@ -73,20 +74,20 @@ export function daySummary({ now, appointments, appointmentsPhase, history }: {
   const upcoming = appointments.filter(a => new Date(a.starts_at) >= now).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   const today = upcoming.filter(a => sameDay(new Date(a.starts_at), now));
   let appointmentText: string;
-  if (appointmentsPhase === 'loading') appointmentText = 'Checking your appointments…';
-  else if (appointmentsPhase === 'error') appointmentText = 'Your appointments could not load right now.';
-  else if (today.length === 1) appointmentText = `One appointment today, at ${clock(new Date(today[0].starts_at))}.`;
-  else if (today.length) appointmentText = `${today.length} appointments today. The first is at ${clock(new Date(today[0].starts_at))}.`;
-  else if (upcoming.length) appointmentText = `Nothing booked today. Your next appointment is ${relativeDay(new Date(upcoming[0].starts_at), now)}.`;
-  else appointmentText = 'No upcoming appointments saved.';
+  if (appointmentsPhase === 'loading') appointmentText = tr('Checking your appointments…');
+  else if (appointmentsPhase === 'error') appointmentText = tr('Your appointments could not load right now.');
+  else if (today.length === 1) appointmentText = tr('One appointment today, at {time}.', { time: clock(new Date(today[0].starts_at)) });
+  else if (today.length) appointmentText = tr('{count} appointments today. The first is at {time}.', { count: today.length, time: clock(new Date(today[0].starts_at)) });
+  else if (upcoming.length) appointmentText = tr('Nothing booked today. Your next appointment is {when}.', { when: relativeDay(new Date(upcoming[0].starts_at), now) });
+  else appointmentText = tr('No upcoming appointments saved.');
   lines.push({ key: 'appointments', icon: 'calendar', text: appointmentText });
   if (history) {
     const todayCount = history.filter(r => sameDay(new Date(r.recorded_at), now)).length;
     const last = history[0];
     let text: string;
-    if (!last) text = 'No readings recorded yet.';
-    else if (todayCount) text = `You recorded ${todayCount === 1 ? 'one reading' : todayCount + ' readings'} today.`;
-    else text = `No readings today. Your last one was ${relativeDay(new Date(last.recorded_at), now)}.`;
+    if (!last) text = tr('No readings recorded yet.');
+    else if (todayCount) text = todayCount === 1 ? tr('You recorded one reading today.') : tr('You recorded {count} readings today.', { count: todayCount });
+    else text = tr('No readings today. Your last one was {when}.', { when: relativeDay(new Date(last.recorded_at), now) });
     lines.push({ key: 'readings', icon: 'activity', text });
   }
   return lines;

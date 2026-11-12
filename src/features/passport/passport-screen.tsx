@@ -19,9 +19,10 @@ import { formatDate } from '@/lib/format-date';
 import { BLOOD_GROUPS, bloodGroupSource, EMPTY_PASSPORT, isEmpty, MAX_ENTRIES, PASSPORT_TEXT as T, SEVERITIES, SUPPORTS, telUrl,
   type Allergy, type Contact, type PassportDocument, type PassportFields, type Supports } from './passport-model';
 import { PassportUnavailable, passportService } from './passport-service';
+import { tr } from '@/i18n';
 
 type Phase = 'loading' | 'ready' | 'unavailable' | 'error';
-const SUPPORT_LABELS: Record<Supports, string> = { blood_group: 'Blood group', allergies: 'Allergies', medications: 'Medications', conditions: 'Conditions', general: 'General' };
+const SUPPORT_LABELS = { blood_group: 'Blood group', allergies: 'Allergies', medications: 'Medications', conditions: 'Conditions', general: 'General' } as const satisfies Record<Supports, string>;
 
 export function PassportScreen({ userId }: { userId: string }) {
   const ui = useUI();
@@ -45,23 +46,23 @@ export function PassportScreen({ userId }: { userId: string }) {
       setOwner({ name: profile?.full_name ?? null, dob: profile?.date_of_birth ?? null }); setPhase('ready');
     } catch (e) {
       if (v !== epoch.current) return;
-      if (e instanceof PassportUnavailable) setPhase('unavailable'); else { setError(e instanceof Error ? e.message : 'Could not load.'); setPhase('error'); }
+      if (e instanceof PassportUnavailable) setPhase('unavailable'); else { setError(e instanceof Error ? e.message : tr('Could not load.')); setPhase('error'); }
     }
   }, [service]);
   useFocusEffect(useCallback(() => { void load(); return () => { epoch.current++; }; }, [load]));
 
-  return <FeaturePage title={T.title} subtitle="Your emergency summary, entered by you" icon={FEATURE_ICONS.passport}>
-    {phase === 'loading' && <LoopLoader size={44} label="Loading your Health Passport" />}
-    {phase === 'error' && <Card style={{ gap: 12 }}><Text accessibilityRole="alert" style={ui.body}>{error}</Text><Button title="Try again" secondary onPress={() => void load()} /></Card>}
+  return <FeaturePage title={T.title} subtitle={tr('Your emergency summary, entered by you')} icon={FEATURE_ICONS.passport}>
+    {phase === 'loading' && <LoopLoader size={44} label={tr('Loading your Health Passport')} />}
+    {phase === 'error' && <Card style={{ gap: 12 }}><Text accessibilityRole="alert" style={ui.body}>{error}</Text><Button title={tr('Try again')} secondary onPress={() => void load()} /></Card>}
     {phase === 'unavailable' && <PassportNotAvailable />}
     {phase === 'ready' && (editing
       ? <PassportEditor userId={userId} initial={saved} documents={documents} setDocuments={setDocuments} service={service}
         onDone={(next, at) => { if (next) { setSaved(next); setUpdatedAt(at); } setEditing(false); }} onUnavailable={() => setPhase('unavailable')} />
       : <>
         <PassportCard passport={saved} documents={documents} owner={owner} updatedAt={updatedAt} />
-        <Button title={isEmpty(saved) ? 'Fill in your Health Passport' : 'Edit Health Passport'} icon="edit-3" onPress={() => setEditing(true)} />
-        <Button title="Share (coming soon)" icon="share-2" secondary disabled onPress={() => {}} />
-        <Text style={ui.caption}>Sharing isn’t available yet. Your passport stays private in your account until you choose to show it on this screen.</Text>
+        <Button title={isEmpty(saved) ? tr('Fill in your Health Passport') : tr('Edit Health Passport')} icon="edit-3" onPress={() => setEditing(true)} />
+        <Button title={tr('Share (coming soon)')} icon="share-2" secondary disabled onPress={() => {}} />
+        <Text style={ui.caption}>{tr('Sharing isn’t available yet. Your passport stays private in your account until you choose to show it on this screen.')}</Text>
       </>)}
   </FeaturePage>;
 }
@@ -69,8 +70,8 @@ export function PassportScreen({ userId }: { userId: string }) {
 export function PassportNotAvailable() {
   const ui = useUI();
   return <Card style={{ gap: 10 }}>
-    <Text style={ui.heading}>Not available yet</Text>
-    <Text style={ui.body}>The Health Passport is coming in MediLoop’s next update. Nothing you’ve saved elsewhere is affected.</Text>
+    <Text style={ui.heading}>{tr('Not available yet')}</Text>
+    <Text style={ui.body}>{tr('The Health Passport is coming in MediLoop’s next update. Nothing you’ve saved elsewhere is affected.')}</Text>
   </Card>;
 }
 
@@ -86,7 +87,7 @@ export function PassportCard({ passport, documents, owner, updatedAt }: {
       <RibbonBand />
       <View style={s.bandRow}><Icon name={FEATURE_ICONS.passport} size={16} color={t.brand.onBand} /><Text style={s.bandTitle}>{T.title.toUpperCase()}</Text></View>
       {!!owner.name && <Text style={s.name}>{owner.name}</Text>}
-      {!!owner.dob && <Text style={s.bandMeta}>Born {formatDate(owner.dob)}</Text>}
+      {!!owner.dob && <Text style={s.bandMeta}>{tr('Born {date}', { date: formatDate(owner.dob) })}</Text>}
     </View>
     <View style={s.body}>
       <View style={s.bloodRow}>
@@ -116,15 +117,15 @@ export function PassportCard({ passport, documents, owner, updatedAt }: {
           <Text style={s.entryName}>{c.name}{c.relation ? ' · ' + c.relation : ''}</Text>
           <Text selectable style={ui.body}>{c.phone}</Text>
           {calling === c.phone + i ? <View style={s.confirm}>
-            <Text accessibilityRole="alert" style={ui.body}>Call {c.name} on {c.phone}?</Text>
-            <View style={s.row}><Button title="Call" icon="phone" onPress={() => { setCalling(null); Linking.openURL(telUrl(c.phone)).catch(() => setCallError(true)); }} />
-              <Button title="Cancel" secondary onPress={() => setCalling(null)} /></View>
-          </View> : <Button title={'Call ' + c.name} icon="phone" secondary onPress={() => { setCallError(false); setCalling(c.phone + i); }} />}
+            <Text accessibilityRole="alert" style={ui.body}>{tr('Call {name} on {phone}?', { name: c.name, phone: c.phone })}</Text>
+            <View style={s.row}><Button title={tr('Call')} icon="phone" onPress={() => { setCalling(null); Linking.openURL(telUrl(c.phone)).catch(() => setCallError(true)); }} />
+              <Button title={tr('Cancel')} secondary onPress={() => setCalling(null)} /></View>
+          </View> : <Button title={tr('Call {name}', { name: c.name })} icon="phone" secondary onPress={() => { setCallError(false); setCalling(c.phone + i); }} />}
         </View>) : <Text style={ui.body}>{T.none}</Text>}
-        {!!callError && <Text accessibilityRole="alert" style={ui.caption}>The phone app could not open on this device.</Text>}
+        {!!callError && <Text accessibilityRole="alert" style={ui.caption}>{tr('The phone app could not open on this device.')}</Text>}
       </Section>
       {!!passport.notes.trim() && <Section title={T.notes} icon="file-text"><Text style={ui.body}>{passport.notes}</Text></Section>}
-      <Text style={s.disclaimer}>{T.disclaimer}{updatedAt ? ' Last updated ' + formatDate(updatedAt) + '.' : ''}</Text>
+      <Text style={s.disclaimer}>{T.disclaimer}{updatedAt ? ' ' + tr('Last updated {date}.', { date: formatDate(updatedAt) }) : ''}</Text>
     </View>
   </View>;
 }
@@ -162,45 +163,45 @@ function PassportEditor({ userId, initial, documents, setDocuments, service, onD
   const [picking, setPicking] = useState<Supports | null>(null);
   async function run(action: () => Promise<void>) {
     setBusy(true); setError('');
-    try { await action(); } catch (e) { if (e instanceof PassportUnavailable) onUnavailable(); else setError(e instanceof Error ? e.message : 'That did not save.'); }
+    try { await action(); } catch (e) { if (e instanceof PassportUnavailable) onUnavailable(); else setError(e instanceof Error ? e.message : tr('That did not save.')); }
     finally { setBusy(false); }
   }
   const update = <K extends keyof PassportFields>(key: K, value: PassportFields[K]) => setDraft({ ...draft, [key]: value });
   return <>
     <Card style={s.editCard}>
       <Text accessibilityRole="header" style={ui.heading}>{T.bloodGroup}</Text>
-      <Text style={ui.caption}>Shown as “{T.selfReported}” unless you link a supporting document from your Vault below.</Text>
+      <Text style={ui.caption}>{tr('Shown as “{label}” unless you link a supporting document from your Vault below.', { label: T.selfReported })}</Text>
       <View style={s.chips}>{[null, ...BLOOD_GROUPS].map(g => <MotionPressable key={g ?? 'none'} accessibilityRole="radio" accessibilityState={{ checked: draft.blood_group === g }}
-        accessibilityLabel={g ?? 'Not set'} onPress={() => update('blood_group', g)} style={[s.chip, draft.blood_group === g && s.chipOn]}>
-        <Text style={[s.chipText, draft.blood_group === g && s.chipTextOn]}>{g ?? 'Not set'}</Text></MotionPressable>)}</View>
+        accessibilityLabel={g ?? tr('Not set')} onPress={() => update('blood_group', g)} style={[s.chip, draft.blood_group === g && s.chipOn]}>
+        <Text style={[s.chipText, draft.blood_group === g && s.chipTextOn]}>{g ?? tr('Not set')}</Text></MotionPressable>)}</View>
     </Card>
     <AllergyEditor value={draft.allergies} onChange={v => update('allergies', v)} disabled={busy} />
-    <SimpleListEditor title={T.medications} addLabel="Add a medication" value={draft.medications} onChange={v => update('medications', v)} disabled={busy}
-      fields={[{ key: 'name', label: 'Medication name', max: 120 }, { key: 'dose', label: 'Dose, as written on the label (optional)', max: 120 }, { key: 'how_often', label: 'How often (optional)', max: 120 }]} />
-    <SimpleListEditor title={T.conditions} addLabel="Add a condition" value={draft.conditions} onChange={v => update('conditions', v)} disabled={busy}
-      fields={[{ key: 'name', label: 'Condition, as your doctor named it', max: 160 }, { key: 'note', label: 'Note (optional)', max: 200 }]} />
-    <SimpleListEditor title={T.contacts} addLabel="Add a contact" value={draft.contacts} onChange={v => update('contacts', v as Contact[])} disabled={busy}
-      fields={[{ key: 'name', label: 'Name', max: 120 }, { key: 'relation', label: 'Relation (optional)', max: 60 }, { key: 'phone', label: 'Phone', max: 40, phone: true }]} />
+    <SimpleListEditor title={T.medications} addLabel={tr('Add a medication')} value={draft.medications} onChange={v => update('medications', v)} disabled={busy}
+      fields={[{ key: 'name', label: tr('Medication name'), max: 120 }, { key: 'dose', label: tr('Dose, as written on the label (optional)'), max: 120 }, { key: 'how_often', label: tr('How often (optional)'), max: 120 }]} />
+    <SimpleListEditor title={T.conditions} addLabel={tr('Add a condition')} value={draft.conditions} onChange={v => update('conditions', v)} disabled={busy}
+      fields={[{ key: 'name', label: tr('Condition, as your doctor named it'), max: 160 }, { key: 'note', label: tr('Note (optional)'), max: 200 }]} />
+    <SimpleListEditor title={T.contacts} addLabel={tr('Add a contact')} value={draft.contacts} onChange={v => update('contacts', v as Contact[])} disabled={busy}
+      fields={[{ key: 'name', label: tr('Name'), max: 120 }, { key: 'relation', label: tr('Relation (optional)'), max: 60 }, { key: 'phone', label: tr('Phone'), max: 40, phone: true }]} />
     <Card style={s.editCard}>
-      <FormField label={T.notes + ' (optional)'} value={draft.notes} onChangeText={v => update('notes', v)} maxLength={2000} multiline editable={!busy} style={{ minHeight: 90 }} />
+      <FormField label={tr('{field} (optional)', { field: T.notes })} value={draft.notes} onChangeText={v => update('notes', v)} maxLength={2000} multiline editable={!busy} style={{ minHeight: 90 }} />
     </Card>
     <Card style={s.editCard}>
-      <Text accessibilityRole="header" style={ui.heading}>Supporting documents</Text>
-      <Text style={ui.caption}>Optional. Link documents from your Medical Vault (for example a blood group card). Only a link is saved; titles show after you unlock the Vault here.</Text>
+      <Text accessibilityRole="header" style={ui.heading}>{tr('Supporting documents')}</Text>
+      <Text style={ui.caption}>{tr('Optional. Link documents from your Medical Vault (for example a blood group card). Only a link is saved; titles show after you unlock the Vault here.')}</Text>
       {documents.map(d => <View key={d.id} style={s.linkRow}>
         <Icon name="file-text" size={16} />
-        <View style={s.flex}><Text style={[ui.body, s.strong]}>{titles[d.document_id] ?? 'Medical Vault document'}</Text><Text style={ui.caption}>Supports: {SUPPORT_LABELS[d.supports]}</Text></View>
-        <IconButton label="Remove link" icon="trash-2" disabled={busy} onPress={() => void run(async () => { await service.unlink(d.id); setDocuments(documents.filter(x => x.id !== d.id)); })} />
+        <View style={s.flex}><Text style={[ui.body, s.strong]}>{titles[d.document_id] ?? tr('Medical Vault document')}</Text><Text style={ui.caption}>{tr('Supports: {what}', { what: tr(SUPPORT_LABELS[d.supports]) })}</Text></View>
+        <IconButton label={tr('Remove link')} icon="trash-2" disabled={busy} onPress={() => void run(async () => { await service.unlink(d.id); setDocuments(documents.filter(x => x.id !== d.id)); })} />
       </View>)}
-      {!picking ? <View style={s.chips}>{SUPPORTS.map(k => <MotionPressable key={k} accessibilityRole="button" accessibilityLabel={'Link a document for ' + SUPPORT_LABELS[k]}
-        disabled={busy} onPress={() => setPicking(k)} style={s.chip}><Icon name="plus" size={13} /><Text style={s.chipText}>{SUPPORT_LABELS[k]}</Text></MotionPressable>)}</View>
-        : <VaultPicker userId={userId} purpose={'for ' + SUPPORT_LABELS[picking].toLowerCase()} disabled={busy}
+      {!picking ? <View style={s.chips}>{SUPPORTS.map(k => <MotionPressable key={k} accessibilityRole="button" accessibilityLabel={tr('Link a document for {what}', { what: tr(SUPPORT_LABELS[k]) })}
+        disabled={busy} onPress={() => setPicking(k)} style={s.chip}><Icon name="plus" size={13} /><Text style={s.chipText}>{tr(SUPPORT_LABELS[k])}</Text></MotionPressable>)}</View>
+        : <VaultPicker userId={userId} note={tr('Only a link is saved to your Health Passport. The document stays in your Vault and is never sent to Medi AI.')} disabled={busy}
           linkedIds={documents.filter(d => d.supports === picking).map(d => d.document_id)} onTitles={next => setTitles({ ...titles, ...next })}
           onPick={doc => run(async () => { const link = await service.link(doc.id, picking); setDocuments([...documents, link]); })} onClose={() => setPicking(null)} />}
     </Card>
     {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
-    <Button title="Save Health Passport" icon="check" loading={busy} onPress={() => void run(async () => { const p = await service.save(draft); onDone(draft, p.updated_at); })} />
-    <Button title="Cancel" secondary disabled={busy} onPress={() => onDone(null, null)} />
+    <Button title={tr('Save Health Passport')} icon="check" loading={busy} onPress={() => void run(async () => { const p = await service.save(draft); onDone(draft, p.updated_at); })} />
+    <Button title={tr('Cancel')} secondary disabled={busy} onPress={() => onDone(null, null)} />
   </>;
 }
 
@@ -210,15 +211,15 @@ function AllergyEditor({ value, onChange, disabled }: { value: Allergy[]; onChan
   return <Card style={s.editCard}>
     <Text accessibilityRole="header" style={ui.heading}>{T.allergies}</Text>
     {value.map((a, i) => <View key={i} style={s.item}>
-      <FormField label="Allergy" value={a.name} onChangeText={v => set(i, { name: v })} maxLength={120} editable={!disabled} />
-      <FormField label="Reaction (optional)" value={a.reaction ?? ''} onChangeText={v => set(i, { reaction: v })} maxLength={200} editable={!disabled} />
-      <Text style={ui.caption}>Severity, as you were told</Text>
+      <FormField label={tr('Allergy')} value={a.name} onChangeText={v => set(i, { name: v })} maxLength={120} editable={!disabled} />
+      <FormField label={tr('Reaction (optional)')} value={a.reaction ?? ''} onChangeText={v => set(i, { reaction: v })} maxLength={200} editable={!disabled} />
+      <Text style={ui.caption}>{tr('Severity, as you were told')}</Text>
       <View style={s.chips}>{SEVERITIES.map(k => <MotionPressable key={k} accessibilityRole="radio" accessibilityState={{ checked: (a.severity ?? 'unknown') === k }}
         accessibilityLabel={T.severity[k]} disabled={disabled} onPress={() => set(i, { severity: k })} style={[s.chip, (a.severity ?? 'unknown') === k && s.chipOn]}>
         <Text style={[s.chipText, (a.severity ?? 'unknown') === k && s.chipTextOn]}>{T.severity[k]}</Text></MotionPressable>)}</View>
-      <Button title="Remove allergy" icon="trash-2" secondary disabled={disabled} onPress={() => onChange(value.filter((_, j) => j !== i))} />
+      <Button title={tr('Remove allergy')} icon="trash-2" secondary disabled={disabled} onPress={() => onChange(value.filter((_, j) => j !== i))} />
     </View>)}
-    {value.length < MAX_ENTRIES && <Button title="Add an allergy" icon="plus" secondary disabled={disabled} onPress={() => onChange([...value, { name: '', severity: 'unknown' }])} />}
+    {value.length < MAX_ENTRIES && <Button title={tr('Add an allergy')} icon="plus" secondary disabled={disabled} onPress={() => onChange([...value, { name: '', severity: 'unknown' }])} />}
   </Card>;
 }
 
@@ -233,7 +234,7 @@ function SimpleListEditor<T extends { name: string }>({ title, addLabel, value, 
     {rows.map((row, i) => <View key={i} style={s.item}>
       {fields.map(f => <FormField key={f.key} label={f.label} value={row[f.key] ?? ''} maxLength={f.max} editable={!disabled}
         keyboardType={f.phone ? 'phone-pad' : 'default'} onChangeText={v => onChange(rows.map((r, j) => j === i ? { ...r, [f.key]: v } : r) as unknown as T[])} />)}
-      <Button title="Remove" icon="trash-2" secondary disabled={disabled} onPress={() => onChange(value.filter((_, j) => j !== i))} />
+      <Button title={tr('Remove')} icon="trash-2" secondary disabled={disabled} onPress={() => onChange(value.filter((_, j) => j !== i))} />
     </View>)}
     {value.length < MAX_ENTRIES && <Button title={addLabel} icon="plus" secondary disabled={disabled}
       onPress={() => onChange([...rows, Object.fromEntries(fields.map(f => [f.key, '']))] as unknown as T[])} />}

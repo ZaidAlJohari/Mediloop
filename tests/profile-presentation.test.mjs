@@ -7,6 +7,7 @@ import { loadTypeScript } from './load-typescript.mjs';
 const presentation = await loadTypeScript(new URL('../src/features/profile/profile-presentation.ts', import.meta.url));
 const validation = await loadTypeScript(new URL('../src/features/profile/profile-validation.ts', import.meta.url));
 const errors = await loadTypeScript(new URL('../src/features/profile/profile-errors.ts', import.meta.url));
+const i18n = await loadTypeScript(new URL('../src/i18n/core.ts', import.meta.url));
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 test('production Profile offers exactly Male and Female without a default rewrite', () => {
   assert.deepEqual(presentation.PROFILE_SEX_OPTIONS, [{ value: 'male', label: 'Male' }, { value: 'female', label: 'Female' }]);
@@ -50,6 +51,7 @@ test('profile service saves all fields under verified identity and reloads serve
     if (name === '@/lib/supabase') return { getSupabase: () => client };
     if (name === './profile-validation') return validation;
     if (name === './profile-errors') return errors;
+    if (name === '@/i18n') return i18n;
     throw new Error('Unexpected dependency');
   } });
   const saved = await exports.saveProfile(fields);

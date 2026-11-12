@@ -32,7 +32,7 @@ test('starter prompts are three static, non-diagnostic composer suggestions', ()
   assert.equal(text.STARTER_PROMPTS.length, 3);
   assert.ok(text.STARTER_PROMPTS.every(p => p.label && /Ask me/.test(p.text)));
   assert.match(text.STARTER_PROMPTS[2].text, /without diagnosing/);
-  assert.match(read('src/features/medi-ai/chat-screen.tsx'), /chat.draft\(prompt.text\)/);
+  assert.match(read('src/features/medi-ai/chat-screen.tsx'), /chat.draft\(tr\(prompt.text\)\)/);
 });
 test('copy writes the actual text verbatim and returns success only when confirmed', async () => {
   let copied;

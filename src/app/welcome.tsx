@@ -4,6 +4,7 @@ import { BrandMark, Wordmark } from '@/design/loop';
 import { makeStyles } from '@/design/theme';
 
 import { ActionButton, AuthPage, useAuthStyles } from '@/components/auth/auth-ui';
+import { tr } from '@/i18n';
 
 // Only what the app really does today. No claims about integrations or clinical use.
 const PROMISES = [
@@ -21,17 +22,17 @@ export default function WelcomeScreen() {
         <BrandMark width={148} />
         <Wordmark size={26} />
       </View>
-      <Text style={styles.display}>Your health.{'\n'}Connected.</Text>
+      <Text style={styles.display}>{tr('Your health.\nConnected.')}</Text>
       <View style={s.list}>
         {PROMISES.map(line => <View key={line} style={s.row}>
-          <View style={s.bullet} /><Text style={[styles.subtitle, s.flex]}>{line}</Text>
+          <View style={s.bullet} /><Text style={[styles.subtitle, s.flex]}>{tr(line)}</Text>
         </View>)}
       </View>
       <View style={s.actions}>
-        <ActionButton title="Create Account" onPress={() => router.push('/register')} />
-        <ActionButton title="Log In" secondary onPress={() => router.push('/login')} />
+        <ActionButton title={tr('Create Account')} onPress={() => router.push('/register')} />
+        <ActionButton title={tr('Log In')} secondary onPress={() => router.push('/login')} />
       </View>
-      <Text style={s.note}>MediLoop gives general health information, not medical advice. In an emergency in the UAE, call 998 for an ambulance.</Text>
+      <Text style={s.note}>{tr('MediLoop gives general health information, not medical advice. In an emergency in the UAE, call 998 for an ambulance.')}</Text>
     </AuthPage>
   );
 }

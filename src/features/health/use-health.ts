@@ -4,6 +4,7 @@ import type { HealthMeasurement } from '@/types/health-measurement';
 
 import { deleteMeasurement, fetchHealth, fetchHistory, saveMeasurement } from './health-service';
 import type { MeasurementDraft } from './measurement-validation';
+import { tr } from '@/i18n';
 
 type Snapshot = Awaited<ReturnType<typeof fetchHealth>>;
 
@@ -25,7 +26,7 @@ export function useHealth(userId: string) {
     }).catch(() => {
       if (mounted.current && request === generation.current) {
         setSnapshot(null);
-        setError('Measurements could not be loaded. Check your connection and tap Refresh.');
+        setError(tr('Measurements could not be loaded. Check your connection and tap Refresh.'));
       }
     }).finally(() => {
       if (request === generation.current) {
@@ -67,8 +68,8 @@ export function useHealth(userId: string) {
     } catch {
       if (mounted.current && request === generation.current) {
         setError(confirmed
-          ? 'The change was saved, but refreshed measurements could not be loaded. Tap Refresh; do not submit it again.'
-          : 'The change could not be confirmed. Your input is kept. Check your connection and Refresh before retrying to avoid a duplicate if the server received it.');
+          ? tr('The change was saved, but refreshed measurements could not be loaded. Tap Refresh; do not submit it again.')
+          : tr('The change could not be confirmed. Your input is kept. Check your connection and Refresh before retrying to avoid a duplicate if the server received it.'));
       }
     } finally {
       if (request === generation.current) {
@@ -94,7 +95,7 @@ export function useHealth(userId: string) {
         }));
       }
     } catch {
-      if (mounted.current && request === generation.current) setError('More history could not be loaded. Check your connection and retry Load more.');
+      if (mounted.current && request === generation.current) setError(tr('More history could not be loaded. Check your connection and retry Load more.'));
     } finally {
       if (request === generation.current) {
         locked.current = false;
@@ -106,7 +107,7 @@ export function useHealth(userId: string) {
   return {
     snapshot, busy, error, notice, refresh, loadMore,
     save: (draft: MeasurementDraft, original?: HealthMeasurement) =>
-      mutate(() => saveMeasurement(userId, draft, original), original ? 'Measurement updated.' : 'Measurement saved.'),
-    remove: (row: HealthMeasurement) => mutate(() => deleteMeasurement(userId, row), 'Measurement deleted.'),
+      mutate(() => saveMeasurement(userId, draft, original), original ? tr('Measurement updated.') : tr('Measurement saved.')),
+    remove: (row: HealthMeasurement) => mutate(() => deleteMeasurement(userId, row), tr('Measurement deleted.')),
   };
 }

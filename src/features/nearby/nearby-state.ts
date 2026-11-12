@@ -3,7 +3,7 @@ export type LocationFailure = 'denied' | 'services_disabled' | 'location_unavail
 export type NearbyPhase = 'idle' | 'locating' | 'loading' | 'ready' | 'error';
 export type NearbyState = { phase: NearbyPhase; origin: Origin | null; radius: Radius; category: Category;
   result: NearbyResult | null; error: string | null; selected: string | null; alternate: boolean };
-export const NEARBY_ERRORS: Record<string, { title: string; detail: string }> = {
+export const NEARBY_ERRORS = {
   denied: { title: 'Location permission is off', detail: 'Allow foreground location in your device or browser settings, then try again.' },
   services_disabled: { title: 'Location services are off', detail: 'Turn on location services in your device settings, then try again.' },
   location_unavailable: { title: 'Location is unavailable', detail: 'Move somewhere with a clearer signal and try again.' },
@@ -17,7 +17,7 @@ export const NEARBY_ERRORS: Record<string, { title: string; detail: string }> = 
   cooldown: { title: 'Please wait a moment', detail: 'Leave at least five seconds between searches, then retry.' },
   unavailable: { title: 'Care search is unavailable', detail: 'The built-in care directory could not load. Close Nearby, reopen it and retry.' },
   outside_coverage: { title: 'Nearby covers the UAE for now', detail: 'Your location looks outside the UAE. For immediate help, contact local emergency services.' },
-};
+} as const satisfies Record<string, { title: string; detail: string }>;
 export type ForegroundIO = { available: () => boolean; services: () => Promise<boolean>;
   permission: () => Promise<{ granted: boolean }>; position: () => Promise<Origin> };
 export async function foregroundFix(io: ForegroundIO, timeoutMs = 15000): Promise<Origin> {
@@ -40,7 +40,7 @@ export function createNearbyController(io: { locate: () => Promise<Origin>; sear
   const busy = () => state.phase === 'locating' || state.phase === 'loading';
   const fail = (error: unknown, fallback: string) => {
     const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : fallback;
-    publish({ phase: 'error', error: NEARBY_ERRORS[code] ? code : fallback, result: null, selected: null });
+    publish({ phase: 'error', error: Object.hasOwn(NEARBY_ERRORS, code) ? code : fallback, result: null, selected: null });
   };
   const fetchPlaces = async (version: number, force: boolean) => {
     if (!state.origin || version !== generation) return;

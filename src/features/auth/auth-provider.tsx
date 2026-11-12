@@ -5,6 +5,7 @@ import { AppState, Platform } from 'react-native';
 import { authErrorMessage } from './validation';
 
 import { getSupabase } from '@/lib/supabase';
+import { tr } from '@/i18n';
 
 type AuthState =
   | { status: 'loading'; session: null; error: null }
@@ -31,7 +32,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     let stopRefresh = () => {};
     const timeout = setTimeout(() => {
       timedOut = true;
-      if (active) setState({ status: 'error', session: null, error: 'Checking your session took too long. Check your connection and retry.' });
+      if (active) setState({ status: 'error', session: null, error: tr('Checking your session took too long. Check your connection and retry.') });
     }, 20000);
 
     async function restore() {

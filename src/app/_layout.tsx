@@ -3,9 +3,11 @@ import * as SplashScreen from 'expo-splash-screen';
 import { OpeningIntro } from '@/design/intro';
 import { MotionProvider, useMotion } from '@/design/motion';
 import { ThemeProvider, useTheme } from '@/design/theme';
+import { LanguageProvider } from '@/i18n/provider';
 
 import { ActionButton, AuthPage, Feedback, SessionLoading } from '@/components/auth/auth-ui';
 import { AuthProvider, useAuth } from '@/features/auth/auth-provider';
+import { tr } from '@/i18n';
 
 // Keep the native splash up until the opening animation has drawn its identical first frame.
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -16,7 +18,7 @@ function RootNavigator() {
   const t = useTheme();
   if (auth.status === 'loading') return <SessionLoading />;
   if (auth.status === 'error') {
-    return <AuthPage><Feedback message={auth.error} error /><ActionButton title="Retry" onPress={auth.retry} /></AuthPage>;
+    return <AuthPage><Feedback message={auth.error} error /><ActionButton title={tr('Retry')} onPress={auth.retry} /></AuthPage>;
   }
   return (
     <Stack screenOptions={{ headerShown: false, animation: reduced ? 'none' : 'fade', animationDuration: 180, contentStyle: { backgroundColor: t.color.background } }}>
@@ -39,5 +41,5 @@ function RootNavigator() {
 }
 
 export default function RootLayout() {
-  return <ThemeProvider><MotionProvider><AuthProvider><RootNavigator /></AuthProvider><OpeningIntro /></MotionProvider></ThemeProvider>;
+  return <ThemeProvider><MotionProvider><LanguageProvider><AuthProvider><RootNavigator /></AuthProvider><OpeningIntro /></LanguageProvider></MotionProvider></ThemeProvider>;
 }

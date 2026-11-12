@@ -3,16 +3,17 @@ import { profileToDraft, validateProfile } from './profile-validation';
 
 import { getSupabase } from '@/lib/supabase';
 import type { ProfileFields } from '@/types/database';
+import { tr } from '@/i18n';
 
 async function currentUserId() {
   const { data, error } = await getSupabase().auth.getUser();
   if (error) {
     if (error.status === 401 || error.status === 403) {
-      throw new ProfileRequestError('Please log in again to access your profile.');
+      throw new ProfileRequestError(tr('Please log in again to access your profile.'));
     }
     throw error;
   }
-  if (!data.user) throw new ProfileRequestError('Please log in again to access your profile.');
+  if (!data.user) throw new ProfileRequestError(tr('Please log in again to access your profile.'));
   return data.user.id;
 }
 
@@ -31,7 +32,7 @@ export async function fetchProfile() {
 export async function saveProfile(fields: ProfileFields) {
   // Validate at the service boundary as well as in the form.
   const validation = validateProfile(profileToDraft(fields));
-  if (!validation.valid) throw new ProfileRequestError('Check the profile fields and try again.');
+  if (!validation.valid) throw new ProfileRequestError(tr('Check the profile fields and try again.'));
   try {
     // No caller-supplied UUID is accepted. RLS independently enforces ownership.
     const id = await currentUserId();

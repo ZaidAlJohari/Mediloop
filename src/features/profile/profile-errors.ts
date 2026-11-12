@@ -1,14 +1,15 @@
+import { tr } from '@/i18n';
 export class ProfileRequestError extends Error {}
 
 export function profileErrorMessage(error: unknown, operation: 'load' | 'save') {
   if (error instanceof ProfileRequestError) return error.message;
   const name = error instanceof Error ? error.name : '';
   if (name === 'TypeError' || name === 'AbortError' || name === 'AuthRetryableFetchError') {
-    return 'Unable to connect. Check your internet connection and try again.';
+    return tr('Unable to connect. Check your internet connection and try again.');
   }
   return operation === 'load'
-    ? 'Your profile could not be loaded. Please try again.'
-    : 'Your changes could not be saved. Please retry; your entries are still here.';
+    ? tr('Your profile could not be loaded. Please try again.')
+    : tr('Your changes could not be saved. Please retry; your entries are still here.');
 }
 
 export function reportProfileFailure(operation: 'load' | 'save', error: unknown) {

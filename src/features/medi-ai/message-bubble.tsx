@@ -10,6 +10,7 @@ import { ANSWER_FOOTER, copyMessage, messageBlocks, revealDelay, type TextBlock 
 import { SLOW_NOTICE_MS, type Message } from './chat-model';
 import { formatTime } from '@/lib/format-date';
 import { FEATURE_ICONS } from '@/design/ux-model';
+import { tr, trValue } from '@/i18n';
 
 function InlineText({ text }: { text: string }) {
   const s = useSStyles();
@@ -50,35 +51,35 @@ export const MessageBubble = memo(function MessageBubble({ message, arriving }: 
   const assistant = message.role === 'assistant';
   return <Entrance animate={arriving && !assistant} style={[s.bubble, assistant ? s.assistant : s.user]}>
     <View style={s.label}><Icon name={assistant ? FEATURE_ICONS.mediAI : FEATURE_ICONS.profile} size={14} />
-      <Text style={s.author}>{assistant ? 'Medi AI' : 'You'}</Text></View>
+      <Text style={s.author}>{assistant ? 'Medi AI' : tr('You')}</Text></View>
     {!assistant ? <Text selectable style={s.text}>{message.content}</Text>
       : <View style={s.blocks}>{messageBlocks(message.content).map((block, index) =>
         <Reveal key={index} index={index} animate={arriving && animate}><ReplyBlock block={block} /></Reveal>)}</View>}
     {!!assistant && <View style={s.disclaimer}>
-      <Icon name="info" size={13} color={t.color.muted} /><Text style={[ui.caption, s.flex]}>{ANSWER_FOOTER}</Text>
+      <Icon name="info" size={13} color={t.color.muted} /><Text style={[ui.caption, s.flex]}>{tr(ANSWER_FOOTER)}</Text>
     </View>}
     <View style={s.footer}>
       <Text style={ui.caption}>{formatTime(message.created_at)}</Text>
-      {!!assistant && <MotionPressable accessibilityRole="button" accessibilityLabel={copyStatus === 'Copied' ? 'Copied' : 'Copy response'}
+      {!!assistant && <MotionPressable accessibilityRole="button" accessibilityLabel={copyStatus === 'Copied' ? tr('Copied') : tr('Copy response')}
         disabled={copying} onPress={() => void copy()} style={({ pressed }) => [s.copy, pressed && { opacity: 0.7 }]}>
-        <Icon name={copyStatus === 'Copied' ? 'check' : 'copy'} size={14} /><Text style={s.copyText}>{copyStatus === 'Copied' ? 'Copied' : 'Copy'}</Text>
+        <Icon name={copyStatus === 'Copied' ? 'check' : 'copy'} size={14} /><Text style={s.copyText}>{copyStatus === 'Copied' ? tr('Copied') : tr('Copy')}</Text>
       </MotionPressable>}
     </View>
-    {!!copyStatus && copyStatus !== 'Copied' && <Text accessibilityLiveRegion="polite" style={ui.caption}>{copyStatus}</Text>}
+    {!!copyStatus && copyStatus !== 'Copied' && <Text accessibilityLiveRegion="polite" style={ui.caption}>{trValue(copyStatus)}</Text>}
   </Entrance>;
 });
 // Waiting state: the loop motif, honestly tied to the pending server request.
-export const SLOW_TEXT = 'Still working. Replies can take up to a minute.';
+export const SLOW_TEXT = 'Still working. Replies can take up to a minute.' as const;
 export function AIProcessing() {
   const s = useSStyles(), ui = useUI();
   // A calm hint once a reply is slower than usual; tied to this waiting state only.
   const [slow, setSlow] = useState(false);
   useEffect(() => { const timer = setTimeout(() => setSlow(true), SLOW_NOTICE_MS); return () => clearTimeout(timer); }, []);
-  return <View style={s.processing} accessibilityLabel="Medi AI is preparing a reply"
+  return <View style={s.processing} accessibilityLabel={tr('Medi AI is preparing a reply')}
     accessibilityState={{ busy: true }} accessibilityLiveRegion="polite">
     <LoopLoader size={34} />
-    <View style={{ gap: 2, flex: 1 }}><Text style={s.author}>Medi AI</Text><Text style={ui.caption}>Preparing a reply…</Text>
-      {!!slow && <Text accessibilityLiveRegion="polite" style={ui.caption}>{SLOW_TEXT}</Text>}</View>
+    <View style={{ gap: 2, flex: 1 }}><Text style={s.author}>Medi AI</Text><Text style={ui.caption}>{tr('Preparing a reply…')}</Text>
+      {!!slow && <Text accessibilityLiveRegion="polite" style={ui.caption}>{tr(SLOW_TEXT)}</Text>}</View>
   </View>;
 }
 const useSStyles = makeStyles(t => ({
@@ -93,7 +94,7 @@ const useSStyles = makeStyles(t => ({
   blocks: { gap: 10 },
   headingWrap: { paddingTop: 4, paddingBottom: 2, borderBottomWidth: 1, borderColor: t.color.border },
   heading: { fontSize: 17, lineHeight: 25, fontWeight: '700' },
-  listRow: { flexDirection: 'row', gap: 10, paddingLeft: 2 },
+  listRow: { flexDirection: 'row', gap: 10, paddingStart: 2 },
   marker: { color: t.color.mintInk, fontSize: 16, lineHeight: 26, fontWeight: '700', minWidth: 12 },
   number: { color: t.color.accent, minWidth: 20 },
   disclaimer: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: 10, borderTopWidth: 1, borderColor: t.color.border },

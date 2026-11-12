@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Icon, type IconName } from '@/design/primitives';
 import { makeStyles, useTheme } from '@/design/theme';
 import { PRIMARY_TABS } from '@/design/ux-model';
+import { tr } from '@/i18n';
 
 export default function AppTabs() {
   const s = useSStyles();
@@ -10,7 +11,7 @@ export default function AppTabs() {
     <TabSlot style={s.content} />
     <TabList asChild><View style={s.tabList}>
       {PRIMARY_TABS.map(tab => <TabTrigger key={tab.name} name={tab.name} href={tab.href} asChild>
-        <TabButton icon={tab.icon}>{tab.label}</TabButton>
+        <TabButton icon={tab.icon}>{tr(tab.label)}</TabButton>
       </TabTrigger>)}
     </View></TabList>
   </Tabs>;

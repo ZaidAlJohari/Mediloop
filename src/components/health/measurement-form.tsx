@@ -6,7 +6,8 @@ import { Icon, SourceBadge } from '@/design/primitives';
 import { useTheme } from '@/design/theme';
 import { ActionButton, Feedback, FormField, useAuthStyles } from '@/components/auth/auth-ui';
 import { inputHint, measurementToDraft, validateMeasurement, type MeasurementDraft, type MeasurementErrors } from '@/features/health/measurement-validation';
-import { HEALTH_METRICS, type HealthMeasurement, type HealthMetricType } from '@/types/health-measurement';
+import { HEALTH_METRICS, metricLabel, type HealthMeasurement, type HealthMetricType } from '@/types/health-measurement';
+import { tr } from '@/i18n';
 
 export function MeasurementForm({ original, initialMetric, busy, error, onSave, onCancel }: {
   original?: HealthMeasurement;
@@ -34,46 +35,46 @@ export function MeasurementForm({ original, initialMetric, busy, error, onSave, 
 
   return (
     <View style={{ gap: 16 }}>
-      <Text style={styles.title}>{original ? 'Edit Measurement' : 'Add Measurement'}</Text>
+      <Text style={styles.title}>{original ? tr('Edit Measurement') : tr('Add Measurement')}</Text>
       <SourceBadge source="manual" />
-      {original ? <Text style={styles.label}>{metric.label}</Text> :
+      {original ? <Text style={styles.label}>{metricLabel(draft.metric)}</Text> :
         <View accessibilityRole="radiogroup" style={{ gap: 8 }}>
           {(Object.keys(HEALTH_METRICS) as HealthMetricType[]).map((key) => (
-            <MotionPressable key={key} accessibilityRole="radio" accessibilityLabel={HEALTH_METRICS[key].label}
+            <MotionPressable key={key} accessibilityRole="radio" accessibilityLabel={metricLabel(key)}
               accessibilityState={{ checked: draft.metric === key, disabled: busy }} disabled={busy}
               onPress={() => { setDraft((previous) => ({ ...previous, metric: key, value: '', systolic: '', diastolic: '' })); setErrors({}); }}
               style={({ pressed }) => [styles.button, styles.secondary, { flexDirection: 'row', gap: 10 }, draft.metric === key && { borderColor: t.color.accent, borderWidth: 2 }, pressed && styles.dim]}>
-              <Icon name={draft.metric === key ? 'check-circle' : 'circle'} size={18} /><Text style={[styles.label, { flexShrink: 1 }]}>{HEALTH_METRICS[key].label}</Text>
+              <Icon name={draft.metric === key ? 'check-circle' : 'circle'} size={18} /><Text style={[styles.label, { flexShrink: 1 }]}>{metricLabel(key)}</Text>
             </MotionPressable>
           ))}
         </View>}
       {draft.metric === 'blood_pressure' ? <>
-        <FormField label="Systolic (mmHg)" value={draft.systolic} onChangeText={(value) => edit('systolic', value)}
+        <FormField label={tr('Systolic (mmHg)')} value={draft.systolic} onChangeText={(value) => edit('systolic', value)}
           keyboardType="number-pad" editable={!busy} />
         <Text style={styles.subtitle}>{inputHint('systolic')}</Text>
         {!!errors.systolic && <Feedback error message={errors.systolic} />}
-        <FormField label="Diastolic (mmHg)" value={draft.diastolic} onChangeText={(value) => edit('diastolic', value)}
+        <FormField label={tr('Diastolic (mmHg)')} value={draft.diastolic} onChangeText={(value) => edit('diastolic', value)}
           keyboardType="number-pad" editable={!busy} />
         <Text style={styles.subtitle}>{inputHint('diastolic')}</Text>
         {!!errors.diastolic && <Feedback error message={errors.diastolic} />}
       </> : <>
-        <FormField label={metric.label + ' (' + metric.unit + ')'} value={draft.value}
+        <FormField label={tr('{metric} ({unit})', { metric: metricLabel(draft.metric), unit: metric.unit })} value={draft.value}
           onChangeText={(value) => edit('value', value)}
           keyboardType={draft.metric === 'resting_heart_rate' ? 'number-pad' : 'decimal-pad'} editable={!busy} />
         <Text style={styles.subtitle}>{inputHint(draft.metric)}</Text>
         {!!errors.value && <Feedback error message={errors.value} />}
       </>}
-      <Text style={styles.subtitle}>Input limits only; these are not medical reference ranges.</Text>
-      <FormField label="Recorded date (YYYY-MM-DD)" value={draft.date}
+      <Text style={styles.subtitle}>{tr('Input limits only; these are not medical reference ranges.')}</Text>
+      <FormField label={tr('Recorded date (YYYY-MM-DD)')} value={draft.date}
         onChangeText={(value) => edit('date', value)} autoCapitalize="none" autoCorrect={false} editable={!busy} />
       {!!errors.date && <Feedback error message={errors.date} />}
-      <FormField label="Recorded time (24-hour HH:mm:ss)" value={draft.time}
+      <FormField label={tr('Recorded time (24-hour HH:mm:ss)')} value={draft.time}
         onChangeText={(value) => edit('time', value)} autoCapitalize="none" autoCorrect={false} editable={!busy} />
-      <Text style={styles.subtitle}>Use your device’s local time. Future dates and times are not accepted.</Text>
+      <Text style={styles.subtitle}>{tr('Use your device’s local time. Future dates and times are not accepted.')}</Text>
       {!!errors.time && <Feedback error message={errors.time} />}
       {error ? <Feedback error message={error} /> : null}
-      <ActionButton title={original ? 'Save Changes' : 'Save Measurement'} onPress={() => void submit()} loading={busy} />
-      <ActionButton title="Cancel" secondary onPress={onCancel} disabled={busy} />
+      <ActionButton title={original ? tr('Save Changes') : tr('Save Measurement')} onPress={() => void submit()} loading={busy} />
+      <ActionButton title={tr('Cancel')} secondary onPress={onCancel} disabled={busy} />
     </View>
   );
 }

@@ -6,6 +6,7 @@ import { ActionButton, AuthBrand, AuthPage, Feedback, FormField, useAuthStyles }
 
 import { authErrorMessage, validateCredentials, type AuthMode } from '@/features/auth/validation';
 import { getSupabase } from '@/lib/supabase';
+import { tr } from '@/i18n';
 
 export function AuthForm({ mode }: { mode: AuthMode }) {
   const styles = useAuthStyles();
@@ -53,25 +54,25 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   return (
     <AuthPage>
       <AuthBrand />
-      <Text style={styles.title}>{register ? 'Create Account' : 'Log In'}</Text>
-      <Text style={styles.subtitle}>{register ? 'Start with your email and a secure password.' : 'Welcome back. Pick up where you left off.'}</Text>
-      <FormField label="Email" value={email} onChangeText={setEmail} editable={!busy}
+      <Text style={styles.title}>{register ? tr('Create Account') : tr('Log In')}</Text>
+      <Text style={styles.subtitle}>{register ? tr('Start with your email and a secure password.') : tr('Welcome back. Pick up where you left off.')}</Text>
+      <FormField label={tr('Email')} value={email} onChangeText={setEmail} editable={!busy}
         autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" />
-      <FormField label="Password" value={password} onChangeText={setPassword} editable={!busy}
+      <FormField label={tr('Password')} value={password} onChangeText={setPassword} editable={!busy}
         autoCapitalize="none" autoCorrect={false} secureTextEntry autoComplete={register ? 'new-password' : 'current-password'}
         returnKeyType={register ? 'next' : 'go'} onSubmitEditing={register ? undefined : submit} />
-      {!!register && <FormField label="Confirm Password" value={confirmation} onChangeText={setConfirmation}
+      {!!register && <FormField label={tr('Confirm Password')} value={confirmation} onChangeText={setConfirmation}
         editable={!busy} autoCapitalize="none" autoCorrect={false} secureTextEntry
         autoComplete="new-password" returnKeyType="go" onSubmitEditing={submit} />}
-      {!!register && <Text style={styles.subtitle}>Use at least 8 characters. Your account may require email confirmation.</Text>}
+      {!!register && <Text style={styles.subtitle}>{tr('Use at least 8 characters. Your account may require email confirmation.')}</Text>}
       {!!error && <Feedback message={error} error />}
       {!!notice && <Feedback message={notice} />}
-      <ActionButton title={register ? 'Create Account' : 'Log In'} loading={busy} onPress={submit} />
+      <ActionButton title={register ? tr('Create Account') : tr('Log In')} loading={busy} onPress={submit} />
       {!busy && <>
         <Link href={register ? '/login' : '/register'} replace style={styles.link}>
-          {register ? 'Already registered? Log In' : 'Create an account'}
+          {register ? tr('Already registered? Log In') : tr('Create an account')}
         </Link>
-        <Link href="/welcome" replace style={styles.link}>Back to welcome</Link>
+        <Link href="/welcome" replace style={styles.link}>{tr('Back to welcome')}</Link>
       </>}
     </AuthPage>
   );

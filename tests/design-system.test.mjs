@@ -77,7 +77,7 @@ test('Home shows each thing once: Upcoming under the greeting, no Recent activit
   assert.doesNotMatch(home, /Recent activity|recentActivity/);
   assert.doesNotMatch(home, /title="Emergency"/);
   assert.match(home, /<EmergencyContacts \/>/);
-  assert.match(read('src/features/appointments/upcoming-appointments.tsx'), />Upcoming</);
+  assert.match(read('src/features/appointments/upcoming-appointments.tsx'), />\{tr\('Upcoming'\)\}</);
 });
 test('Medi AI contextual entry can only prefill fixed generic text, never appointment data', () => {
   assert.equal(chat.starterText('visit'), chat.STARTER_PROMPTS[1].text); assert.equal(chat.starterText('nope'), null); assert.equal(chat.starterText(['visit']), null);
@@ -115,7 +115,7 @@ test('Opening animation: once per launch, ≤1.8 s, skippable, Reduce Motion, co
   const delays = [...intro.matchAll(/withDelay\((\d+), withTiming\([^,]+, \{ duration: (\d+)/g)].map(m => +m[1] + +m[2]);
   assert.ok(delays.length >= 3 && Math.max(...delays) <= total, 'every timed step ends within the total');
   assert.match(intro, /let shownThisLaunch = false/); assert.match(intro, /useState\(\(\) => !shownThisLaunch\)/);
-  assert.match(intro, /accessibilityLabel="Skip"/); assert.match(intro, /StyleSheet\.absoluteFill\} onPress=\{finish\}/);
+  assert.match(intro, /accessibilityLabel=\{tr\('Skip'\)\}/); assert.match(intro, /StyleSheet\.absoluteFill\} onPress=\{finish\}/);
   assert.match(intro, /isReduceMotionEnabled/); assert.match(intro, /still \? 'static' : 'animate'/);
   assert.match(intro, /setTimeout\(hideSplash, 2500\)/, 'the native splash can never get stuck');
   const splash = app.plugins.find(p => Array.isArray(p) && p[0] === 'expo-splash-screen')[1];

@@ -18,6 +18,7 @@ import { appointmentService } from './appointment-service';
 import type { Appointment } from './appointment-model';
 import { draftQuestionsText, EMPTY_FIELDS, LIMITS, move, nextPosition, prepProgress, SYMPTOM_OPTIONS, toggleSymptom, type BringItem, type PrepFields, type Question } from './prep-model';
 import { PrepUnavailable, prepService } from './prep-service';
+import { tr, trValue } from '@/i18n';
 
 const QUICK_ITEMS = ['ID card', 'Insurance card', 'List of current medicines'] as const;
 type Phase = 'loading' | 'ready' | 'unavailable' | 'missing' | 'error';
@@ -25,8 +26,8 @@ type Phase = 'loading' | 'ready' | 'unavailable' | 'missing' | 'error';
 export function PrepNotAvailable() {
   const ui = useUI();
   return <Card style={{ gap: 10 }}>
-    <Text style={ui.heading}>Not available yet</Text>
-    <Text style={ui.body}>Appointment preparation is coming in MediLoop’s next update. Your appointment itself is saved and unchanged.</Text>
+    <Text style={ui.heading}>{tr('Not available yet')}</Text>
+    <Text style={ui.body}>{tr('Appointment preparation is coming in MediLoop’s next update. Your appointment itself is saved and unchanged.')}</Text>
   </Card>;
 }
 
@@ -61,7 +62,7 @@ export function AppointmentPrepScreen({ userId, appointmentId }: { userId: strin
       setQuestions(bundle.questions); setItems(bundle.items); setPhase('ready');
     } catch (e) {
       if (v !== epoch.current) return;
-      if (e instanceof PrepUnavailable) setPhase('unavailable'); else { setError(e instanceof Error ? e.message : 'Preparation could not load.'); setPhase('error'); }
+      if (e instanceof PrepUnavailable) setPhase('unavailable'); else { setError(e instanceof Error ? e.message : tr('Preparation could not load.')); setPhase('error'); }
     }
   }, [appointmentId, service, userId]);
   useFocusEffect(useCallback(() => { void load(); return () => { epoch.current++; }; }, [load]));
@@ -70,7 +71,7 @@ export function AppointmentPrepScreen({ userId, appointmentId }: { userId: strin
     if (busy) return;
     setBusy(true); setError(''); setNotice('');
     try { await action(); if (done) setNotice(done); }
-    catch (e) { if (e instanceof PrepUnavailable) setPhase('unavailable'); else setError(e instanceof Error ? e.message : 'That did not save. Try again.'); }
+    catch (e) { if (e instanceof PrepUnavailable) setPhase('unavailable'); else setError(e instanceof Error ? e.message : tr('That did not save. Try again.')); }
     finally { setBusy(false); }
   }
   const saveFields = (next = fields, done = 'Saved.') => run(async () => { await service.savePrep(appointmentId, next); }, done);
@@ -78,22 +79,22 @@ export function AppointmentPrepScreen({ userId, appointmentId }: { userId: strin
   const counts = { questions: questions.length, documents: items.length, packed: items.filter(i => i.packed).length, symptoms: fields.symptoms.length };
   const progress = prepProgress(counts);
 
-  return <FeaturePage title="Prepare" subtitle="Your notes for this appointment" icon={FEATURE_ICONS.appointments}>
-    {phase === 'loading' && <LoopLoader size={44} label="Loading your preparation" />}
-    {phase === 'missing' && <Card><Text style={ui.body}>This appointment could not be found. It may have been deleted.</Text></Card>}
-    {phase === 'error' && <Card style={{ gap: 12 }}><Text accessibilityRole="alert" style={ui.body}>{error}</Text><Button title="Try again" secondary onPress={() => void load()} /></Card>}
+  return <FeaturePage title={tr('Prepare')} subtitle={tr('Your notes for this appointment')} icon={FEATURE_ICONS.appointments}>
+    {phase === 'loading' && <LoopLoader size={44} label={tr('Loading your preparation')} />}
+    {phase === 'missing' && <Card><Text style={ui.body}>{tr('This appointment could not be found. It may have been deleted.')}</Text></Card>}
+    {phase === 'error' && <Card style={{ gap: 12 }}><Text accessibilityRole="alert" style={ui.body}>{error}</Text><Button title={tr('Try again')} secondary onPress={() => void load()} /></Card>}
     {!!appointment && phase !== 'missing' && <Card style={{ gap: 6 }}>
-      <Text style={ui.eyebrow}>YOUR APPOINTMENT</Text>
+      <Text style={ui.eyebrow}>{tr('YOUR APPOINTMENT')}</Text>
       <Text style={ui.heading}>{appointment.provider}</Text>
       <Text style={ui.body}>{formatDateTime(appointment.starts_at)}{appointment.facility ? ' · ' + appointment.facility : ''}</Text>
-      {phase === 'ready' && <Text style={s.progress}>{progress ?? 'Nothing prepared yet'}</Text>}
+      {phase === 'ready' && <Text style={s.progress}>{progress ?? tr('Nothing prepared yet')}</Text>}
     </Card>}
     {phase === 'unavailable' && <PrepNotAvailable />}
     {phase === 'ready' && <>
       <View accessibilityRole="tablist" style={s.tabs}>
         {(['before', 'after'] as const).map(key => <MotionPressable key={key} accessibilityRole="tab" accessibilityState={{ selected: tab === key }}
           onPress={() => setTab(key)} style={[s.tab, tab === key && s.tabOn]}>
-          <Text style={[s.tabText, tab === key && s.tabTextOn]}>{key === 'before' ? 'Before the visit' : 'After the visit'}</Text>
+          <Text style={[s.tabText, tab === key && s.tabTextOn]}>{key === 'before' ? tr('Before the visit') : tr('After the visit')}</Text>
         </MotionPressable>)}
       </View>
       {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
@@ -105,12 +106,12 @@ export function AppointmentPrepScreen({ userId, appointmentId }: { userId: strin
       </> : <AfterCard appointment={appointment!} fields={fields} setFields={setFields} busy={busy} followUpId={followUpId}
         onSave={() => void saveFields()} onFollowUp={time => run(async () => {
           const [h, m] = time.split(':');
-          if (!/^\d{2}$/.test(h ?? '') || !/^\d{2}$/.test(m ?? '')) throw new Error('Enter the time as HH:MM (24-hour).');
+          if (!/^\d{2}$/.test(h ?? '') || !/^\d{2}$/.test(m ?? '')) throw new Error(tr('Enter the time as HH:MM (24-hour).'));
           const created = await appointmentService(userId).save({ provider: appointment!.provider, specialty: appointment!.specialty, facility: appointment!.facility,
             date: fields.follow_up_on ?? '', time, address: appointment!.address, phone: appointment!.phone, notes: 'Follow-up', status: 'upcoming' });
           await service.savePrep(appointmentId, fields, created.id); setFollowUpId(created.id);
-        }, 'Follow-up appointment added to Appointments.')} />}
-      <Text style={[ui.caption, { color: t.color.muted }]}>Stored privately in your account. MediLoop does not interpret anything you write here.</Text>
+        }, tr('Follow-up appointment added to Appointments.'))} />}
+      <Text style={[ui.caption, { color: t.color.muted }]}>{tr('Stored privately in your account. MediLoop does not interpret anything you write here.')}</Text>
     </>}
   </FeaturePage>;
 }
@@ -121,20 +122,20 @@ type Service = ReturnType<typeof prepService>;
 export function SymptomsCard({ fields, setFields, busy, onSave }: { fields: PrepFields; setFields: (f: PrepFields) => void; busy: boolean; onSave: () => void }) {
   const ui = useUI(), s = useStyles();
   return <Card style={s.card}>
-    <Text accessibilityRole="header" style={ui.heading}>Symptoms</Text>
-    <Text style={ui.caption}>Tick anything you want to mention to your doctor. This is your own list; MediLoop doesn’t suggest or interpret symptoms.</Text>
-    <View accessibilityLabel="Symptoms to mention" style={s.chips}>
+    <Text accessibilityRole="header" style={ui.heading}>{tr('Symptoms')}</Text>
+    <Text style={ui.caption}>{tr('Tick anything you want to mention to your doctor. This is your own list; MediLoop doesn’t suggest or interpret symptoms.')}</Text>
+    <View accessibilityLabel={tr('Symptoms to mention')} style={s.chips}>
       {SYMPTOM_OPTIONS.map(name => { const on = fields.symptoms.includes(name);
-        return <MotionPressable key={name} accessibilityRole="checkbox" accessibilityState={{ checked: on, disabled: busy }} accessibilityLabel={name}
+        return <MotionPressable key={name} accessibilityRole="checkbox" accessibilityState={{ checked: on, disabled: busy }} accessibilityLabel={trValue(name)}
           disabled={busy} onPress={() => setFields({ ...fields, symptoms: toggleSymptom(fields.symptoms, name) })} style={[s.chip, on && s.chipOn]}>
-          {!!on && <Icon name="check" size={13} />}<Text style={[s.chipText, on && s.chipTextOn]}>{name}</Text>
+          {!!on && <Icon name="check" size={13} />}<Text style={[s.chipText, on && s.chipTextOn]}>{trValue(name)}</Text>
         </MotionPressable>; })}
     </View>
-    <FormField label="When did it start? (optional)" value={fields.symptom_onset} maxLength={LIMITS.onset} editable={!busy}
-      onChangeText={v => setFields({ ...fields, symptom_onset: v })} placeholder="e.g. Since last week" />
-    <FormField label="Anything else, in your own words (optional)" value={fields.symptom_notes} maxLength={LIMITS.notes} editable={!busy} multiline
+    <FormField label={tr('When did it start? (optional)')} value={fields.symptom_onset} maxLength={LIMITS.onset} editable={!busy}
+      onChangeText={v => setFields({ ...fields, symptom_onset: v })} placeholder={tr('e.g. Since last week')} />
+    <FormField label={tr('Anything else, in your own words (optional)')} value={fields.symptom_notes} maxLength={LIMITS.notes} editable={!busy} multiline
       onChangeText={v => setFields({ ...fields, symptom_notes: v })} style={{ minHeight: 90 }} />
-    <Button title="Save symptoms" icon="check" loading={busy} onPress={onSave} />
+    <Button title={tr('Save symptoms')} icon="check" loading={busy} onPress={onSave} />
   </Card>;
 }
 
@@ -146,51 +147,51 @@ export function QuestionsCard({ questions, busy, run, appointmentId, setQuestion
   const [preview, setPreview] = useState<{ include: boolean; text: string } | null>(null);
   const sorted = [...questions].sort((a, b) => a.position - b.position);
   return <Card style={s.card}>
-    <Text accessibilityRole="header" style={ui.heading}>Questions for the doctor</Text>
-    <Text style={ui.caption}>Write them down while they’re fresh. You can reorder them by priority.</Text>
-    {!sorted.length && <Text style={ui.body}>No questions yet.</Text>}
+    <Text accessibilityRole="header" style={ui.heading}>{tr('Questions for the doctor')}</Text>
+    <Text style={ui.caption}>{tr('Write them down while they’re fresh. You can reorder them by priority.')}</Text>
+    {!sorted.length && <Text style={ui.body}>{tr('No questions yet.')}</Text>}
     {sorted.map((q, index) => editing?.id === q.id ? <View key={q.id} style={s.editRow}>
-      <FormField label={`Question ${index + 1}`} value={editing.text} onChangeText={v => setEditing({ id: q.id, text: v })} maxLength={LIMITS.question} multiline editable={!busy} />
-      <View style={s.row}><Button title="Save" icon="check" loading={busy} onPress={() => void run(async () => {
+      <FormField label={tr('Question {n}', { n: index + 1 })} value={editing.text} onChangeText={v => setEditing({ id: q.id, text: v })} maxLength={LIMITS.question} multiline editable={!busy} />
+      <View style={s.row}><Button title={tr('Save')} icon="check" loading={busy} onPress={() => void run(async () => {
         await service.editQuestion(q.id, editing.text); setQuestions(questions.map(x => x.id === q.id ? { ...x, body: editing.text.trim() } : x)); setEditing(null); })} />
-        <Button title="Cancel" secondary disabled={busy} onPress={() => setEditing(null)} /></View>
+        <Button title={tr('Cancel')} secondary disabled={busy} onPress={() => setEditing(null)} /></View>
     </View> : <View key={q.id} style={s.questionItem}>
       <View style={s.questionText}><Text style={s.index}>{index + 1}.</Text><Text style={[ui.body, s.flex, s.strong]}>{q.body}</Text></View>
       <View style={s.tools}>
-        <IconButton label={`Move question ${index + 1} up`} icon="chevron-up" disabled={busy || index === 0} onPress={() => void run(async () => {
+        <IconButton label={tr('Move question {n} up', { n: index + 1 })} icon="chevron-up" disabled={busy || index === 0} onPress={() => void run(async () => {
           const next = move(questions, q.id, -1); setQuestions(next); await service.reorder('appointment_questions', next); })} />
-        <IconButton label={`Move question ${index + 1} down`} icon="chevron-down" disabled={busy || index === sorted.length - 1} onPress={() => void run(async () => {
+        <IconButton label={tr('Move question {n} down', { n: index + 1 })} icon="chevron-down" disabled={busy || index === sorted.length - 1} onPress={() => void run(async () => {
           const next = move(questions, q.id, 1); setQuestions(next); await service.reorder('appointment_questions', next); })} />
-        <IconButton label={`Edit question ${index + 1}`} icon="edit-3" disabled={busy} onPress={() => setEditing({ id: q.id, text: q.body })} />
-        <IconButton label={`Delete question ${index + 1}`} icon="trash-2" disabled={busy} onPress={() => void run(async () => {
+        <IconButton label={tr('Edit question {n}', { n: index + 1 })} icon="edit-3" disabled={busy} onPress={() => setEditing({ id: q.id, text: q.body })} />
+        <IconButton label={tr('Delete question {n}', { n: index + 1 })} icon="trash-2" disabled={busy} onPress={() => void run(async () => {
           await service.remove('appointment_questions', q.id); setQuestions(questions.filter(x => x.id !== q.id)); })} />
       </View>
     </View>)}
     {sorted.length < LIMITS.list && <View style={s.addRow}>
-      <View style={s.flex}><FormField label="Add a question" value={text} onChangeText={setText} maxLength={LIMITS.question} editable={!busy} placeholder="e.g. How long until I feel better?" /></View>
-      <Button title="Add" icon="plus" disabled={busy || !text.trim()} onPress={() => void run(async () => {
+      <View style={s.flex}><FormField label={tr('Add a question')} value={text} onChangeText={setText} maxLength={LIMITS.question} editable={!busy} placeholder={tr('e.g. How long until I feel better?')} /></View>
+      <Button title={tr('Add')} icon="plus" disabled={busy || !text.trim()} onPress={() => void run(async () => {
         const saved = await service.addQuestion(appointmentId, text, nextPosition(questions)); setQuestions([...questions, saved]); setText(''); })} />
     </View>}
-    {!preview ? <Button title="Help me draft questions" icon={FEATURE_ICONS.mediAI} secondary disabled={busy}
+    {!preview ? <Button title={tr('Help me draft questions')} icon={FEATURE_ICONS.mediAI} secondary disabled={busy}
       onPress={() => setPreview({ include: false, text: draftQuestionsText(sorted, false) })} />
       : <View style={s.preview}>
-        <Text style={ui.heading}>Check before opening Medi AI</Text>
-        <Text style={ui.caption}>Only the text below goes into a new Medi AI chat, as a draft. Nothing is sent until you tap Send there. Your symptoms, notes, documents and appointment details are not included.</Text>
+        <Text style={ui.heading}>{tr('Check before opening Medi AI')}</Text>
+        <Text style={ui.caption}>{tr('Only the text below goes into a new Medi AI chat, as a draft. Nothing is sent until you tap Send there. Your symptoms, notes, documents and appointment details are not included.')}</Text>
         {!!sorted.length && <MotionPressable accessibilityRole="checkbox" accessibilityState={{ checked: preview.include }}
           onPress={() => setPreview({ include: !preview.include, text: draftQuestionsText(sorted, !preview.include) })} style={s.checkRow}>
-          <Icon name={preview.include ? 'check-square' : 'square'} size={18} /><Text style={[ui.body, s.flex]}>Include my questions above</Text>
+          <Icon name={preview.include ? 'check-square' : 'square'} size={18} /><Text style={[ui.body, s.flex]}>{tr('Include my questions above')}</Text>
         </MotionPressable>}
         <PreviewInput value={preview.text} onChange={v => setPreview({ ...preview, text: v })} />
         <View style={s.row}>
-          <Button title="Open in Medi AI" icon="arrow-right" disabled={!preview.text.trim()} onPress={() => { handOffDraft(preview.text); setPreview(null); router.push('/ai-chat'); }} />
-          <Button title="Cancel" secondary onPress={() => setPreview(null)} />
+          <Button title={tr('Open in Medi AI')} icon="arrow-right" disabled={!preview.text.trim()} onPress={() => { handOffDraft(preview.text); setPreview(null); router.push('/ai-chat'); }} />
+          <Button title={tr('Cancel')} secondary onPress={() => setPreview(null)} />
         </View>
       </View>}
   </Card>;
 }
 function PreviewInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const s = useStyles(), t = useTheme();
-  return <TextInput accessibilityLabel="Text to open in Medi AI" multiline value={value} onChangeText={onChange} maxLength={4000}
+  return <TextInput accessibilityLabel={tr('Text to open in Medi AI')} multiline value={value} onChangeText={onChange} maxLength={4000}
     placeholderTextColor={t.color.muted} style={s.previewInput} textAlignVertical="top" />;
 }
 
@@ -205,30 +206,30 @@ export function BringCard({ userId, items, busy, run, appointmentId, setItems, s
   const add = (item: { label: string } | { documentId: string }) => run(async () => {
     const saved = await service.addItem(appointmentId, item, nextPosition(items)); setItems([...items, saved]); });
   return <Card style={s.card}>
-    <Text accessibilityRole="header" style={ui.heading}>Documents to bring</Text>
-    <Text style={ui.caption}>Tick each one when it’s packed.</Text>
-    {!sorted.length && <Text style={ui.body}>Nothing on the list yet.</Text>}
-    {sorted.map(item => { const name = item.label ?? (item.document_id && titles[item.document_id]) ?? 'Medical Vault document';
+    <Text accessibilityRole="header" style={ui.heading}>{tr('Documents to bring')}</Text>
+    <Text style={ui.caption}>{tr('Tick each one when it’s packed.')}</Text>
+    {!sorted.length && <Text style={ui.body}>{tr('Nothing on the list yet.')}</Text>}
+    {sorted.map(item => { const name = item.label !== null ? trValue(item.label) : (item.document_id && titles[item.document_id]) || tr('Medical Vault document');
       return <View key={item.id} style={s.listRow}>
         <MotionPressable accessibilityRole="checkbox" accessibilityLabel={name} accessibilityState={{ checked: item.packed, disabled: busy }} disabled={busy}
           onPress={() => void run(async () => { await service.setPacked(item.id, !item.packed); setItems(items.map(x => x.id === item.id ? { ...x, packed: !x.packed } : x)); })}
           style={[s.checkRow, s.flex]}>
           <Icon name={item.packed ? 'check-square' : 'square'} size={20} />
           <View style={s.flex}><Text style={[ui.body, s.strong, item.packed && s.done]}>{name}</Text>
-            {!!item.document_id && <Text style={ui.caption}>{titles[item.document_id] ? 'From your Medical Vault' : 'From your Medical Vault · unlock to see the title'}</Text>}</View>
+            {!!item.document_id && <Text style={ui.caption}>{titles[item.document_id] ? tr('From your Medical Vault') : tr('From your Medical Vault · unlock to see the title')}</Text>}</View>
         </MotionPressable>
-        <IconButton label={`Remove ${name}`} icon="trash-2" disabled={busy} onPress={() => void run(async () => {
+        <IconButton label={tr('Remove {item}', { item: name })} icon="trash-2" disabled={busy} onPress={() => void run(async () => {
           await service.remove('appointment_bring_items', item.id); setItems(items.filter(x => x.id !== item.id)); })} />
       </View>; })}
     <View style={s.chips}>{QUICK_ITEMS.filter(q => !items.some(i => i.label === q)).map(q =>
-      <MotionPressable key={q} accessibilityRole="button" accessibilityLabel={'Add ' + q} disabled={busy} onPress={() => void add({ label: q })} style={s.chip}>
-        <Icon name="plus" size={13} /><Text style={s.chipText}>{q}</Text></MotionPressable>)}</View>
+      <MotionPressable key={q} accessibilityRole="button" accessibilityLabel={tr('Add {item}', { item: trValue(q) })} disabled={busy} onPress={() => void add({ label: q })} style={s.chip}>
+        <Icon name="plus" size={13} /><Text style={s.chipText}>{trValue(q)}</Text></MotionPressable>)}</View>
     <View style={s.addRow}>
-      <View style={s.flex}><FormField label="Add something else" value={text} onChangeText={setText} maxLength={LIMITS.item} editable={!busy} /></View>
-      <Button title="Add" icon="plus" disabled={busy || !text.trim()} onPress={() => void add({ label: text }).then(() => setText(''))} />
+      <View style={s.flex}><FormField label={tr('Add something else')} value={text} onChangeText={setText} maxLength={LIMITS.item} editable={!busy} /></View>
+      <Button title={tr('Add')} icon="plus" disabled={busy || !text.trim()} onPress={() => void add({ label: text }).then(() => setText(''))} />
     </View>
-    {!picking ? <Button title="Add from Medical Vault" icon={FEATURE_ICONS.vault} secondary disabled={busy} onPress={() => setPicking(true)} />
-      : <VaultPicker userId={userId} linkedIds={items.flatMap(i => i.document_id ? [i.document_id] : [])} disabled={busy} purpose="to this appointment"
+    {!picking ? <Button title={tr('Add from Medical Vault')} icon={FEATURE_ICONS.vault} secondary disabled={busy} onPress={() => setPicking(true)} />
+      : <VaultPicker userId={userId} linkedIds={items.flatMap(i => i.document_id ? [i.document_id] : [])} disabled={busy} note={tr('Only a link is saved to this appointment. The document stays in your Vault and is never sent to Medi AI.')}
         onTitles={next => setTitles({ ...titles, ...next })} onPick={doc => add({ documentId: doc.id })} onClose={() => setPicking(false)} />}
   </Card>;
 }
@@ -242,27 +243,27 @@ export function AfterCard({ appointment, fields, setFields, busy, followUpId, on
   const [time, setTime] = useState(`${String(original.getHours()).padStart(2, '0')}:${String(original.getMinutes()).padStart(2, '0')}`);
   const [confirm, setConfirm] = useState(false);
   return <Card style={s.card}>
-    <Text accessibilityRole="header" style={ui.heading}>Visit conclusion</Text>
-    <Text style={ui.caption}>Write down what you were told, in your own words, so you don’t forget it.</Text>
-    <FormField label="What the doctor said" value={fields.visit_summary} maxLength={LIMITS.summary} multiline editable={!busy}
+    <Text accessibilityRole="header" style={ui.heading}>{tr('Visit conclusion')}</Text>
+    <Text style={ui.caption}>{tr('Write down what you were told, in your own words, so you don’t forget it.')}</Text>
+    <FormField label={tr('What the doctor said')} value={fields.visit_summary} maxLength={LIMITS.summary} multiline editable={!busy}
       onChangeText={v => setFields({ ...fields, visit_summary: v })} style={{ minHeight: 90 }} />
-    <FormField label="Recommendations" value={fields.recommendations} maxLength={LIMITS.recommendations} multiline editable={!busy}
+    <FormField label={tr('Recommendations')} value={fields.recommendations} maxLength={LIMITS.recommendations} multiline editable={!busy}
       onChangeText={v => setFields({ ...fields, recommendations: v })} style={{ minHeight: 70 }} />
-    <View style={s.checkRow}><Icon name={MEDICATION_ICON} size={16} /><Text style={[ui.body, s.strong]}>Medications</Text></View>
-    <FormField label="Medications mentioned" value={fields.medications_noted} maxLength={LIMITS.medications} multiline editable={!busy}
-      onChangeText={v => setFields({ ...fields, medications_noted: v })} placeholder="As written on your prescription" style={{ minHeight: 70 }} />
-    <FormField label="Follow-up date (YYYY-MM-DD, optional)" value={fields.follow_up_on ?? ''} maxLength={10} editable={!busy} autoCapitalize="none"
+    <View style={s.checkRow}><Icon name={MEDICATION_ICON} size={16} /><Text style={[ui.body, s.strong]}>{tr('Medications')}</Text></View>
+    <FormField label={tr('Medications mentioned')} value={fields.medications_noted} maxLength={LIMITS.medications} multiline editable={!busy}
+      onChangeText={v => setFields({ ...fields, medications_noted: v })} placeholder={tr('As written on your prescription')} style={{ minHeight: 70 }} />
+    <FormField label={tr('Follow-up date (YYYY-MM-DD, optional)')} value={fields.follow_up_on ?? ''} maxLength={10} editable={!busy} autoCapitalize="none"
       onChangeText={v => setFields({ ...fields, follow_up_on: v.trim() ? v.trim() : null })} />
-    <Button title="Save conclusion" icon="check" loading={busy} onPress={onSave} />
+    <Button title={tr('Save conclusion')} icon="check" loading={busy} onPress={onSave} />
     {!!fields.follow_up_on && !followUpId && (!confirm
-      ? <Button title="Create a follow-up appointment" icon={FEATURE_ICONS.appointments} secondary disabled={busy} onPress={() => setConfirm(true)} />
+      ? <Button title={tr('Create a follow-up appointment')} icon={FEATURE_ICONS.appointments} secondary disabled={busy} onPress={() => setConfirm(true)} />
       : <View style={s.preview}>
-        <Text style={ui.body}>Add an appointment with {appointment.provider} on {formatDate(fields.follow_up_on)}? This only adds it to your own list; it does not book anything.</Text>
-        <FormField label="Time (HH:MM, 24-hour)" value={time} onChangeText={setTime} maxLength={5} editable={!busy} autoCapitalize="none" />
-        <View style={s.row}><Button title="Add follow-up" icon="plus" loading={busy} onPress={() => void onFollowUp(time).then(() => setConfirm(false))} />
-          <Button title="Cancel" secondary disabled={busy} onPress={() => setConfirm(false)} /></View>
+        <Text style={ui.body}>{tr('Add an appointment with {provider} on {date}? This only adds it to your own list; it does not book anything.', { provider: appointment.provider, date: formatDate(fields.follow_up_on) })}</Text>
+        <FormField label={tr('Time (HH:MM, 24-hour)')} value={time} onChangeText={setTime} maxLength={5} editable={!busy} autoCapitalize="none" />
+        <View style={s.row}><Button title={tr('Add follow-up')} icon="plus" loading={busy} onPress={() => void onFollowUp(time).then(() => setConfirm(false))} />
+          <Button title={tr('Cancel')} secondary disabled={busy} onPress={() => setConfirm(false)} /></View>
       </View>)}
-    {!!followUpId && <View style={s.checkRow}><Icon name="check" size={16} /><Text style={[ui.body, s.flex]}>Follow-up appointment saved in Appointments.</Text></View>}
+    {!!followUpId && <View style={s.checkRow}><Icon name="check" size={16} /><Text style={[ui.body, s.flex]}>{tr('Follow-up appointment saved in Appointments.')}</Text></View>}
   </Card>;
 }
 

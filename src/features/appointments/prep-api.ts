@@ -2,6 +2,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/database';
 import { cleanText, isMissingFeature, LIMITS, prepFields, type BringItem, type Prep, type PrepCounts, type PrepFields, type Question } from './prep-model';
+import { tr } from '@/i18n';
 
 /** Thrown when the hosted database does not have the preparation tables yet. */
 export class PrepUnavailable extends Error { constructor() { super('prep_unavailable'); } }
@@ -10,7 +11,7 @@ function check<T>(r: Result<T>, message: string): T {
   if (r.error) { if (isMissingFeature(r.error)) throw new PrepUnavailable(); throw new Error(message); }
   return r.data;
 }
-const SAVE = 'Your change was not confirmed saved. Check your connection and try again.';
+const SAVE = tr('Your change was not confirmed saved. Check your connection and try again.');
 
 export type PrepBundle = { prep: Prep | null; questions: Question[]; items: BringItem[] };
 // Owner-only rows (RLS). Every query is also scoped to this user id.
@@ -22,7 +23,7 @@ export function createPrepService(userId: string, db: SupabaseClient<Database>) 
         db.from('appointment_questions').select('*').eq('appointment_id', appointmentId).eq('user_id', userId).order('position').limit(LIMITS.list),
         db.from('appointment_bring_items').select('*').eq('appointment_id', appointmentId).eq('user_id', userId).order('position').limit(LIMITS.list),
       ]);
-      const load = 'Preparation could not load. Check your connection and try again.';
+      const load = tr('Preparation could not load. Check your connection and try again.');
       return { prep: check(prep as Result<Prep | null>, load), questions: check(questions as Result<Question[]>, load) ?? [], items: check(items as Result<BringItem[]>, load) ?? [] };
     },
     /** Update the existing record, or create it the first time. */

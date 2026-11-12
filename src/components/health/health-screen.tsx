@@ -12,8 +12,9 @@ import { ActionButton, Feedback, useAuthStyles } from '@/components/auth/auth-ui
 import { MeasurementForm } from '@/components/health/measurement-form';
 import { measurementText } from '@/features/health/measurement-validation';
 import { useHealth } from '@/features/health/use-health';
-import { HEALTH_METRICS, type HealthMeasurement, type HealthMetricType } from '@/types/health-measurement';
+import { HEALTH_METRICS, metricLabel, type HealthMeasurement, type HealthMetricType } from '@/types/health-measurement';
 import { formatDateTime } from '@/lib/format-date';
+import { tr } from '@/i18n';
 
 function Reading({ row }: { row: HealthMeasurement }) {
   const styles = useStylesStyles(), common = useAuthStyles();
@@ -54,43 +55,43 @@ export function HealthScreenContent({ userId }: { userId: string }) {
       <KeyboardAvoidingView style={common.page} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
           <View style={styles.content}>
-            <PageHeader title="Health" subtitle="Your measurements and history" icon={FEATURE_ICONS.health} />
+            <PageHeader title={tr('Health')} subtitle={tr('Your measurements and history')} icon={FEATURE_ICONS.health} />
             {health.notice ? <Feedback message={health.notice} /> : null}
             {health.error ? <Feedback error message={health.error} /> : null}
-            <ActionButton title="Refresh" icon="refresh-cw" secondary onPress={() => void health.refresh()} disabled={health.busy} />
+            <ActionButton title={tr('Refresh')} icon="refresh-cw" secondary onPress={() => void health.refresh()} disabled={health.busy} />
             {form ? <MeasurementForm key={form.original?.id ?? 'new-' + (form.metric ?? 'weight')} original={form.original} initialMetric={form.metric}
               busy={health.busy} error={health.error} onSave={health.save} onCancel={() => setForm(null)} /> : <>
-              <ActionButton title="Add Reading" icon="plus" onPress={() => openForm()} disabled={health.busy || !health.snapshot} />
-              <SectionHeader title="Latest Measurements" icon="activity" />
-              {!!health.busy && <View style={styles.loading}><LoopLoader size={36} /><Text style={common.subtitle}>Loading measurements…</Text></View>}
+              <ActionButton title={tr('Add Reading')} icon="plus" onPress={() => openForm()} disabled={health.busy || !health.snapshot} />
+              <SectionHeader title={tr('Latest Measurements')} icon="activity" />
+              {!!health.busy && <View style={styles.loading}><LoopLoader size={36} /><Text style={common.subtitle}>{tr('Loading measurements…')}</Text></View>}
               {!!health.snapshot && <>
                 {(Object.keys(HEALTH_METRICS) as HealthMetricType[]).map((metric) => {
                   const row = health.snapshot?.latest.find((entry) => entry.metric_type === metric);
-                  return <View key={metric} style={[styles.card, { borderLeftColor: t.metric[metric].accent, borderLeftWidth: 3 }]}>
-                    <View style={styles.metricTitle}><Icon name={METRIC_ICONS[metric]} color={t.metric[metric].accent} size={20} /><Text style={[styles.heading, { flexShrink: 1 }]}>{HEALTH_METRICS[metric].label}</Text></View>
+                  return <View key={metric} style={[styles.card, { borderStartColor: t.metric[metric].accent, borderStartWidth: 3 }]}>
+                    <View style={styles.metricTitle}><Icon name={METRIC_ICONS[metric]} color={t.metric[metric].accent} size={20} /><Text style={[styles.heading, { flexShrink: 1 }]}>{metricLabel(metric)}</Text></View>
                     {row ? <Reading row={row} /> : <>
-                      <Text style={common.subtitle}>No reading yet</Text><Text style={common.subtitle}>Add a manual reading to start your timeline.</Text>
+                      <Text style={common.subtitle}>{tr('No reading yet')}</Text><Text style={common.subtitle}>{tr('Add a manual reading to start your timeline.')}</Text>
                     </>}
                   </View>;
                 })}
-                <SectionHeader title="Measurement History" icon="clock" />
-                {!health.snapshot.history.length && <Text style={common.subtitle}>No measurements yet. Add your first measurement above.</Text>}
+                <SectionHeader title={tr('Measurement History')} icon="clock" />
+                {!health.snapshot.history.length && <Text style={common.subtitle}>{tr('No measurements yet. Add your first measurement above.')}</Text>}
                 {health.snapshot.history.map((row) => (
                   <View key={row.id} style={styles.card}>
-                    <View style={styles.metricTitle}><Icon name={METRIC_ICONS[row.metric_type]} color={t.metric[row.metric_type].accent} size={18} /><Text style={[styles.heading, { flexShrink: 1 }]}>{HEALTH_METRICS[row.metric_type].label}</Text></View>
+                    <View style={styles.metricTitle}><Icon name={METRIC_ICONS[row.metric_type]} color={t.metric[row.metric_type].accent} size={18} /><Text style={[styles.heading, { flexShrink: 1 }]}>{metricLabel(row.metric_type)}</Text></View>
                     <Reading row={row} />
                     {row.source === 'manual' && (deleting?.id === row.id ? <>
-                      <Feedback message="Delete this measurement permanently?" />
-                      <ActionButton title="Confirm Delete" icon="trash-2" destructive onPress={() => void health.remove(row).then((confirmed) => { if (confirmed) { setDeleting(null); feedback(); } })}
+                      <Feedback message={tr('Delete this measurement permanently?')} />
+                      <ActionButton title={tr('Confirm Delete')} icon="trash-2" destructive onPress={() => void health.remove(row).then((confirmed) => { if (confirmed) { setDeleting(null); feedback(); } })}
                         disabled={health.busy} />
-                      <ActionButton title="Keep Measurement" secondary onPress={() => setDeleting(null)} disabled={health.busy} />
+                      <ActionButton title={tr('Keep Measurement')} secondary onPress={() => setDeleting(null)} disabled={health.busy} />
                     </> : <View style={styles.actions}>
-                      <View style={styles.action}><ActionButton title="Edit" icon="edit-3" secondary onPress={() => openForm(row)} disabled={health.busy} /></View>
-                      <View style={styles.action}><ActionButton title="Delete" icon="trash-2" secondary onPress={() => setDeleting(row)} disabled={health.busy} /></View>
+                      <View style={styles.action}><ActionButton title={tr('Edit')} icon="edit-3" secondary onPress={() => openForm(row)} disabled={health.busy} /></View>
+                      <View style={styles.action}><ActionButton title={tr('Delete')} icon="trash-2" secondary onPress={() => setDeleting(row)} disabled={health.busy} /></View>
                     </View>)}
                   </View>
                 ))}
-                {!!health.snapshot.hasMore && <ActionButton title="Load more" secondary onPress={() => void health.loadMore()} disabled={health.busy} />}
+                {!!health.snapshot.hasMore && <ActionButton title={tr('Load more')} secondary onPress={() => void health.loadMore()} disabled={health.busy} />}
               </>}
             </>}
           </View>

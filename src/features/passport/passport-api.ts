@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/database';
 import { isMissingFeature } from '@/lib/missing-feature';
 import { passportFields, type Passport, type PassportDocument, type PassportFields, type Supports } from './passport-model';
+import { tr } from '@/i18n';
 
 /** Thrown when the hosted database does not have the passport tables yet. */
 export class PassportUnavailable extends Error { constructor() { super('passport_unavailable'); } }
@@ -11,8 +12,8 @@ function check<T>(r: Result<T>, message: string): T {
   if (r.error) { if (isMissingFeature(r.error)) throw new PassportUnavailable(); throw new Error(message); }
   return r.data;
 }
-const LOAD = 'Your Health Passport could not load. Check your connection and try again.';
-const SAVE = 'Your Health Passport was not confirmed saved. Check your connection and try again.';
+const LOAD = tr('Your Health Passport could not load. Check your connection and try again.');
+const SAVE = tr('Your Health Passport was not confirmed saved. Check your connection and try again.');
 
 export function createPassportService(userId: string, db: SupabaseClient<Database>) {
   return {
