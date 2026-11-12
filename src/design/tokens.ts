@@ -37,7 +37,7 @@ const light: Palette = {
   elevated: '#EEF1F4',     // cool mist for secondary fills
   border: '#E3E0D8',       // warm hairline
   text: brand.navy,
-  muted: '#55657A',
+  muted: '#4A596C',     // body-secondary text, ≥6:1 on paper
   ink: brand.navy,         // primary button fill
   onAccent: '#FFFFFF',     // text/icons on ink or accent fills
   accent: '#1F5F99',       // links, selection, focus (sky, deepened for contrast)
@@ -94,6 +94,8 @@ const shared = {
   brand,
   space: { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, section: 36 },
   radius: { sm: 12, card: 18, pill: 999 },
+  /** Nested corners look right when inner radius = outer radius − the padding between them. */
+  nested: (outer: number, padding: number) => Math.max(6, outer - padding),
   type: { caption: 12, body: 15, heading: 19, title: 30, display: 36, reading: 28, eyebrow: 11 },
   maxWidth: 1120,
 } as const;

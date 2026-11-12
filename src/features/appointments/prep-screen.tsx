@@ -295,7 +295,7 @@ const useStyles = makeStyles(t => ({
   strong: { color: t.color.text },
   done: { opacity: 0.6 },
   checkRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
-  preview: { gap: 12, padding: 14, borderRadius: t.radius.sm, borderWidth: 1, borderColor: t.color.accentBorder, backgroundColor: t.color.accentSurface },
+  preview: { gap: 12, padding: 14, borderRadius: t.nested(t.radius.card, t.space.xl), borderWidth: 1, borderColor: t.color.accentBorder, backgroundColor: t.color.accentSurface },
   previewInput: { minHeight: 110, color: t.color.text, backgroundColor: t.color.surface, borderWidth: 1, borderColor: t.color.border, borderRadius: t.radius.sm, padding: 12, fontSize: 15, lineHeight: 21 },
   error: { color: t.color.error, fontSize: 14, lineHeight: 20 },
   notice: { color: t.color.mintInk, fontSize: 14, fontWeight: '600' },

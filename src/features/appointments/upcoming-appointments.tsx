@@ -30,7 +30,7 @@ export function UpcomingAppointments({now,appointments,counts:supplied}:{now:Dat
 const useSStyles = makeStyles(t => ({
  day:{width:46,minHeight:76,alignItems:'center',gap:4,paddingVertical:8,borderRadius:23,backgroundColor:t.color.elevated},
  today:{backgroundColor:t.color.ink},
- date:{color:t.color.text,fontSize:20,fontWeight:'700'},
+ date:{color:t.color.text,fontSize:20,fontWeight:'700',fontVariant:['tabular-nums']},
  mark:{width:6,height:6,borderRadius:3,backgroundColor:t.color.accent},
  empty:{width:6,height:6},
  appt:{flexDirection:'row',alignItems:'center',gap:10,minHeight:48},

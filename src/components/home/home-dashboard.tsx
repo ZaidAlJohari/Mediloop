@@ -7,7 +7,7 @@ import { fetchRecent } from '@/features/health/health-service';
 import { RefreshControl, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, Card, Chip, EmptyState, Icon, IconButton, LoadingCards, MediLoopHeader, PressableCard, SectionHeader, SourceBadge, useUI, type IconName } from '@/design/primitives';
+import { Button, Card, EmptyState, Icon, IconButton, LoadingCards, MediLoopHeader, PressableCard, SectionHeader, SourceBadge, useUI, type IconName } from '@/design/primitives';
 import { LoopLoader } from '@/design/loop';
 import { FEATURE_ICONS, METRIC_ICONS as metricIcons } from '@/design/ux-model';
 import { makeStyles, useTheme } from '@/design/theme';
@@ -104,7 +104,6 @@ export function DashboardView({ data, appointments: supplied, recent }: { data: 
         <UpcomingAppointments now={data.now} appointments={appointments} />
         {!!refreshing && <LoopLoader size={36} label={tr('Refreshing your day')} style={s.refresh} />}
         <View style={s.brief}>
-          <View style={s.briefRule} />
           <View style={s.briefBody}>
             <Text style={s.briefTitle}>{tr('Your day')}</Text>
             {day.map(line => <View key={line.key} style={s.briefLine}>
@@ -114,10 +113,10 @@ export function DashboardView({ data, appointments: supplied, recent }: { data: 
           </View>
         </View>
         <MediAIEntry hasUpcoming={!!upcoming} />
+        <Button title={tr('Add a reading')} icon="plus" onPress={() => addReading()} />
         <View style={s.section}>
           <SectionHeader title={tr('Shortcuts')} />
           <View style={s.shortcuts}>
-            <Shortcut title={tr('Add reading')} icon="plus" onPress={() => addReading()} />
             <Shortcut title={tr('Nearby care')} icon={FEATURE_ICONS.nearby} onPress={() => router.navigate('/nearby')} />
             <Shortcut title={tr('Medical Vault')} icon={FEATURE_ICONS.vault} onPress={() => router.navigate('/medical-vault')} />
             <Shortcut title={tr('Appointments')} icon={FEATURE_ICONS.appointments} onPress={() => router.navigate('/appointments')} />
@@ -125,8 +124,7 @@ export function DashboardView({ data, appointments: supplied, recent }: { data: 
           </View>
         </View>
         <View style={s.section}>
-          <SectionHeader title={tr('Latest measures')} action={data.loading ? tr('Refreshing…') : tr('Refresh')} onPress={data.refresh} />
-          <Text style={ui.caption}>{tr('Your most recent recorded values. MediLoop does not interpret them.')}</Text>
+          <SectionHeader title={tr('Your latest readings')} action={data.loading ? tr('Refreshing…') : tr('Refresh')} onPress={data.refresh} />
           {data.healthError ? <EmptyState title={tr('Your measures couldn’t load')} detail={tr('Check your connection and refresh. Your saved readings are unchanged.')}
             icon="wifi-off" action={tr('Retry')} onPress={data.refresh} /> :
             !data.health ? <LoadingCards /> : <>
@@ -142,11 +140,6 @@ export function DashboardView({ data, appointments: supplied, recent }: { data: 
             </>}
         </View>
         <EmergencyContacts />
-        <Card style={s.sources}>
-          <View style={s.inline}><Icon name="edit-3" size={18} /><View style={{ flex: 1 }}><Text style={s.metricName}>{tr('Data sources')}</Text><Text style={ui.caption}>{tr('Manual entry')}</Text></View></View>
-          <Chip label={tr('AVAILABLE')} accent />
-        </Card>
-        <Text style={s.footer}>{tr('Your readings. Your timeline. Your MediLoop.')}</Text>
       </View>
     </ScrollView>
   </SafeAreaView>;
@@ -159,7 +152,6 @@ const useSStyles = makeStyles(t => ({
   greeting: { color: t.color.text, fontSize: t.type.display, lineHeight: t.type.display * 1.12, letterSpacing: -0.9, fontWeight: '800' },
   refresh: { alignSelf: 'flex-start' },
   brief: { flexDirection: 'row', gap: 16, backgroundColor: t.color.surface, borderRadius: t.radius.card, borderWidth: 1, borderColor: t.color.border, padding: 20 },
-  briefRule: { width: 3, borderRadius: 2, backgroundColor: t.brand.mint },
   briefBody: { flex: 1, gap: 12 },
   briefTitle: { color: t.color.text, fontSize: 21, fontWeight: '700', letterSpacing: -0.3 },
   briefLine: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
@@ -173,7 +165,7 @@ const useSStyles = makeStyles(t => ({
   row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
   metricName: { color: t.color.text, fontSize: 14, fontWeight: '600', flexShrink: 1 },
-  reading: { color: t.color.text, fontSize: t.type.reading, fontWeight: '700', letterSpacing: -0.6 },
+  reading: { color: t.color.text, fontSize: t.type.reading, fontWeight: '700', letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
   unit: { color: t.color.muted, fontSize: 14, fontWeight: '400', letterSpacing: 0 },
   noReading: { color: t.color.muted, fontSize: 16, paddingTop: 4 },
   addLink: { fontSize: 13, fontWeight: '600' },
@@ -185,6 +177,4 @@ const useSStyles = makeStyles(t => ({
   shortcut: { flexGrow: 1, flexBasis: 150, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingHorizontal: 14 },
   shortcutIcon: { width: 32, height: 32, borderRadius: 16, backgroundColor: t.color.accentSurface, alignItems: 'center', justifyContent: 'center' },
   shortcutText: { color: t.color.text, fontSize: 15, fontWeight: '600', flexShrink: 1 },
-  sources: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, alignItems: 'center', justifyContent: 'space-between', padding: 18 },
-  footer: { color: t.color.muted, fontSize: 13, textAlign: 'center' },
 }));

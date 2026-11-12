@@ -2,6 +2,8 @@
 // public release (see docs/m8-report.md). Keys are the English source text; TypeScript rejects any
 // tr() call whose key is missing here. Placeholders like {name} must appear in both (tested).
 export const AR = {
+  "Your latest readings": "آخر قياساتك",
+  "Add a reading": "إضافة قياس",
   "Document date (optional)": "تاريخ المستند (اختياري)",
   "Follow-up date (optional)": "تاريخ المتابعة (اختياري)",
   "Recorded time": "وقت القياس",

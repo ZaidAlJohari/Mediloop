@@ -7,7 +7,7 @@ import { randomUUID } from 'expo-crypto';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { useAuth } from '@/features/auth/auth-provider';
-import { Button, Card, Chip, useUI } from '@/design/primitives';
+import { Button, Card, useUI } from '@/design/primitives';
 import { FormField } from '@/components/auth/auth-ui';
 import { FeaturePage } from '@/features/community/feature-page';
 import { CATEGORIES,documentFields,pinFeedback,validPin,safeVaultFailure,type MedicalDocument } from './vault-model';
@@ -89,7 +89,7 @@ function VaultContent({userId}:{userId:string}){
  <FormField label={tr('Search document titles')} value={term} onChangeText={value=>{touched.current=Date.now();setTerm(value);}} maxLength={120}/><ChoiceChips label={tr('Filter documents')} options={['All',...CATEGORIES]} value={category} onChange={setCategory}/>
  <Button title={tr('Refresh documents')} secondary disabled={busy} onPress={()=>void run(async()=>{})}/>
  {!visible.length&&<Card><Text style={ui.body}>{tr('No documents in this view.')}</Text></Card>}
- {visible.map(d=><Card key={d.id} style={{gap:10}}><Chip label={tr('USER UPLOAD')}/><Text style={ui.heading}>{d.title}</Text><Text style={ui.body}>{trValue(d.category)}</Text><Text style={ui.caption}>{d.mime_type} - {tr('{size} KB', { size: (d.size_bytes/1024).toFixed(0) })}</Text>{!!d.document_date&&<Text style={ui.caption}>{tr('Document date: {date}', { date: formatDate(d.document_date) })}</Text>}<Text style={ui.caption}>{tr('Added {date}', { date: formatDate(d.created_at) })}</Text>
+ {visible.map(d=><Card key={d.id} style={{gap:10}}><Text style={ui.heading}>{d.title}</Text><Text style={ui.body}>{trValue(d.category)}</Text><Text style={ui.caption}>{d.mime_type} - {tr('{size} KB', { size: (d.size_bytes/1024).toFixed(0) })}</Text>{!!d.document_date&&<Text style={ui.caption}>{tr('Document date: {date}', { date: formatDate(d.document_date) })}</Text>}<Text style={ui.caption}>{tr('Added {date}', { date: formatDate(d.created_at) })}</Text>
  {d.upload_status==='pending'&&<Text style={ui.body}>{tr('Upload completion was not confirmed. Refresh to recover a completed upload, or delete this pending record.')}</Text>}
  {d.upload_status==='deleting'&&<Text style={ui.body}>{tr('Deletion is incomplete. Refresh or retry delete; ownership is retained for safe cleanup.')}</Text>}
  <Button title={tr('Open document')} icon="file-text" secondary disabled={busy||d.upload_status!=='ready'} onPress={()=>setConfirm({doc:d,action:'open'})}/><Button title={tr('Rename / category / date')} secondary disabled={busy||d.upload_status==='deleting'} onPress={()=>{discardSelection();setForm({id:d.id,existing:d,title:d.title,category:d.category,date:d.document_date??''});}}/><Button title={tr('Delete')} destructive disabled={busy} onPress={()=>setConfirm({doc:d,action:'delete'})}/>
