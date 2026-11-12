@@ -32,6 +32,7 @@ function RootNavigator() {
         <Stack.Screen name="appointments" />
         <Stack.Screen name="appointment-prep" />
         <Stack.Screen name="health-passport" />
+        <Stack.Screen name="care-circle" />
         <Stack.Screen name="ai-chat" options={{ gestureEnabled: false }} />
       </Stack.Protected>
       <Stack.Protected guard={!auth.session}>

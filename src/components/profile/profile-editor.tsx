@@ -162,6 +162,7 @@ export function ProfileEditor() {
       <AppearanceSetting />
       <HealthSources />
       <View style={local.section}><SectionHeader title={tr('Your tools')} icon="folder" />
+      <ActionButton title={tr('Care Circle')} icon={FEATURE_ICONS.careCircle} secondary onPress={()=>router.navigate('/care-circle')} />
       <ActionButton title={tr('Health Passport')} icon={FEATURE_ICONS.passport} secondary onPress={()=>router.navigate('/health-passport')} />
       <ActionButton title={tr('Medical Vault')} icon={FEATURE_ICONS.vault} secondary onPress={()=>router.navigate('/medical-vault')} />
       <ActionButton title={tr('Appointments')} icon={FEATURE_ICONS.appointments} secondary onPress={()=>router.navigate('/appointments')} />
