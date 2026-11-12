@@ -2,7 +2,7 @@ import { Link } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { ActionButton, AuthPage, Feedback, FormField, useAuthStyles } from './auth-ui';
+import { ActionButton, AuthPage, Feedback, FormField, LegalLinks, useAuthStyles } from './auth-ui';
 import { BrandMark } from '@/design/loop';
 import { Entrance } from '@/design/motion';
 import { makeStyles } from '@/design/theme';
@@ -72,6 +72,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       {!!error && <Feedback message={error} error />}
       {!!notice && <Feedback message={notice} />}
       <ActionButton title={register ? tr('Create Account') : tr('Log In')} loading={busy} onPress={submit} />
+      {!!register && <LegalLinks prefix={tr('By creating an account you agree to the')} />}
       {!busy && <View style={local.links}>
         <Link href={register ? '/login' : '/register'} replace style={styles.link}>
           {register ? tr('Already registered? Log In') : tr('Create an account')}

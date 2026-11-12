@@ -8,6 +8,16 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { tr } from '@/i18n';
+import { Linking } from 'react-native';
+
+export const PRIVACY_URL = 'https://mediloop.expo.app/privacy.html';
+export const TERMS_URL = 'https://mediloop.expo.app/terms.html';
+/** Privacy Policy and Terms of Use, public pages on the MediLoop website. */
+export function LegalLinks({ prefix }: { prefix?: string }) {
+  const styles = useAuthStyles();
+  const open = (url: string) => { void Linking.openURL(url).catch(() => {}); };
+  return <Text style={styles.legal}>{prefix ? prefix + ' ' : ''}<Text accessibilityRole="link" style={styles.legalLink} onPress={() => open(TERMS_URL)}>{tr('Terms of Use')}</Text>{' · '}<Text accessibilityRole="link" style={styles.legalLink} onPress={() => open(PRIVACY_URL)}>{tr('Privacy Policy')}</Text></Text>;
+}
 
 export function AuthPage({ children }: PropsWithChildren) {
   const styles = useAuthStyles();
@@ -76,5 +86,7 @@ export const useAuthStyles = makeStyles(t => ({
   dim: { opacity: 0.65 },
   message: { color: t.color.accent, fontSize: 15, lineHeight: 22 },
   error: { color: t.color.error },
+  legal: { color: t.color.muted, fontSize: t.type.caption, lineHeight: 18, textAlign: 'center' },
+  legalLink: { color: t.color.accent, fontWeight: '600' },
   link: { minHeight: 48, color: t.color.accent, fontSize: 16, fontWeight: '600', paddingVertical: 12, textAlign: 'center' },
 }));

@@ -73,9 +73,10 @@ test('Every value shown from a constant table has an Arabic entry', async () => 
   const prep = await load('src/features/appointments/prep-model.ts'); want.push(...prep.SYMPTOM_OPTIONS, prep.DRAFT_INTRO);
   const prof = await load('src/features/profile/profile-validation.ts'); for (const o of [...prof.SEX_OPTIONS, ...prof.BLOOD_TYPE_OPTIONS]) if (/[a-z]{2}/.test(o.label)) want.push(o.label);
   const comm = await load('src/features/community/community-model.ts');
-  for (const c of comm.UAE_CONTACTS) want.push(c.label); want.push(...comm.VOLUNTEER_CATEGORIES);
+  for (const c of comm.UAE_CONTACTS) want.push(c.label);
+  const vol = await load('src/features/community/volunteer-model.ts'); for (const e of vol.EMIRATES) want.push(e.label); want.push(...Object.values(vol.TYPE_LABELS));
+  want.push('Near me', 'Closest to me', 'Show all opportunities', 'Distance', 'Type', 'Date', 'All types');
   for (const s of comm.VOLUNTEER_SOURCES) want.push(s.title, s.description, s.provenance);
-  for (const p of comm.DEMO_OPPORTUNITIES) want.push(p.title, p.organization, p.category, p.description, p.provenance);
   for (const s of ['ID card', 'Insurance card', 'List of current medicines', 'Upcoming', 'Completed', 'Cancelled', 'Copied', 'Copy failed. Try again.', 'New conversation', 'Manual']) want.push(s);
   const missing = [...new Set(want)].filter(k => !Object.hasOwn(AR, k));
   assert.deepEqual(missing, []);

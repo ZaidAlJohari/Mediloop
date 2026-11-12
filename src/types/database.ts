@@ -23,9 +23,12 @@ export type Profile = ProfileFields & {
   updated_at: string;
 };
 
+export type VolunteerCampaign = { id: string; title: string; organisation: string; category: string; emirate: string; venue: string | null; latitude: number | null; longitude: number | null; starts_on: string; ends_on: string; source_url: string; verified_on: string; created_at: string };
 export type Database = {
   public: {
     Tables: {
+      // Pending migration 20261115000100: read-only, may be missing until applied.
+      volunteer_campaigns: {Row:VolunteerCampaign; Insert:never; Update:never; Relationships:[]};
       appointments: {Row:Appointment; Insert:Omit<Appointment,'created_at'|'updated_at'>; Update:Partial<Omit<Appointment,'id'|'user_id'|'created_at'|'updated_at'>>; Relationships:[]};
       medical_documents: {Row:MedicalDocument; Insert:Omit<MedicalDocument,'created_at'|'updated_at'|'upload_status'>; Update:Partial<Pick<MedicalDocument,'title'|'category'|'document_date'>>; Relationships:[]};
       // M7 (pending migration 20261113000100): may be missing on the hosted database until applied.

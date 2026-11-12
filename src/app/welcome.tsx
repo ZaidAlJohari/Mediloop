@@ -4,7 +4,7 @@ import { BrandMark, Wordmark } from '@/design/loop';
 import { Entrance } from '@/design/motion';
 import { makeStyles } from '@/design/theme';
 
-import { ActionButton, AuthPage } from '@/components/auth/auth-ui';
+import { ActionButton, AuthPage, LegalLinks } from '@/components/auth/auth-ui';
 import { tr } from '@/i18n';
 
 // Calm, centred first impression: mark, one promise, two actions. Only claims the app delivers.
@@ -25,6 +25,7 @@ export default function WelcomeScreen() {
         <ActionButton title={tr('Log In')} secondary onPress={() => router.push('/login')} />
       </Entrance>
       <Text style={s.note}>{tr('General health information, not medical advice. Emergency in the UAE: 998.')}</Text>
+      <LegalLinks />
     </AuthPage>
   );
 }

@@ -13,7 +13,7 @@ import type { LanguagePreference } from '@/i18n/language-model';
 import { LANGUAGE_ICON } from '@/design/ux-model';
 import { Card, PageHeader, SectionHeader, useUI } from '@/design/primitives';
 import { HealthSources } from '@/design/health-sources';
-import { ActionButton, Feedback, FormField, useAuthStyles } from '@/components/auth/auth-ui';
+import { ActionButton, Feedback, FormField, useAuthStyles, LegalLinks } from '@/components/auth/auth-ui';
 import { useAuth } from '@/features/auth/auth-provider';
 import { BLOOD_TYPE_OPTIONS } from '@/features/profile/profile-validation';
 import { useProfile } from '@/features/profile/use-profile';
@@ -172,6 +172,7 @@ export function ProfileEditor() {
       {!!signOutError && <Feedback message={signOutError} error />}
       <ActionButton title={tr('Sign Out')} icon="log-out" secondary onPress={handleSignOut} loading={signingOut} disabled={saving} />
       </Card>
+      <LegalLinks />
     </View></ScrollView></KeyboardAvoidingView></SafeAreaView>
   );
 }
