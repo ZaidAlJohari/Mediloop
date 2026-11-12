@@ -132,3 +132,8 @@ test('Medi AI replies in the UI language via ?lang= (body schema unchanged, so o
   assert.throws(() => backend.validateRequest({ ...ok, language: 'ar' }), 'language never travels in the body');
   assert.match(read('src/features/medi-ai/chat-service.ts'), /functions\.invoke\('medi-ai\?lang=' \+ getLanguage\(\)/);
 });
+test('Arabic name for the Health Passport is "الجواز الصحي" everywhere (not "جواز السفر الصحي")', () => {
+  const values = Object.values(AR).join('\n');
+  assert.doesNotMatch(values, /جواز السفر|جواز سفر|جوازات السفر/);
+  assert.equal(AR['Health Passport'], 'الجواز الصحي'); assert.match(AR['Shared Health Passport'], /جواز صحي/);
+});
