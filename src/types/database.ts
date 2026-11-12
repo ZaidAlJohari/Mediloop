@@ -1,5 +1,6 @@
 import type { Appointment } from '@/features/appointments/appointment-model';
 import type { MedicalDocument } from '@/features/vault/vault-model';
+import type { BringItem, Prep, Question } from '@/features/appointments/prep-model';
 import type { HealthMeasurement, HealthMetricType } from './health-measurement';
 
 // Core profile/health/chat migrations are applied. M6E Vault/appointment types describe the review-only pending migration.
@@ -26,6 +27,10 @@ export type Database = {
     Tables: {
       appointments: {Row:Appointment; Insert:Omit<Appointment,'created_at'|'updated_at'>; Update:Partial<Omit<Appointment,'id'|'user_id'|'created_at'|'updated_at'>>; Relationships:[]};
       medical_documents: {Row:MedicalDocument; Insert:Omit<MedicalDocument,'created_at'|'updated_at'|'upload_status'>; Update:Partial<Pick<MedicalDocument,'title'|'category'|'document_date'>>; Relationships:[]};
+      // M7 (pending migration 20261113000100): may be missing on the hosted database until applied.
+      appointment_prep: {Row:Prep; Insert:Omit<Prep,'created_at'|'updated_at'|'follow_up_appointment_id'>&{follow_up_appointment_id?:string|null}; Update:Partial<Omit<Prep,'appointment_id'|'user_id'|'created_at'|'updated_at'>>; Relationships:[]};
+      appointment_questions: {Row:Question; Insert:Pick<Question,'appointment_id'|'user_id'|'position'|'body'>&{id?:string}; Update:Partial<Pick<Question,'position'|'body'>>; Relationships:[]};
+      appointment_bring_items: {Row:BringItem; Insert:Pick<BringItem,'appointment_id'|'user_id'|'position'|'label'|'document_id'>&{id?:string;packed?:boolean}; Update:Partial<Pick<BringItem,'position'|'label'|'packed'>>; Relationships:[]};
       ai_messages: {
         Row: { id: string; conversation_id: string; role: 'user' | 'assistant'; content: string; created_at: string };
         Insert: { id?: string; conversation_id: string; role: 'user'; content: string };

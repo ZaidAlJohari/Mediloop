@@ -10,6 +10,7 @@ import { createChatService } from './chat-service';
 import { MotionPressable, useMotion, useSuccessFeedback } from '@/design/motion';
 import { AIProcessing, MessageBubble } from './message-bubble';
 import { FOLLOW_UPS, STARTER_PROMPTS, starterText } from './chat-presentation';
+import { takeHandedOffDraft } from './draft-handoff';
 import { FEATURE_ICONS } from '@/design/ux-model';
 
 export const PRIVACY_NOTICE = 'Medi AI uses what you type in this conversation. Your connected MediLoop health measurements and records are not shared with Medi AI.';
@@ -31,8 +32,10 @@ export function ChatScreen({ userId, conversationId, starter }: { userId: string
   // Nothing is sent until the user reviews it and taps Send.
   const starterUsed = useRef(false);
   useEffect(() => {
-    const text = conversationId ? null : starterText(starter);
-    if (text && !starterUsed.current) { starterUsed.current = true; chat.draft(text); }
+    // A new conversation may receive text the user confirmed elsewhere, or a fixed starter.
+    if (starterUsed.current || conversationId) return;
+    const text = takeHandedOffDraft() ?? starterText(starter);
+    if (text) { starterUsed.current = true; chat.draft(text); }
   }, [chat, conversationId, starter]);
   useEffect(() => {
     if (!state.arrivingIds.length) return;

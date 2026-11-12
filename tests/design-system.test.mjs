@@ -83,7 +83,7 @@ test('Medi AI contextual entry can only prefill fixed generic text, never appoin
   const home = read('src/components/home/home-dashboard.tsx');
   assert.match(home, /params: \{ starter: 'visit' \}/); assert.doesNotMatch(home, /starter: .*provider|starter: .*facility|notes/);
   const screen = read('src/features/medi-ai/chat-screen.tsx');
-  assert.match(screen, /conversationId \? null : starterText\(starter\)/);
+  assert.match(screen, /if \(starterUsed\.current \|\| conversationId\) return;/);
 });
 test('Loop loader: Reanimated on the UI thread along the real SVG path, Reduce Motion and cleanup', () => {
   const loop = read('src/design/loop.tsx');
