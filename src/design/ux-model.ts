@@ -23,4 +23,6 @@ export function motionSettings(reduced: boolean, active = true) {
   return { animate: !reduced && active, duration: reduced || !active ? 0 : 180, pressedScale: reduced || !active ? 1 : 0.985 };
 }
 
+/** Medications are shown with a pill wherever they appear (Passport, preparation notes). */
+export const MEDICATION_ICON = 'pill' as const;
 export const METRIC_ICONS = { weight: 'scale', resting_heart_rate: 'heart', blood_pressure: 'activity', blood_oxygen: 'droplet', body_temperature: 'thermometer', blood_glucose: 'zap' } as const;

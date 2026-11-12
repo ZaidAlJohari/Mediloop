@@ -24,6 +24,7 @@ for (const scheme of ['light', 'dark']) test(`${scheme} theme: text tokens meet 
   assert.ok(contrast(c.error, c.errorSurface) >= 4.5);
   assert.ok(contrast(c.wordmark, c.background) >= 4.5 && contrast(c.wordmark, c.surface) >= 4.5, 'wordmark');
   assert.ok(contrast(c.loopInk, c.background) >= 3, 'Loop wordmark (large text, 3:1)');
+  for (const stop of theme.brand.band) assert.ok(contrast(theme.brand.onBand, stop) >= 4.5, `white on ribbon band stop ${stop} = ${contrast(theme.brand.onBand, stop).toFixed(2)}`);
   for (const [name, m] of Object.entries(theme.metric)) assert.ok(contrast(m.accent, m.surface) >= 4.5 && contrast(m.accent, c.surface) >= 4.5, `${scheme} ${name}`);
 });
 test('Both themes share every token key, so no screen can miss a colour in one theme', () => {

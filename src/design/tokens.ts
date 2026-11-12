@@ -13,6 +13,10 @@ export const brand = {
   mint: '#6CCBBA',      // ribbon tip (decorative)
   loopInk: '#3F8395',   // "Loop" wordmark teal (logo on white)
   loopInkDark: '#4E95AE', // "Loop" wordmark teal (logo on black)
+  // Ribbon gradient for surfaces that carry white text (navy → sky → mint, each stop deepened so
+  // white text stays >= 4.5:1 everywhere on it). Same in both themes.
+  band: ['#13294B', '#1F5F99', '#22766A'],
+  onBand: '#FFFFFF',
 } as const;
 
 export type ColorScheme = 'light' | 'dark';

@@ -7,7 +7,7 @@ import { Text, TextInput, View } from 'react-native';
 import { Button, Card, Icon, IconButton, useUI } from '@/design/primitives';
 import { MotionPressable } from '@/design/motion';
 import { makeStyles, useTheme } from '@/design/theme';
-import { FEATURE_ICONS } from '@/design/ux-model';
+import { FEATURE_ICONS, MEDICATION_ICON } from '@/design/ux-model';
 import { LoopLoader } from '@/design/loop';
 import { FormField } from '@/components/auth/auth-ui';
 import { FeaturePage } from '@/features/community/feature-page';
@@ -248,6 +248,7 @@ export function AfterCard({ appointment, fields, setFields, busy, followUpId, on
       onChangeText={v => setFields({ ...fields, visit_summary: v })} style={{ minHeight: 90 }} />
     <FormField label="Recommendations" value={fields.recommendations} maxLength={LIMITS.recommendations} multiline editable={!busy}
       onChangeText={v => setFields({ ...fields, recommendations: v })} style={{ minHeight: 70 }} />
+    <View style={s.checkRow}><Icon name={MEDICATION_ICON} size={16} /><Text style={[ui.body, s.strong]}>Medications</Text></View>
     <FormField label="Medications mentioned" value={fields.medications_noted} maxLength={LIMITS.medications} multiline editable={!busy}
       onChangeText={v => setFields({ ...fields, medications_noted: v })} placeholder="As written on your prescription" style={{ minHeight: 70 }} />
     <FormField label="Follow-up date (YYYY-MM-DD, optional)" value={fields.follow_up_on ?? ''} maxLength={10} editable={!busy} autoCapitalize="none"

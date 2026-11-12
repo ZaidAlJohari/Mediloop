@@ -13,7 +13,8 @@ iPhone, deployed, or confirmed production-ready.
 | `9c36788` | 1. Medi AI polish | **Waiting** uses the loop loader, tied to the real pending request. **Reveal:** a reply that has already arrived fades in block by block, with the stagger capped at 0.56 s and switched off with Reduce Motion. It's visual only; the text is never typed out or changed. **Reading cards:** full-width cards with ruled headings, bullet and number markers, and a "General information, not a diagnosis." footer on every reply, plus a compact Copy button. **Follow-ups:** three generic chips (Explain more simply / Questions for my doctor / Summarise the key points). A tap only fills an empty draft, and nothing is sent. No backend change, no purple or sparkles, no voice input. |
 | `6af4d54` | 2. Appointment Preparation | Migration `20261113000100_appointment_preparation.sql`, 10 SQL tests, the prep screen, and progress shown on Home's Upcoming and in Appointments. Details below. |
 | `2bfec9f` | 3. Health Passport | Migration `20261113000200_health_passport.sql`, 7 SQL tests, the passport card and editor, a shared Vault picker, and entry points on Home and Profile. Details below. |
-| *(this commit)* | Report | This file and the screenshots. |
+| `699a03d` | Report | This file and the screenshots. |
+| *(polish commit)* | Passport polish | The card header is the brand ribbon gradient (navy `#13294B` → sky `#1F5F99` → mint `#22766A`) with white text and a thin bright sky→mint line, identical in light and dark. The logo's raw sky and mint are too light for white text (3.2:1 and 1.9:1), so each stop is deepened; white passes 5.4–14.5:1 and the contrast test checks every stop. Medications now use a pill icon (MaterialCommunityIcons `pill`) in the Passport and in prep's visit conclusion. `m7-passport*.png` were re-taken. |
 
 ### Step 0 finding (Nearby)
 No runtime path could call Overpass. `use-nearby.ts` has used `createSnapshotService()` only since 12 Nov.

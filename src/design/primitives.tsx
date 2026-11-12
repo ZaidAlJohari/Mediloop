@@ -12,7 +12,7 @@ import { BrandMark, LoopLoader, Wordmark } from './loop';
 
 // Feather is the app's icon set. The few glyphs it lacks come from MaterialCommunityIcons under
 // our own name (e.g. a bathroom scale for weight).
-const EXTRA_ICONS = { scale: 'scale-bathroom' } as const satisfies Record<string, ComponentProps<typeof MaterialCommunityIcons>['name']>;
+const EXTRA_ICONS = { scale: 'scale-bathroom', pill: 'pill' } as const satisfies Record<string, ComponentProps<typeof MaterialCommunityIcons>['name']>;
 export type IconName = ComponentProps<typeof Feather>['name'] | keyof typeof EXTRA_ICONS;
 export function Icon({ name, size = 20, color }: { name: IconName; size?: number; color?: string }) {
   const t = useTheme();

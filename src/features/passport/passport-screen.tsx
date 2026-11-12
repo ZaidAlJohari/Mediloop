@@ -3,11 +3,13 @@
 // Layout uses flex rows, gap and logical alignment only (no left/right), so it mirrors for Arabic.
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { Linking, Text, View } from 'react-native';
-import { Button, Card, Chip, Icon, IconButton, useUI } from '@/design/primitives';
+import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Button, Card, Chip, Icon, IconButton, useUI, type IconName } from '@/design/primitives';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { useSvgId } from '@/design/loop';
 import { MotionPressable } from '@/design/motion';
 import { makeStyles, useTheme } from '@/design/theme';
-import { FEATURE_ICONS } from '@/design/ux-model';
+import { FEATURE_ICONS, MEDICATION_ICON } from '@/design/ux-model';
 import { LoopLoader } from '@/design/loop';
 import { FormField } from '@/components/auth/auth-ui';
 import { FeaturePage } from '@/features/community/feature-page';
@@ -81,7 +83,8 @@ export function PassportCard({ passport, documents, owner, updatedAt }: {
   const [callError, setCallError] = useState(false);
   return <View accessibilityLabel={T.title} style={s.card}>
     <View style={s.band}>
-      <View style={s.bandRow}><Icon name={FEATURE_ICONS.passport} size={16} color={t.color.onAccent} /><Text style={s.bandTitle}>{T.title.toUpperCase()}</Text></View>
+      <RibbonBand />
+      <View style={s.bandRow}><Icon name={FEATURE_ICONS.passport} size={16} color={t.brand.onBand} /><Text style={s.bandTitle}>{T.title.toUpperCase()}</Text></View>
       {!!owner.name && <Text style={s.name}>{owner.name}</Text>}
       {!!owner.dob && <Text style={s.bandMeta}>Born {formatDate(owner.dob)}</Text>}
     </View>
@@ -97,7 +100,7 @@ export function PassportCard({ passport, documents, owner, updatedAt }: {
           {!!a.reaction && <Text style={ui.body}>{a.reaction}</Text>}
         </View>) : <Text style={ui.body}>{T.none}</Text>}
       </Section>
-      <Section title={T.medications} icon="package">
+      <Section title={T.medications} icon={MEDICATION_ICON}>
         {passport.medications.length ? passport.medications.map((m, i) => <View key={i} style={s.entry}>
           <Text style={s.entryName}>{m.name}</Text>
           {!!(m.dose || m.how_often) && <Text style={ui.body}>{[m.dose, m.how_often].filter(Boolean).join(' · ')}</Text>}
@@ -125,7 +128,22 @@ export function PassportCard({ passport, documents, owner, updatedAt }: {
     </View>
   </View>;
 }
-function Section({ title, icon, children }: { title: string; icon: 'alert-triangle' | 'package' | 'clipboard' | 'phone' | 'file-text'; children: React.ReactNode }) {
+// The brand ribbon behind the card header: navy → sky → mint (deepened stops, white text passes AA),
+// with a thin bright ribbon line along the bottom edge. Identical in light and dark.
+function RibbonBand() {
+  const t = useTheme(), id = useSvgId('band'), line = useSvgId('bandLine');
+  return <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 100 100">
+    <Defs>
+      <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+        {t.brand.band.map((c, i) => <Stop key={c} offset={String(i / (t.brand.band.length - 1))} stopColor={c} />)}
+      </LinearGradient>
+      <LinearGradient id={line} x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor={t.brand.sky} /><Stop offset="1" stopColor={t.brand.mint} /></LinearGradient>
+    </Defs>
+    <Rect x="0" y="0" width="100" height="100" fill={`url(#${id})`} />
+    <Rect x="0" y="97" width="100" height="3" fill={`url(#${line})`} />
+  </Svg>;
+}
+function Section({ title, icon, children }: { title: string; icon: IconName; children: React.ReactNode }) {
   const s = useStyles();
   return <View style={s.section}>
     <View style={s.sectionHead}><Icon name={icon} size={15} /><Text accessibilityRole="header" style={s.sectionTitle}>{title.toUpperCase()}</Text></View>
@@ -224,11 +242,11 @@ function SimpleListEditor<T extends { name: string }>({ title, addLabel, value, 
 
 const useStyles = makeStyles(t => ({
   card: { borderRadius: t.radius.card, borderWidth: 1, borderColor: t.color.border, backgroundColor: t.color.surface, overflow: 'hidden' },
-  band: { backgroundColor: t.color.ink, padding: 20, gap: 6 },
+  band: { backgroundColor: t.brand.band[0], padding: 20, paddingBottom: 22, gap: 6, overflow: 'hidden' },
   bandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  bandTitle: { color: t.color.onAccent, fontSize: 12, fontWeight: '800', letterSpacing: 1.6 },
-  name: { color: t.color.onAccent, fontSize: 26, fontWeight: '800', letterSpacing: -0.5 },
-  bandMeta: { color: t.color.onAccent, fontSize: 14, opacity: 0.9 },
+  bandTitle: { color: t.brand.onBand, fontSize: 12, fontWeight: '800', letterSpacing: 1.6 },
+  name: { color: t.brand.onBand, fontSize: 26, fontWeight: '800', letterSpacing: -0.5 },
+  bandMeta: { color: t.brand.onBand, fontSize: 14 },
   body: { padding: 20, gap: 20 },
   bloodRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 },
   bloodBox: { gap: 2 },

@@ -69,3 +69,12 @@ test('Entry points: Home shortcut and Profile; one passport icon used everywhere
   assert.match(read('src/features/passport/passport-screen.tsx'), /icon=\{FEATURE_ICONS\.passport\}/);
   assert.match(read('src/app/_layout.tsx'), /<Stack\.Screen name="health-passport" \/>/);
 });
+test('Passport header is the brand ribbon gradient with white text, same in both themes; medications use the pill', async () => {
+  const screen = read('src/features/passport/passport-screen.tsx');
+  assert.match(screen, /<RibbonBand \/>/); assert.match(screen, /t\.brand\.band\.map/);
+  for (const k of ['bandTitle', 'name', 'bandMeta']) assert.match(screen, new RegExp(k + ': \\{ color: t\\.brand\\.onBand'), k);
+  assert.doesNotMatch(screen, /t\.color\.ink|t\.color\.onAccent|opacity: 0\.9/, 'header no longer follows the theme button colour');
+  assert.equal(ux.MEDICATION_ICON, 'pill'); assert.match(read('src/design/primitives.tsx'), /pill: 'pill'/);
+  assert.match(screen, /<Section title=\{T\.medications\} icon=\{MEDICATION_ICON\}>/); assert.doesNotMatch(screen, /'package'/);
+  assert.match(read('src/features/appointments/prep-screen.tsx'), /<Icon name=\{MEDICATION_ICON\} size=\{16\} \/>/);
+});
