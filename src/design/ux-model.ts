@@ -25,6 +25,8 @@ export function motionSettings(reduced: boolean, active = true) {
 
 /** Medications are shown with a pill wherever they appear (Passport, preparation notes). */
 export const MEDICATION_ICON = 'pill' as const;
+/** Voice input (microphone). */
+export const VOICE_ICON = 'mic' as const;
 /** Appointment reminders. */
 export const REMINDER_ICON = 'bell' as const;
 /** Health trends. */

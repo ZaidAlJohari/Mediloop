@@ -11,6 +11,8 @@ import { MotionPressable, useMotion, useSuccessFeedback } from '@/design/motion'
 import { AIProcessing, MessageBubble } from './message-bubble';
 import { FOLLOW_UPS, STARTER_PROMPTS, starterText } from './chat-presentation';
 import { takeHandedOffDraft } from './draft-handoff';
+import { useVoiceInput } from './voice-button';
+import { appendTranscript } from './voice-model';
 import { FEATURE_ICONS } from '@/design/ux-model';
 import { tr, trValue } from '@/i18n';
 
@@ -55,6 +57,8 @@ export function ChatScreen({ userId, conversationId, starter }: { userId: string
   }
   function back() { if (router.canGoBack()) router.back(); else router.replace('/ai'); }
   // Generic follow-ups under the latest reply; a tap only fills an empty draft, never sends.
+  // Voice: the transcript is appended to the draft only; nothing is sent automatically.
+  const voice = useVoiceInput({ disabled: blocked || state.recovery, onTranscript: text => chat.draft(appendTranscript(chat.snapshot().draft, text)) });
   const last = state.messages[state.messages.length - 1];
   const followUps = last?.role === 'assistant' && !state.busy && !state.processing && !state.error && !state.recovery && !state.draft.trim();
   return <SafeAreaView style={s.safe}>
@@ -119,11 +123,13 @@ export function ChatScreen({ userId, conversationId, starter }: { userId: string
           {state.recovery && state.refreshed && <Button title={tr('Write another message')} disabled={blocked} onPress={chat.continueWriting} />}
         </View>}
         <View style={s.composer}>
+          {voice.panel}
           <View style={s.composeRow}>
             <TextInput accessibilityLabel={tr('Message Medi AI')} multiline value={state.draft} onChangeText={chat.draft}
               placeholder={tr('Message Medi AI…')} placeholderTextColor={t.color.muted} style={s.input}
               editable={!blocked && !state.recovery} maxLength={MAX_MESSAGE * 2}
               textAlignVertical="top" />
+            {voice.mic}
             <IconButton label={state.busy ? tr('Sending message') : tr('Send message')} icon="arrow-up" loading={state.busy} onPress={() => void send()}
               disabled={blocked || state.recovery || !validMessage(state.draft)} />
           </View>

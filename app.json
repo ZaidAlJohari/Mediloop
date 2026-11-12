@@ -73,6 +73,13 @@
             "ar"
           ]
         }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "MediLoop uses the microphone only while you dictate a Medi AI message, to turn your speech into text in the draft. MediLoop does not record or save the audio.",
+          "speechRecognitionPermission": "Your speech is turned into text by your phone’s speech recognition: on the device when supported, otherwise by Apple’s speech service. MediLoop does not record or save the audio, and audio is never sent to Medi AI."
+        }
       ]
     ],
     "experiments": {
