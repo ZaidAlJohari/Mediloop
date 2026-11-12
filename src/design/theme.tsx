@@ -3,7 +3,7 @@
 // choice is also applied through Appearance.setColorScheme so native chrome (tab bar, alerts,
 // keyboard, date pickers) follows it too.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type PropsWithChildren } from 'react';
-import { Appearance, Platform, StyleSheet, useColorScheme } from 'react-native';
+import { Appearance, Platform, StyleSheet, useColorScheme, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SystemUI from 'expo-system-ui';
 import { StatusBar } from 'expo-status-bar';
@@ -56,7 +56,9 @@ export function useThemePreference() {
 }
 
 /** Styles built from the active theme, created once per scheme and cached. */
-export function makeStyles<T extends StyleSheet.NamedStyles<T>>(factory: (t: Theme) => T) {
+/** React Native 0.88's strict types no longer export StyleSheet.NamedStyles; same shape, so literals stay narrow. */
+type NamedStyles<T> = { [P in keyof T]: ViewStyle | TextStyle | ImageStyle };
+export function makeStyles<T extends NamedStyles<T>>(factory: (t: Theme) => T) {
   const cache: Partial<Record<ColorScheme, T>> = {};
   return function useStyles(): T {
     const t = useTheme();

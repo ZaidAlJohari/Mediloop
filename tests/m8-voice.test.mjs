@@ -25,5 +25,6 @@ test('Voice: consent first, no audio kept or sent to Medi AI, nothing auto-sent,
   assert.match(b, /lang: recognitionLang\(getLanguage\(\)\)/);
   const plugin = JSON.parse(read('app.json')).expo.plugins.find(p => Array.isArray(p) && p[0] === 'expo-speech-recognition')[1];
   assert.match(plugin.microphonePermission, /does not record or save the audio/); assert.match(plugin.speechRecognitionPermission, /never sent to Medi AI/);
-  assert.equal(JSON.parse(read('package.json')).dependencies['expo-speech-recognition'], '~57.1.1', 'the SDK 57 release line');
+  const deps = JSON.parse(read('package.json')).dependencies, major = v => v.replace(/^[~^]/, '').split('.')[0];
+  assert.equal(major(deps['expo-speech-recognition']), major(deps.expo), 'the release line matching the Expo SDK');
 });

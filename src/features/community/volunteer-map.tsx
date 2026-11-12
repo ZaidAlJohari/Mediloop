@@ -1,6 +1,6 @@
 // Web map: Leaflet + OpenStreetMap tiles, loaded only when this screen opens (pinned version with
 // Subresource Integrity). If it can't load (offline, blocked), the list below still works.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Text, View } from 'react-native';
 import { makeStyles, useTheme } from '@/design/theme';
 import { useUI } from '@/design/primitives';
@@ -29,7 +29,7 @@ function loadLeaflet(): Promise<any> {
 
 export default function VolunteerMap({ origin, items, selected, onSelect }: VolunteerMapProps) {
   const t = useTheme(), s = useS(), ui = useUI();
-  const host = useRef<View>(null);
+  const host = useRef<ComponentRef<typeof View>>(null);
   const map = useRef<any>(null), layer = useRef<any>(null), leaflet = useRef<any>(null);
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);

@@ -1,5 +1,5 @@
 import { Tabs, TabList, TabTrigger, TabSlot, type TabTriggerSlotProps } from 'expo-router/ui';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View, type PressableProps } from 'react-native';
 import { Icon, type IconName } from '@/design/primitives';
 import { makeStyles, useTheme } from '@/design/theme';
 import { PRIMARY_TABS } from '@/design/ux-model';
@@ -18,7 +18,7 @@ export default function AppTabs() {
 }
 function TabButton({ children, isFocused, icon, ...props }: TabTriggerSlotProps & { icon: IconName }) {
   const t = useTheme(), s = useSStyles();
-  return <Pressable {...props} accessibilityLabel={String(children)} accessibilityState={{ selected: isFocused }}
+  return <Pressable {...(props as PressableProps)} accessibilityLabel={String(children)} accessibilityState={{ selected: isFocused }}
     style={({ pressed }) => [s.button, isFocused && s.selected, pressed && { opacity: 0.7 }]}>
     <Icon name={icon} size={21} color={isFocused ? t.color.ink : t.color.muted} />
     <Text style={[s.label, isFocused && { color: t.color.ink }]}>{children}</Text>

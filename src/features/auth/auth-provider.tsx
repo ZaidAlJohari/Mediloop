@@ -52,7 +52,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         unsubscribe = () => listener.subscription.unsubscribe();
 
         if (Platform.OS !== 'web') {
-          const updateRefresh = (appState: string) => {
+          const updateRefresh = (appState: string | null | undefined) => {
             if (appState === 'active') void supabase.auth.startAutoRefresh();
             else void supabase.auth.stopAutoRefresh();
           };

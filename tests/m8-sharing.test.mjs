@@ -63,28 +63,35 @@ test('The share token never appears in a path, query string, Referer or log', as
   assert.doesNotMatch(read('supabase/functions/passport-view/index.js') + read('supabase/functions/passport-view/handler.ts'), /console\.|diagnostic/, 'the function logs nothing');
 });
 
-/** Screens of the root Stack in declaration order, each with the guard that applies to it. */
+/** Root Stack: each screen with the guard and redirect target of its Stack.Protected group. */
 function rootScreens(layout) {
   const body = layout.slice(layout.indexOf('<Stack screenOptions'), layout.lastIndexOf('</Stack>'));
-  const screens = []; let guard = null;
-  for (const t of body.matchAll(/<Stack\.Protected guard=\{([^}]+)\}>|<\/Stack\.Protected>|<Stack\.Screen name="([^"]+)"/g)) {
-    if (t[0].startsWith('</')) guard = null;
-    else if (t[1]) guard = t[1].trim();
-    else screens.push({ name: t[2], guard });
+  const screens = []; let group = null;
+  for (const t of body.matchAll(/<Stack\.Protected guard=\{([^}]+)\}(?: redirectTo="([^"]*)")?>|<\/Stack\.Protected>|<Stack\.Screen name="([^"]+)"/g)) {
+    if (t[0].startsWith('</')) group = null;
+    else if (t[1]) group = { guard: t[1].trim(), redirectTo: t[2] ?? null };
+    else screens.push({ name: t[3], guard: group?.guard ?? null, redirectTo: group?.redirectTo ?? null });
   }
   return screens;
 }
-function firstAvailable(screens, signedIn) {
-  const allowed = g => g === null ? true : g === '!!auth.session' ? signedIn : g === '!auth.session' ? !signedIn : assert.fail('unknown guard ' + g);
-  return screens.find(s => allowed(s.guard))?.name;
-}
-test('"/" lands on welcome when signed out and on (tabs) when signed in; the share page is never first', () => {
+const allowed = (guard, signedIn) => guard === null ? true : guard === '!!auth.session' ? signedIn : guard === '!auth.session' ? !signedIn : assert.fail('unknown guard ' + guard);
+/** Where a guarded screen sends you: expo-router 58 uses the group's redirectTo (else the anchor or the
+ *  first unguarded route in FILE order, which is /p). "/" is the (tabs) index. */
+const routeOf = href => href === '/' ? '(tabs)' : href.replace(/^\//, '');
+test('"/" and every guarded screen land on welcome when signed out and on (tabs) when signed in; never on the share page', () => {
   const screens = rootScreens(read('src/app/_layout.tsx'));
   assert.ok(screens.length >= 12 && screens.some(s => s.name === 'p' && s.guard === null), 'parsed the root Stack, p is unguarded');
-  assert.equal(firstAvailable(screens, false), 'welcome', 'signed out');
-  assert.equal(firstAvailable(screens, true), '(tabs)', 'signed in');
-  for (const signedIn of [false, true]) assert.notEqual(firstAvailable(screens, signedIn), 'p');
-  // The check itself catches the bug: with p declared first, it would be the first screen for everyone.
-  const broken = [{ name: 'p', guard: null }, ...screens.filter(s => s.name !== 'p')];
-  assert.equal(firstAvailable(broken, false), 'p'); assert.equal(firstAvailable(broken, true), 'p');
+  for (const signedIn of [false, true]) {
+    const blocked = screens.filter(s => !allowed(s.guard, signedIn));
+    assert.ok(blocked.length > 0);
+    for (const s of blocked) {
+      assert.ok(s.redirectTo, `${s.name} needs an explicit redirectTo (the router 58 default would be /p)`);
+      const target = screens.find(x => x.name === routeOf(s.redirectTo));
+      assert.ok(target && allowed(target.guard, signedIn), `${s.name} -> ${s.redirectTo} must be reachable`);
+      assert.equal(target.name, signedIn ? '(tabs)' : 'welcome', `${signedIn ? 'signed in' : 'signed out'}: ${s.name}`);
+      assert.notEqual(target.name, 'p');
+    }
+  }
+  // "/" itself is (tabs): signed out it is guarded and goes to /welcome.
+  assert.equal(screens.find(s => s.name === '(tabs)').redirectTo, '/welcome');
 });

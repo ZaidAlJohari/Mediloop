@@ -52,7 +52,7 @@ export function ConversationsScreen({ userId }: { userId: string }) {
     ListEmptyComponent={loading ? <View style={s.loading}><LoopLoader size={40} />
       <Text style={ui.body}>{tr('Loading conversations…')}</Text></View> : !error
       ? <EmptyState title={tr('Start a conversation with Medi AI')} detail={tr('Your conversations will appear here after you send a message.')}
-        icon={FEATURE_ICONS.mediAI} action={tr('New Chat')} onPress={newChat} /> : null}
+        icon={FEATURE_ICONS.mediAI} action={tr('New Chat')} onPress={newChat} /> : undefined}
     renderItem={({ item }) => <PressableCard label={tr('Open {title}', { title: item.title ? trValue(item.title) : tr('New conversation') })}
       onPress={() => router.push({ pathname: '/ai-chat', params: { id: item.id } })} style={s.row}>
       <View style={s.smallMark}><Icon name={FEATURE_ICONS.mediAI} size={20} /></View>

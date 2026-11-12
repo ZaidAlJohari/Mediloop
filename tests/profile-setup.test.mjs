@@ -32,6 +32,6 @@ test('Setup screen: "Set up later" and Save both exist, setup is a signed-in scr
   assert.match(s, /finish\('later'\)/); assert.match(s, /remember\(userId, 'done'\)/);
   const layout = read('src/app/_layout.tsx');
   assert.ok(layout.indexOf('name="(tabs)"') < layout.indexOf('name="setup"'), '(tabs) stays first for signed-in users');
-  assert.ok(layout.indexOf('name="setup"') < layout.indexOf('<Stack.Protected guard={!auth.session}>'), 'setup is in the signed-in group');
+  assert.ok(layout.indexOf('name="setup"') < layout.indexOf('<Stack.Protected guard={!auth.session}'), 'setup is in the signed-in group');
   assert.match(layout, /<SetupGate \/>/);
 });

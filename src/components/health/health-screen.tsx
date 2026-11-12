@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
 import { LoopLoader } from '@/design/loop';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -51,7 +51,7 @@ export function HealthScreenContent({ userId }: { userId: string }) {
   const t = useTheme(), styles = useStylesStyles(), common = useAuthStyles();
   const feedback = useSuccessFeedback();
   const { animate } = useMotion();
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   const [form, setForm] = useState<{ original?: HealthMeasurement; metric?: HealthMetricType } | null>(null);
   const [deleting, setDeleting] = useState<HealthMeasurement | null>(null);
   const params = useLocalSearchParams<{ add?: string; metric?: string }>();

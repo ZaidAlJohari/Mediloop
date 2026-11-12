@@ -113,7 +113,7 @@ export function ChatScreen({ userId, conversationId, starter }: { userId: string
               <View style={[s.prompts, s.start]}>{FOLLOW_UPS.map(f => <MotionPressable key={f.key} accessibilityRole="button" accessibilityLabel={tr('Put in draft: {text}', { text: tr(f.label) })}
                 onPress={() => chat.draft(tr(f.text))} style={({ pressed }) => [s.prompt, pressed && { opacity: 0.7 }]}>
                 <Text style={s.promptText}>{tr(f.label)}</Text><Icon name="corner-down-left" size={14} />
-              </MotionPressable>)}</View></View> : null}
+              </MotionPressable>)}</View></View> : undefined}
         />
         {!!newMessages && <Button title={tr('Go to latest messages')} secondary onPress={bottom} />}
         {!!state.error && <View style={s.error} accessibilityLiveRegion="polite">
@@ -138,7 +138,7 @@ export function ChatScreen({ userId, conversationId, starter }: { userId: string
         </View>
       </View>
     </KeyboardAvoidingView>
-    <Modal visible={confirmDelete} transparent animationType={reduced ? "none" : "fade"} onRequestClose={() => !state.busy && setConfirmDelete(false)}>
+    <Modal visible={confirmDelete} transparent animationType={reduced ? "none" : "fade"} onRequestClose={() => { if (!state.busy) setConfirmDelete(false); }}>
       <View style={s.overlay}><Card style={s.dialog}><Text style={ui.heading}>{tr('Delete this conversation?')}</Text>
         <Text style={ui.body}>{tr('This permanently deletes the conversation and all its messages.')}</Text>
         <Button title={state.busy ? tr('Deleting…') : tr('Delete conversation')} destructive disabled={state.busy}

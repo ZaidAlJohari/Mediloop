@@ -1,7 +1,7 @@
 // Date and time fields with scrolling wheels (day · month · year, hour · minute), built in plain
 // React Native so they work the same on web, iPhone and Android with no native module.
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
 import { Button, Icon } from './primitives';
 import { MotionPressable, useMotion } from './motion';
 import { makeStyles, useTheme } from './theme';
@@ -14,7 +14,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
 function Wheel({ items, index, onChange, label }: { items: string[]; index: number; onChange: (i: number) => void; label: string }) {
   const s = useS();
-  const ref = useRef<ScrollView>(null);
+  const ref = useRef<ScrollViewInstance>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const settled = useRef(index);
   useEffect(() => {
