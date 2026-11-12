@@ -107,3 +107,19 @@ test('Loop path is closed, its dash period equals its length, and the easing wra
   assert.ok(Math.abs(slope(0) - slope(1 - 1e-6)) < 1e-3, 'same speed either side of the wrap');
   for (let t = 0; t < 1; t += 0.01) assert.ok(slope(t) > 0.5, 'never stops or reverses');
 });
+test('Opening animation: once per launch, ≤1.8 s, skippable, Reduce Motion, continues the native splash, never gates sign-in', () => {
+  const intro = read('src/design/intro.tsx'), layout = read('src/app/_layout.tsx'), app = JSON.parse(read('app.json')).expo;
+  const total = +intro.match(/INTRO_TOTAL_MS = (\d+)/)[1], still = +intro.match(/INTRO_STATIC_MS = (\d+)/)[1];
+  assert.ok(total <= 1800, `intro is ${total} ms`); assert.ok(still >= 200 && still <= 400);
+  const delays = [...intro.matchAll(/withDelay\((\d+), withTiming\([^,]+, \{ duration: (\d+)/g)].map(m => +m[1] + +m[2]);
+  assert.ok(delays.length >= 3 && Math.max(...delays) <= total, 'every timed step ends within the total');
+  assert.match(intro, /let shownThisLaunch = false/); assert.match(intro, /useState\(\(\) => !shownThisLaunch\)/);
+  assert.match(intro, /accessibilityLabel="Skip"/); assert.match(intro, /StyleSheet\.absoluteFill\} onPress=\{finish\}/);
+  assert.match(intro, /isReduceMotionEnabled/); assert.match(intro, /still \? 'static' : 'animate'/);
+  assert.match(intro, /setTimeout\(hideSplash, 2500\)/, 'the native splash can never get stuck');
+  const splash = app.plugins.find(p => Array.isArray(p) && p[0] === 'expo-splash-screen')[1];
+  assert.equal(+intro.match(/INTRO_MARK_WIDTH = (\d+)/)[1], splash.imageWidth); assert.equal(splash.backgroundColor, '#13294B');
+  assert.match(intro, /backgroundColor: brand\.navy/);
+  assert.match(layout, /SplashScreen\.preventAutoHideAsync\(\)\.catch/);
+  assert.match(layout, /<AuthProvider><RootNavigator \/><\/AuthProvider><OpeningIntro \/>/, 'the app mounts underneath, the intro only overlays it');
+});

@@ -1,9 +1,14 @@
 import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { OpeningIntro } from '@/design/intro';
 import { MotionProvider, useMotion } from '@/design/motion';
 import { ThemeProvider, useTheme } from '@/design/theme';
 
 import { ActionButton, AuthPage, Feedback, SessionLoading } from '@/components/auth/auth-ui';
 import { AuthProvider, useAuth } from '@/features/auth/auth-provider';
+
+// Keep the native splash up until the opening animation has drawn its identical first frame.
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function RootNavigator() {
   const auth = useAuth();
@@ -32,5 +37,5 @@ function RootNavigator() {
 }
 
 export default function RootLayout() {
-  return <ThemeProvider><MotionProvider><AuthProvider><RootNavigator /></AuthProvider></MotionProvider></ThemeProvider>;
+  return <ThemeProvider><MotionProvider><AuthProvider><RootNavigator /></AuthProvider><OpeningIntro /></MotionProvider></ThemeProvider>;
 }

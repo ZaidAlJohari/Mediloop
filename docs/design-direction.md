@@ -79,6 +79,14 @@ The infinity ribbon is the one recurring gesture:
   at the wrap, so the loop never jumps; speed eases gently (slower through the crossing) but never stops.
   Geometry is in `src/design/loop-path.ts` (unit-tested). With Reduce Motion on, or with the app in the
   background, it shows the still gradient ribbon; the animation is cancelled on unmount.
+- **Opening animation** (`src/design/intro.tsx`), on iPhone and Android only: its first frame is identical to
+  the native splash (navy `#13294B`, the mark centred at 200 px), so the splash hides underneath it with no
+  flash. The real logo dims to a ghost while a sky→mint ribbon draws itself along the figure-eight, then the
+  logo resolves, "MediLoop" fades in, and the overlay fades away: **1.75 s** in total. A tap anywhere or the
+  **Skip** button ends it at once. It shows once per app launch, and the app (including sign-in) loads
+  underneath the whole time. With Reduce Motion or a screen reader on, it shows the still logo for 300 ms
+  instead. If anything fails, the native splash is hidden after 2.5 s regardless. It's off on web, where
+  there's no native splash and each page reload would replay it.
 - **`LoopProgress`**: a slim sky track with a mint end-cap. Only for factual counts (it's planned for the
   Medi AI daily allowance), **never for health "goals"** we haven't agreed with a clinician.
 - **Small details**: mint loop dots mark appointment days in the week strip and the active web tab, and the
