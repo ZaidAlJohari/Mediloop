@@ -95,13 +95,16 @@ export type ChatState = {
   recovery: boolean; refreshed: boolean; deleted: boolean; processing: boolean; arrivingIds: string[];
   /** True while quietly checking for a reply after an uncertain send. */
   checking: boolean;
+  /** Optimistic copy of the message being sent, shown at once; replaced by the saved message. */
+  pending: Message | null;
 };
+export const PENDING_ID = 'pending' as const;
 const activeConversations = new Set<string>();
 type Timing = { sleep: (ms: number) => Promise<void>; intervalMs: number; windowMs: number };
 const realTiming: Timing = { sleep: ms => new Promise(resolve => setTimeout(resolve, ms)), ...RECOVERY };
 export function createChat(io: ChatIO, existingId?: string, timing: Timing = realTiming) {
   let state: ChatState = { conversation: null, messages: [], next: null, draft: '', busy: false,
-    loading: !!existingId, error: null, recovery: false, refreshed: false, deleted: false, processing: false, arrivingIds: [], checking: false };
+    loading: !!existingId, error: null, recovery: false, refreshed: false, deleted: false, processing: false, arrivingIds: [], checking: false, pending: null };
   let id = existingId;
   let created = !!existingId;
   let active = true;
@@ -119,7 +122,7 @@ export function createChat(io: ChatIO, existingId?: string, timing: Timing = rea
     const arriving = sentIndex < 0 ? [] : ordered.slice(sentIndex, sentIndex + 2)
       .filter((message, index) => index === 0 || message.role === 'assistant');
     update({ messages: chronological(older ? [...page.rows, ...state.messages] : page.rows), next: page.next,
-      arrivingIds: arriving.map(message => message.id) });
+      arrivingIds: arriving.map(message => message.id), pending: arrivalRequest ? null : state.pending });
   }
   // A reply can be saved by the function even when the app could not confirm it (slow network,
   // dropped connection). Re-read the conversation a few times; never resend or invent a reply.
@@ -140,7 +143,7 @@ export function createChat(io: ChatIO, existingId?: string, timing: Timing = rea
     }
     if (!active || !state.recovery) { update({ checking: false }); return; }
     try { await fetchMessages(); } catch { /* The list stays as it was. */ }
-    update({ checking: false, refreshed: true, error: tr(NO_REPLY_MESSAGE) });
+    update({ checking: false, refreshed: true, error: tr(NO_REPLY_MESSAGE), pending: null });
   }
   return {
     snapshot: () => state,
@@ -164,7 +167,7 @@ export function createChat(io: ChatIO, existingId?: string, timing: Timing = rea
     },
     continueWriting() {
       if (!working && state.recovery && state.refreshed)
-        update({ recovery: false, draft: '', error: null, refreshed: false });
+        update({ recovery: false, draft: '', error: null, refreshed: false, pending: null });
     },
     async send() {
       if (working || !active || state.recovery || state.deleted || !validMessage(state.draft)) return;
@@ -173,7 +176,9 @@ export function createChat(io: ChatIO, existingId?: string, timing: Timing = rea
       }
       working = true;
       const message = state.draft.trim();
-      update({ busy: true, error: null, refreshed: false, arrivingIds: [] });
+      // Optimistic: the message shows at once. The draft is kept until the send succeeds.
+      update({ busy: true, error: null, refreshed: false, arrivingIds: [], pending: { id: PENDING_ID, conversation_id: id ?? '',
+        role: 'user', content: message, created_at: new Date().toISOString() } });
       let invoked = false;
       let succeeded = false;
       let requestId: string | undefined;
@@ -203,7 +208,7 @@ export function createChat(io: ChatIO, existingId?: string, timing: Timing = rea
       } catch (error) {
         const failure = error instanceof ChatFailure ? error : new ChatFailure();
         const uncertain = invoked && (succeeded || failure.userState !== 'not_saved' || failure.assistantState !== 'not_saved');
-        if (!succeeded && !uncertain && failure.limit) { update({ error: tr(LIMIT_MESSAGES[failure.limit]), recovery: false, refreshed: false }); return; }
+        if (!succeeded && !uncertain && failure.limit) { update({ error: tr(LIMIT_MESSAGES[failure.limit]), recovery: false, refreshed: false, pending: null }); return; }
         const detail = succeeded
           ? tr('Your reply was saved, but could not be loaded. Refresh to see the conversation.')
           : uncertain
@@ -212,7 +217,7 @@ export function createChat(io: ChatIO, existingId?: string, timing: Timing = rea
               : tr('Your message or reply may already be saved.'))
             : tr('Could not send your message. Your draft is still here. Check your connection before trying again.');
         update({ error: detail + (uncertain ? ' ' + tr('Checking for the reply… This message will not be resent.') : ''),
-          recovery: uncertain, refreshed: false });
+          recovery: uncertain, refreshed: false, pending: uncertain && !succeeded ? state.pending : null });
         if (uncertain && id && requestId) void recover(id, requestId);
         // Do not silently retry generation or invent an assistant response.
       } finally { if (id) activeConversations.delete(id); working = false; update({ busy: false, processing: false }); }
