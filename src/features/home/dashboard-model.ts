@@ -1,4 +1,5 @@
 import type { HealthMeasurement } from '@/types/health-measurement';
+import { formatDayMonth, formatTime, formatWeekday } from '@/lib/format-date';
 
 export function greeting(name: string | null | undefined, now = new Date()) {
   const hour = now.getHours();
@@ -33,8 +34,8 @@ export function nearbyDates(now = new Date()) {
     return {
       key: [date.getFullYear(), date.getMonth() + 1, date.getDate()].join('-'),
       day: date.getDate(),
-      weekday: date.toLocaleDateString(undefined, { weekday: 'short' }),
-      label: date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }),
+      weekday: formatWeekday(date, true),
+      label: formatDayMonth(date),
       today: index === 0,
     };
   });
@@ -59,9 +60,9 @@ export function relativeDay(when: Date, now: Date) {
   if (sameDay(when, now)) return 'today';
   if (sameDay(when, yesterday)) return 'yesterday';
   if (sameDay(when, tomorrow)) return 'tomorrow';
-  return 'on ' + when.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  return 'on ' + formatDayMonth(when, true);
 }
-const clock = (d: Date) => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+const clock = (d: Date) => formatTime(d);
 // Counts and times only: the appointments themselves are listed in "Upcoming" and reading values in
 // "Latest measures", so the brief never repeats a provider name or a reading value.
 export function daySummary({ now, appointments, appointmentsPhase, history }: {

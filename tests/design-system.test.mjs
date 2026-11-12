@@ -123,3 +123,31 @@ test('Opening animation: once per launch, ≤1.8 s, skippable, Reduce Motion, co
   assert.match(layout, /SplashScreen\.preventAutoHideAsync\(\)\.catch/);
   assert.match(layout, /<AuthProvider><RootNavigator \/><\/AuthProvider><OpeningIntro \/>/, 'the app mounts underneath, the intro only overlays it');
 });
+test('One date/time formatter everywhere: "9 Nov 2026, 7:00 AM", no seconds', async () => {
+  const f = await loadTypeScript(new URL('../src/lib/format-date.ts', import.meta.url));
+  assert.equal(f.formatDateTime(new Date(2026, 10, 9, 7, 0, 42)), '9 Nov 2026, 7:00 AM');
+  assert.equal(f.formatDateTime(new Date(2026, 10, 9, 0, 5)), '9 Nov 2026, 12:05 AM');
+  assert.equal(f.formatDateTime(new Date(2026, 10, 9, 12, 30)), '9 Nov 2026, 12:30 PM');
+  assert.equal(f.formatDateTime(new Date(2026, 10, 9, 19, 7)), '9 Nov 2026, 7:07 PM');
+  assert.equal(f.formatDate('2026-11-09'), '9 Nov 2026', 'date-only values are calendar dates, not shifted by time zone');
+  assert.equal(f.formatDate('2026-11-10T21:21:39Z', { utc: true }), '10 Nov 2026');
+  assert.equal(f.formatTime(new Date(2026, 0, 1, 23, 59)), '11:59 PM');
+  assert.equal(f.formatDayMonth(new Date(2026, 10, 12)), 'Thursday, 12 Nov'); assert.equal(f.formatWeekday(new Date(2026, 10, 12), true), 'Thu');
+  assert.equal(f.formatDateTime('not a date'), f.UNKNOWN_DATE); assert.equal(f.formatDate('2026-02-30'), f.UNKNOWN_DATE);
+  const stray = execSync('grep -rnE "toLocale(Date|Time)?String\\(|Intl\\.DateTimeFormat" src || true', { encoding: 'utf8' })
+    .split('\n').filter(l => l && !/count\.toLocaleString|MAX_MESSAGE\.toLocaleString/.test(l));
+  assert.deepEqual(stray, [], 'every date goes through src/lib/format-date.ts');
+});
+test('Icons: weight is a scale, internal links use arrow-right, one icon per feature everywhere', async () => {
+  const ux = await loadTypeScript(new URL('../src/design/ux-model.ts', import.meta.url));
+  assert.equal(ux.METRIC_ICONS.weight, 'scale'); assert.match(read('src/design/primitives.tsx'), /scale: 'scale-bathroom'/);
+  assert.match(read('src/design/primitives.tsx'), /\{action\}<\/Text><Icon name="arrow-right"/);
+  assert.equal(execSync('grep -rn "arrow-up-right\\|anchor" src || true', { encoding: 'utf8' }), '');
+  const tabIcons = Object.fromEntries(ux.PRIMARY_TABS.map(tab => [tab.name, tab.icon]));
+  assert.deepEqual(tabIcons, { index: ux.FEATURE_ICONS.home, health: ux.FEATURE_ICONS.health, ai: ux.FEATURE_ICONS.mediAI, nearby: ux.FEATURE_ICONS.nearby, profile: ux.FEATURE_ICONS.profile });
+  assert.equal(new Set(Object.values(ux.FEATURE_ICONS)).size, Object.keys(ux.FEATURE_ICONS).length, 'no two features share an icon');
+  // Feature icons are never typed as literals in screens, so they can't drift apart.
+  const literals = execSync(`grep -rnE "(icon|name)=\\\\{?['\\"](${['shield', 'lock', 'calendar', 'map-pin', 'message-circle', 'users', 'eye-off', 'grid'].join('|')})['\\"]" src || true`, { encoding: 'utf8' });
+  assert.equal(literals, '');
+  assert.doesNotMatch(read('src/features/community/feature-page.tsx'), /icon="grid"/);
+});

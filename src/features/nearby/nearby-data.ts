@@ -1,4 +1,5 @@
 // Pure, bounded OSM data boundary. No persistence, analytics, auth, or AI dependencies.
+import { formatDate, UNKNOWN_DATE } from '@/lib/format-date';
 export const CATEGORIES = ['all', 'hospital', 'clinic', 'doctors', 'pharmacy', 'emergency'] as const;
 export type Category = typeof CATEGORIES[number];
 export type PlaceCategory = Exclude<Category, 'all' | 'emergency'>;
@@ -77,10 +78,10 @@ export function areaUrl(point: Point) {
 export function formatDistance(meters: number) {
   return meters < 10 ? '<10 m' : meters < 1000 ? `${Math.max(10, Math.round(meters / 10) * 10)} m` : `${(meters / 1000).toFixed(1)} km`;
 }
-// Fixed English month names so the label is identical on every device and in tests.
+// The OSM snapshot timestamp is UTC; shown with the app-wide formatter ("10 Nov 2026").
 export function formatDataDate(iso: string) {
-  const d = new Date(iso); if (!Number.isFinite(d.getTime())) return 'an unknown date';
-  return `${d.getUTCDate()} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+  const out = formatDate(iso, { utc: true });
+  return out === UNKNOWN_DATE ? 'an unknown date' : out;
 }
 export function placeName(place: Place) { return place.name ?? `Unnamed ${place.category === 'doctors' ? "doctor's practice" : place.category}`; }
 function categoryOf(tags: Record<string, unknown>): PlaceCategory | null {

@@ -13,6 +13,7 @@ import { useNearby } from './use-nearby';
 import NearbyMap from './nearby-map';
 import { PlaceCard } from './place-card';
 import { EmergencyHub } from './emergency-hub';
+import { FEATURE_ICONS } from '@/design/ux-model';
 
 export function NearbyContent() {
   const { controller, state } = useNearby(), { animate } = useMotion(), insets = useSafeAreaInsets();
@@ -49,8 +50,8 @@ export function NearbyContent() {
       keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" initialNumToRender={6} maxToRenderPerBatch={8} windowSize={5}
       ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
       ListHeaderComponent={<View style={s.header}>
-        <PageHeader title="Nearby Care" subtitle="Find care around you" icon="map-pin" />
-        <Button title="Volunteer Map" icon="users" secondary onPress={()=>router.navigate('/volunteer')} />
+        <PageHeader title="Nearby Care" subtitle="Find care around you" icon={FEATURE_ICONS.nearby} />
+        <Button title="Volunteer Map" icon={FEATURE_ICONS.volunteer} secondary onPress={()=>router.navigate('/volunteer')} />
         <EmergencyHub active={state.category === 'emergency'} onFind={findEmergency} />
         {!state.origin && <Card style={s.compact}>
           <View style={s.inline}><Icon name="navigation" /><Text style={ui.heading}>Care starts nearby</Text></View>
@@ -80,7 +81,7 @@ export function NearbyContent() {
           {CATEGORIES.map(category => <MotionPressable key={category} accessibilityRole="radio" accessibilityLabel={CATEGORY_LABELS[category]}
             accessibilityState={{ checked: state.category === category }} onPress={() => { controller.category(category); setTerm(''); }}
             style={({ pressed }) => [s.chip, state.category === category && s.activeChip, pressed && s.dim]}>
-            {category === 'emergency' && <Icon name="shield" size={15} color={state.category === category ? t.color.accent : t.color.muted} />}
+            {category === 'emergency' && <Icon name={FEATURE_ICONS.emergency} size={15} color={state.category === category ? t.color.accent : t.color.muted} />}
             <Text style={[s.chipText, state.category === category && s.activeText]}>{CATEGORY_LABELS[category]}</Text>
           </MotionPressable>)}
         </View>
@@ -111,7 +112,7 @@ export function NearbyContent() {
           {selected && <View style={s.group}><SectionHeader title="Selected place" action="Clear selection" onPress={() => controller.select(null)} />
             <PlaceCard place={selected} selected onSelect={onSelect} onExternal={onExternal} /></View>}
           {!filtered.length && <Card style={s.compact}>
-            <Icon name={state.category === 'emergency' ? 'shield' : 'map-pin'} size={24} />
+            <Icon name={state.category === 'emergency' ? FEATURE_ICONS.emergency : FEATURE_ICONS.nearby} size={24} />
             <Text style={ui.heading}>{term ? 'No matching places' : state.category === 'emergency' ? 'No emergency-tagged care found' : 'No care found in this search'}</Text>
             <Text style={ui.body}>{term ? 'Try another name or clear your filter.' : state.category === 'emergency'
               ? 'This does not mean emergency care is unavailable. OSM may be missing details. For immediate help, contact local emergency services.'
@@ -119,7 +120,7 @@ export function NearbyContent() {
             {term ? <Button title="Clear filter" secondary onPress={() => setTerm('')} /> : state.radius < 20000
               ? <Button title={'Search within ' + (state.radius === 5000 ? '10' : '20') + ' km'} secondary onPress={() => void controller.radius(state.radius === 5000 ? 10000 : 20000)} /> : null}
           </Card>}
-          {!!rows.length && <SectionHeader title={selected ? 'More nearby care' : 'Closest first'} icon="map-pin" />}
+          {!!rows.length && <SectionHeader title={selected ? 'More nearby care' : 'Closest first'} icon={FEATURE_ICONS.nearby} />}
         </>}
         {linkError && <Text accessibilityRole="alert" style={s.error}>This action could not open. Check that your device has a compatible app or browser.</Text>}
       </View>}

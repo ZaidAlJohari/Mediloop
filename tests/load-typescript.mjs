@@ -1,10 +1,31 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import ts from 'typescript';
 
-// Load dependency-free TypeScript modules without changing the app's module format.
-export async function loadTypeScript(url) {
-  const { outputText } = ts.transpileModule(readFileSync(url, 'utf8'), {
+const root = new URL('../src/', import.meta.url);
+function resolve(specifier, from) {
+  const base = specifier.startsWith('@/') ? new URL(specifier.slice(2), root) : new URL(specifier, from);
+  for (const ext of ['', '.ts', '.tsx', '/index.ts']) {
+    const path = fileURLToPath(base) + ext;
+    if (ext !== '' || /\.tsx?$/.test(path)) if (existsSync(path)) return pathToFileURL(path);
+  }
+  return null;
+}
+// Load TypeScript modules without changing the app's module format. Local imports ('@/…' and
+// relative paths) are transpiled and inlined recursively; type-only imports vanish in transpile.
+async function source(url) {
+  let { outputText } = ts.transpileModule(readFileSync(url, 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
   });
-  return import('data:text/javascript;base64,' + Buffer.from(outputText).toString('base64'));
+  const specifiers = [...outputText.matchAll(/from ['"]((?:@\/|\.{1,2}\/)[^'"]+)['"]/g)].map(m => m[1]);
+  for (const specifier of new Set(specifiers)) {
+    const target = resolve(specifier, url);
+    if (!target) continue;
+    const inner = 'data:text/javascript;base64,' + Buffer.from(await source(target)).toString('base64');
+    outputText = outputText.split(`'${specifier}'`).join(`'${inner}'`).split(`"${specifier}"`).join(`"${inner}"`);
+  }
+  return outputText;
+}
+export async function loadTypeScript(url) {
+  return import('data:text/javascript;base64,' + Buffer.from(await source(url)).toString('base64'));
 }

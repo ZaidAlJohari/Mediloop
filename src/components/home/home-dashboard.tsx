@@ -6,11 +6,12 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { Button, Card, Chip, EmptyState, Icon, IconButton, LoadingCards, MediLoopHeader, PressableCard, SectionHeader, SourceBadge, useUI, type IconName } from '@/design/primitives';
 import { LoopLoader } from '@/design/loop';
-import { METRIC_ICONS as metricIcons } from '@/design/ux-model';
+import { FEATURE_ICONS, METRIC_ICONS as metricIcons } from '@/design/ux-model';
 import { makeStyles, useTheme } from '@/design/theme';
 import { dashboardRows, daySummary, greeting, nextAppointment, readingValue, snapshotState } from '@/features/home/dashboard-model';
 import { useDashboard } from '@/features/home/use-dashboard';
 import { HEALTH_METRICS, type HealthMeasurement, type HealthMetricType } from '@/types/health-measurement';
+import { formatDateTime, formatDayMonth } from '@/lib/format-date';
 
 function addReading(metric?: HealthMetricType) {
   router.navigate({ pathname: '/health', params: { add: String(Date.now()), ...(metric ? { metric } : {}) } });
@@ -23,7 +24,7 @@ function MetricCard({ metric, row }: { metric: HealthMetricType; row?: HealthMea
     <Text style={s.metricName}>{HEALTH_METRICS[metric].label}</Text>
     {row ? <>
       <Text style={s.reading}>{readingValue(row)} <Text style={s.unit}>{row.unit}</Text></Text>
-      <Text style={ui.caption}>{new Date(row.recorded_at).toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</Text>
+      <Text style={ui.caption}>{formatDateTime(row.recorded_at)}</Text>
     </> : <>
       <Text style={s.noReading}>No reading yet</Text>
       <Text style={[s.addLink, { color: t.metric[metric].accent }]}>Add reading</Text>
@@ -79,9 +80,9 @@ export function DashboardView({ data, appointments: supplied }: { data: ReturnTy
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={[s.scroll, { paddingBottom: insets.bottom + 24 }]} refreshControl={<RefreshControl refreshing={refreshing}
       onRefresh={data.refresh} tintColor={t.brand.sky} colors={[t.brand.sky, t.brand.mint]} />} showsVerticalScrollIndicator={false}>
       <View style={s.content}>
-        <MediLoopHeader trailing={<IconButton label="Open your profile" icon="user" onPress={() => router.navigate('/profile')} />} />
+        <MediLoopHeader trailing={<IconButton label="Open your profile" icon={FEATURE_ICONS.profile} onPress={() => router.navigate('/profile')} />} />
         <View style={s.masthead}>
-          <Text style={ui.eyebrow}>{data.now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).toUpperCase()}</Text>
+          <Text style={ui.eyebrow}>{formatDayMonth(data.now).toUpperCase()}</Text>
           <Text accessibilityRole="header" style={s.greeting}>{greeting(data.profile?.full_name, data.now)}.</Text>
           {data.profileError && <Text style={ui.caption}>Your profile name could not be loaded. Pull down to retry.</Text>}
         </View>
@@ -102,9 +103,9 @@ export function DashboardView({ data, appointments: supplied }: { data: ReturnTy
           <SectionHeader title="Shortcuts" />
           <View style={s.shortcuts}>
             <Shortcut title="Add reading" icon="plus" onPress={() => addReading()} />
-            <Shortcut title="Nearby care" icon="map-pin" onPress={() => router.navigate('/nearby')} />
-            <Shortcut title="Medical Vault" icon="lock" onPress={() => router.navigate('/medical-vault')} />
-            <Shortcut title="Appointments" icon="calendar" onPress={() => router.navigate('/appointments')} />
+            <Shortcut title="Nearby care" icon={FEATURE_ICONS.nearby} onPress={() => router.navigate('/nearby')} />
+            <Shortcut title="Medical Vault" icon={FEATURE_ICONS.vault} onPress={() => router.navigate('/medical-vault')} />
+            <Shortcut title="Appointments" icon={FEATURE_ICONS.appointments} onPress={() => router.navigate('/appointments')} />
           </View>
         </View>
         <View style={s.section}>

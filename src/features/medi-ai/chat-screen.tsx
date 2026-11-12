@@ -10,6 +10,7 @@ import { createChatService } from './chat-service';
 import { MotionPressable, useMotion, useSuccessFeedback } from '@/design/motion';
 import { AIProcessing, MessageBubble } from './message-bubble';
 import { STARTER_PROMPTS, starterText } from './chat-presentation';
+import { FEATURE_ICONS } from '@/design/ux-model';
 
 export const PRIVACY_NOTICE = 'Medi AI uses what you type in this conversation. Your connected MediLoop health measurements and records are not shared with Medi AI.';
 export const SAFETY_NOTICE = 'Health information, not medical diagnosis.';
@@ -61,7 +62,7 @@ export function ChatScreen({ userId, conversationId, starter }: { userId: string
             disabled={blocked} onPress={() => setConfirmDelete(true)} />}
         </View>
         {info && <View style={s.notice}><Text style={ui.body}>{PRIVACY_NOTICE}</Text></View>}
-        <View style={s.noticeRow}><Icon name="shield" size={13} color={t.color.muted} /><Text style={ui.caption}>{SAFETY_NOTICE}</Text></View>
+        <View style={s.noticeRow}><Icon name="info" size={13} color={t.color.muted} /><Text style={ui.caption}>{SAFETY_NOTICE}</Text></View>
         <FlatList ref={list} style={s.flex} contentContainerStyle={s.messages} data={state.messages}
           keyExtractor={item => item.id} keyboardShouldPersistTaps="handled"
           maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
@@ -84,7 +85,7 @@ export function ChatScreen({ userId, conversationId, starter }: { userId: string
               icon="refresh-cw" disabled={blocked} onPress={() => void chat.refresh()} />}
           </View>}
           ListEmptyComponent={state.loading ? <LoopLoader size={40} label="Loading messages" style={{ paddingVertical: 24 }} />
-            : <View style={s.empty}><View style={s.avatar}><Icon name="message-circle" size={30} /></View>
+            : <View style={s.empty}><View style={s.avatar}><Icon name={FEATURE_ICONS.mediAI} size={30} /></View>
               <Text style={ui.heading}>{conversationId ? 'No messages yet' : 'What’s on your mind?'}</Text>
               <Text style={[ui.body, s.center]}>Ask a health question or talk through something you want to understand.</Text>
               <Text style={[ui.caption, s.center]}>{PRIVACY_NOTICE}</Text>

@@ -5,7 +5,7 @@ import { LoopLoader } from '@/design/loop';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon, PageHeader, SectionHeader, SourceBadge } from '@/design/primitives';
-import { METRIC_ICONS } from '@/design/ux-model';
+import { FEATURE_ICONS, METRIC_ICONS } from '@/design/ux-model';
 import { makeStyles, useTheme } from '@/design/theme';
 import { useMotion, useSuccessFeedback } from '@/design/motion';
 import { ActionButton, Feedback, useAuthStyles } from '@/components/auth/auth-ui';
@@ -13,12 +13,13 @@ import { MeasurementForm } from '@/components/health/measurement-form';
 import { measurementText } from '@/features/health/measurement-validation';
 import { useHealth } from '@/features/health/use-health';
 import { HEALTH_METRICS, type HealthMeasurement, type HealthMetricType } from '@/types/health-measurement';
+import { formatDateTime } from '@/lib/format-date';
 
 function Reading({ row }: { row: HealthMeasurement }) {
   const styles = useStylesStyles(), common = useAuthStyles();
   return <>
     <Text style={styles.value}>{measurementText(row)}</Text>
-    <Text style={common.subtitle}>{new Date(row.recorded_at).toLocaleString()}</Text>
+    <Text style={common.subtitle}>{formatDateTime(row.recorded_at)}</Text>
     <SourceBadge source={row.source} />
   </>;
 }
@@ -53,7 +54,7 @@ export function HealthScreenContent({ userId }: { userId: string }) {
       <KeyboardAvoidingView style={common.page} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
           <View style={styles.content}>
-            <PageHeader title="Health" subtitle="Your measurements and history" icon="heart" />
+            <PageHeader title="Health" subtitle="Your measurements and history" icon={FEATURE_ICONS.health} />
             {health.notice ? <Feedback message={health.notice} /> : null}
             {health.error ? <Feedback error message={health.error} /> : null}
             <ActionButton title="Refresh" icon="refresh-cw" secondary onPress={() => void health.refresh()} disabled={health.busy} />

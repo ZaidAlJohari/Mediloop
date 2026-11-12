@@ -14,6 +14,7 @@ import { ActionButton, Feedback, FormField, useAuthStyles } from '@/components/a
 import { useAuth } from '@/features/auth/auth-provider';
 import { BLOOD_TYPE_OPTIONS } from '@/features/profile/profile-validation';
 import { useProfile } from '@/features/profile/use-profile';
+import { FEATURE_ICONS } from '@/design/ux-model';
 
 function ChoiceField({ label, value, options, onChange, disabled, error }: {
   label: string; value: string; options: readonly { value: string; label: string }[];
@@ -89,7 +90,7 @@ export function ProfileEditor() {
       <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'} contentContainerStyle={local.scroll}>
       <View style={local.content}>
-      <PageHeader title="Profile" subtitle="Your details and preferences" icon="user" />
+      <PageHeader title="Profile" subtitle="Your details and preferences" icon={FEATURE_ICONS.profile} />
       {state.status === 'loading' && <><LoopLoader size={40} /><Text style={styles.subtitle}>Loading your profile...</Text></>}
       {state.status === 'error' && <Feedback message={state.message} error />}
       {loadFailed && <ActionButton title="Retry loading profile" disabled={signingOut} onPress={retryLoad} />}
@@ -128,7 +129,7 @@ export function ProfileEditor() {
         </MotionPressable>
         </View>
         <View style={local.section}>
-        <SectionHeader title="Medical information" icon="heart" />
+        <SectionHeader title="Medical information" icon="clipboard" />
         <ChoiceField label="Blood type" value={draft.blood_type} options={BLOOD_TYPE_OPTIONS}
           onChange={(value) => edit('blood_type', value)} disabled={locked} error={errors.blood_type} />
         </View>
@@ -140,11 +141,11 @@ export function ProfileEditor() {
       <AppearanceSetting />
       <HealthSources />
       <View style={local.section}><SectionHeader title="Your tools" icon="folder" />
-      <ActionButton title="Medical Vault" icon="lock" secondary onPress={()=>router.navigate('/medical-vault')} />
-      <ActionButton title="Appointments" icon="calendar" secondary onPress={()=>router.navigate('/appointments')} />
-      <ActionButton title="Volunteer Map" icon="users" secondary onPress={()=>router.navigate('/volunteer')} /></View>
-      <View style={local.section}><SectionHeader title="Safety & Emergency" icon="shield" /><EmergencyContacts /></View>
-      <Card style={{ gap: 12 }}><SectionHeader title="Privacy / Account" icon="shield" /><Text style={ui.body}>Medi AI uses the text in your conversations. Your connected health records are not shared with Medi AI.</Text>
+      <ActionButton title="Medical Vault" icon={FEATURE_ICONS.vault} secondary onPress={()=>router.navigate('/medical-vault')} />
+      <ActionButton title="Appointments" icon={FEATURE_ICONS.appointments} secondary onPress={()=>router.navigate('/appointments')} />
+      <ActionButton title="Volunteer Map" icon={FEATURE_ICONS.volunteer} secondary onPress={()=>router.navigate('/volunteer')} /></View>
+      <View style={local.section}><SectionHeader title="Safety & Emergency" icon={FEATURE_ICONS.emergency} /><EmergencyContacts /></View>
+      <Card style={{ gap: 12 }}><SectionHeader title="Privacy / Account" icon={FEATURE_ICONS.privacy} /><Text style={ui.body}>Medi AI uses the text in your conversations. Your connected health records are not shared with Medi AI.</Text>
       <Text style={styles.subtitle}>{session?.user.email}</Text>
       {signOutError && <Feedback message={signOutError} error />}
       <ActionButton title="Sign Out" icon="log-out" secondary onPress={handleSignOut} loading={signingOut} disabled={saving} />

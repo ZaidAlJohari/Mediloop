@@ -122,6 +122,23 @@ Home reads top to bottom like a morning note, and **each thing appears once**:
 - The brand mark in the app is the real logo image (`assets/images/mediloop-mark.png`, generated from the
   brand files), with a two-tone "MediLoop" wordmark set in text.
 
+## Icons and dates
+
+- **One icon per feature, everywhere** (`FEATURE_ICONS` in `src/design/ux-model.ts`): Home `home`, Health
+  `heart`, Medi AI `message-circle`, Nearby `map-pin`, Profile `user`, Medical Vault `lock`, Appointments
+  `calendar`, Emergency `shield`, Volunteer `users`, Privacy `eye-off`. Tabs, shortcuts, page headers and
+  buttons all read from that map; a test fails if a screen types one of these icons as a literal, or if two
+  features share one. (Privacy notes used to use the shield, which now means Emergency only; the medical
+  disclaimer in a chat uses `info`.)
+- Weight uses a bathroom-scale icon (MaterialCommunityIcons `scale-bathroom`, exposed as `scale`), not
+  Feather's anchor.
+- Links that stay in the app ("Refresh", "View history") use `arrow-right`. Links that leave the app use
+  `external-link`.
+- **One date/time formatter** (`src/lib/format-date.ts`): "9 Nov 2026, 7:00 AM", "9 Nov 2026", "7:00 AM",
+  "Thursday, 12 Nov". There are no seconds, and fixed English names so every device shows the same thing.
+  Date-only values such as a document date are treated as calendar dates, so the time zone doesn't shift
+  them. A test fails if any screen calls `toLocale…String` for a date.
+
 ## Writing voice
 
 Warm, plain and honest. "Start your timeline" rather than "Build your health picture". We say what the app

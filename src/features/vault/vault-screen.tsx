@@ -13,6 +13,8 @@ import { FeaturePage } from '@/features/community/feature-page';
 import { CATEGORIES,documentFields,pinFeedback,validPin,safeVaultFailure,type MedicalDocument } from './vault-model';
 import { readPicked,releasePicked,type PickedDocument } from './picked-file';
 import { vaultService } from './vault-service';
+import { formatDate } from '@/lib/format-date';
+import { FEATURE_ICONS } from '@/design/ux-model';
 export function VaultScreen(){const{session}=useAuth();return session?<VaultContent key={session.user.id} userId={session.user.id}/>:null;}
 type DocumentForm={id:string;existing:MedicalDocument|null;title:string;category:string;date:string};
 function VaultContent({userId}:{userId:string}){
@@ -62,7 +64,7 @@ function VaultContent({userId}:{userId:string}){
   });
  }
  const visible=rows.filter(d=>(category==='All'||d.category===category)&&d.title.toLowerCase().includes(term.trim().toLowerCase()));
- return <FeaturePage title="Medical Vault" subtitle={status==='unlocked'?'Unlocked - private account documents':'Locked - private account documents'} onTouch={()=>{touched.current=Date.now();}}>
+ return <FeaturePage title="Medical Vault" icon={FEATURE_ICONS.vault} subtitle={status==='unlocked'?'Unlocked - private account documents':'Locked - private account documents'} onTouch={()=>{touched.current=Date.now();}}>
  <Text style={ui.caption}>Your PIN is an extra access layer, not a substitute for account/device security. Documents are never shared with Medi AI. Online access is required.</Text>
  {selectedFile&&status!=='unlocked'&&<Text style={ui.caption}>A selected file is waiting. Unlock to review and upload it within five minutes.</Text>}
  {error&&<Text accessibilityRole="alert" style={ui.body}>{error}</Text>}
@@ -75,7 +77,7 @@ function VaultContent({userId}:{userId:string}){
  <Button title={status==='setup'?'Create PIN':mode==='unlock'?'Unlock':'Save new PIN'} loading={busy} onPress={()=>void authenticate()}/>
  {status!=='setup'&&<Button title={mode==='unlock'?'Forgot PIN':'Back to unlock'} secondary disabled={busy} onPress={()=>{setMode(mode==='unlock'?'recover':'unlock');setPin('');setConfirmPin('');setNext('');}}/>}
  </Card>:<>
- <View style={{gap:8}}><Button title="Lock Vault" icon="lock" onPress={lock}/><Button title="Change PIN" secondary disabled={busy} onPress={()=>setMode('change')}/></View>
+ <View style={{gap:8}}><Button title="Lock Vault" icon={FEATURE_ICONS.vault} onPress={lock}/><Button title="Change PIN" secondary disabled={busy} onPress={()=>setMode('change')}/></View>
  <Text style={ui.caption}>Locks after two minutes of inactivity, on leaving/backgrounding, and within five minutes regardless of activity.</Text>
  <Button title="Add document" icon="plus" disabled={busy} onPress={()=>{discardSelection();setForm({id:randomUUID(),existing:null,title:'',category:'Other',date:''});}}/>
  {form&&<Card style={{gap:12}}><FormField label="Title" value={form.title} maxLength={120} editable={!busy} onChangeText={title=>{touched.current=Date.now();setForm({...form,title});}}/><FormField label="Document date (optional, YYYY-MM-DD)" value={form.date} maxLength={10} editable={!busy} onChangeText={date=>{touched.current=Date.now();setForm({...form,date});}}/><Text style={ui.caption}>Choose a category; contents are not analyzed.</Text>
@@ -85,7 +87,7 @@ function VaultContent({userId}:{userId:string}){
  <FormField label="Search document titles" value={term} onChangeText={value=>{touched.current=Date.now();setTerm(value);}} maxLength={120}/><ChoiceChips label="Filter documents" options={['All',...CATEGORIES]} value={category} onChange={setCategory}/>
  <Button title="Refresh documents" secondary disabled={busy} onPress={()=>void run(async()=>{})}/>
  {!visible.length&&<Card><Text style={ui.body}>No documents in this view.</Text></Card>}
- {visible.map(d=><Card key={d.id} style={{gap:10}}><Chip label="USER UPLOAD"/><Text style={ui.heading}>{d.title}</Text><Text style={ui.body}>{d.category}</Text><Text style={ui.caption}>{d.mime_type} - {(d.size_bytes/1024).toFixed(0)} KB</Text>{d.document_date&&<Text style={ui.caption}>Document date: {d.document_date}</Text>}<Text style={ui.caption}>Added {new Date(d.created_at).toLocaleDateString()}</Text>
+ {visible.map(d=><Card key={d.id} style={{gap:10}}><Chip label="USER UPLOAD"/><Text style={ui.heading}>{d.title}</Text><Text style={ui.body}>{d.category}</Text><Text style={ui.caption}>{d.mime_type} - {(d.size_bytes/1024).toFixed(0)} KB</Text>{d.document_date&&<Text style={ui.caption}>Document date: {formatDate(d.document_date)}</Text>}<Text style={ui.caption}>Added {formatDate(d.created_at)}</Text>
  {d.upload_status==='pending'&&<Text style={ui.body}>Upload completion was not confirmed. Refresh to recover a completed upload, or delete this pending record.</Text>}
  {d.upload_status==='deleting'&&<Text style={ui.body}>Deletion is incomplete. Refresh or retry delete; ownership is retained for safe cleanup.</Text>}
  <Button title="Open document" icon="file-text" secondary disabled={busy||d.upload_status!=='ready'} onPress={()=>setConfirm({doc:d,action:'open'})}/><Button title="Rename / category / date" secondary disabled={busy||d.upload_status==='deleting'} onPress={()=>{discardSelection();setForm({id:d.id,existing:d,title:d.title,category:d.category,date:d.document_date??''});}}/><Button title="Delete" destructive disabled={busy} onPress={()=>setConfirm({doc:d,action:'delete'})}/>

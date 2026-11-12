@@ -1,4 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { ComponentProps, PropsWithChildren } from 'react';
 import { ActivityIndicator, Text, View, type StyleProp, type TextProps, type ViewStyle } from 'react-native';
 import { router } from 'expo-router';
@@ -9,11 +10,16 @@ import type { Theme } from './tokens';
 import { MotionPressable } from './motion';
 import { BrandMark, LoopLoader, Wordmark } from './loop';
 
-export type IconName = ComponentProps<typeof Feather>['name'];
+// Feather is the app's icon set. The few glyphs it lacks come from MaterialCommunityIcons under
+// our own name (e.g. a bathroom scale for weight).
+const EXTRA_ICONS = { scale: 'scale-bathroom' } as const satisfies Record<string, ComponentProps<typeof MaterialCommunityIcons>['name']>;
+export type IconName = ComponentProps<typeof Feather>['name'] | keyof typeof EXTRA_ICONS;
 export function Icon({ name, size = 20, color }: { name: IconName; size?: number; color?: string }) {
   const t = useTheme();
   color ??= t.color.accent;
-  return <Feather name={name} size={size} color={color} accessible={false} />;
+  return Object.hasOwn(EXTRA_ICONS, name)
+    ? <MaterialCommunityIcons name={EXTRA_ICONS[name as keyof typeof EXTRA_ICONS]} size={size} color={color} accessible={false} />
+    : <Feather name={name as ComponentProps<typeof Feather>['name']} size={size} color={color} accessible={false} />;
 }
 export function Card({ children, style }: PropsWithChildren<{ style?: StyleProp<ViewStyle> }>) {
   const s = useS();
@@ -65,7 +71,7 @@ export function SectionHeader({ title, action, onPress, icon }: { title: string;
     <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexShrink: 1 }}>{icon && <Icon name={icon} size={19} />}<Text accessibilityRole="header" style={[s.heading, { flexShrink: 1 }]}>{title}</Text></View>
     {action && onPress && <MotionPressable onPress={onPress} accessibilityRole="button" accessibilityLabel={action}
       style={({ pressed }) => [s.link, pressed && s.pressed]}>
-      <Text style={s.linkText}>{action}</Text><Icon name="arrow-up-right" size={16} />
+      <Text style={s.linkText}>{action}</Text><Icon name="arrow-right" size={16} />
     </MotionPressable>}
   </View>;
 }

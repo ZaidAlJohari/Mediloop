@@ -6,6 +6,8 @@ import { Button, Card, EmptyState, Icon, PageHeader, PressableCard, useUI } from
 import { makeStyles, useTheme } from '@/design/theme';
 import { recentConversations, type Conversation, type Cursor } from './chat-model';
 import { createChatService } from './chat-service';
+import { formatDateTime } from '@/lib/format-date';
+import { FEATURE_ICONS } from '@/design/ux-model';
 
 export function ConversationsScreen({ userId }: { userId: string }) {
   const t = useTheme(), s = useSStyles(), ui = useUI();
@@ -37,9 +39,9 @@ export function ConversationsScreen({ userId }: { userId: string }) {
   return <FlatList style={s.page} contentContainerStyle={s.content} data={rows} keyExtractor={row => row.id}
     refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} tintColor={t.color.accent} />}
     ListHeaderComponent={<View style={s.intro}>
-      <PageHeader title="Medi AI" subtitle="Your AI health companion" icon="message-circle" />
+      <PageHeader title="Medi AI" subtitle="Your AI health companion" icon={FEATURE_ICONS.mediAI} />
       <Button title="New Chat" icon="plus" onPress={newChat} />
-      <Card style={s.privacy}><Icon name="shield" size={18} />
+      <Card style={s.privacy}><Icon name={FEATURE_ICONS.privacy} size={18} />
         <Text style={[ui.caption, s.flex]}>A space for your questions. Connected health records are not shared with Medi AI.</Text></Card>
       <Text style={ui.heading}>Your conversations</Text>
       {error && <Card style={s.feedback}><Text accessibilityRole="alert" style={s.error}>
@@ -49,14 +51,12 @@ export function ConversationsScreen({ userId }: { userId: string }) {
     ListEmptyComponent={loading ? <View style={s.loading}><LoopLoader size={40} />
       <Text style={ui.body}>Loading conversations…</Text></View> : !error
       ? <EmptyState title="Start a conversation with Medi AI" detail="Your conversations will appear here after you send a message."
-        icon="message-circle" action="New Chat" onPress={newChat} /> : null}
+        icon={FEATURE_ICONS.mediAI} action="New Chat" onPress={newChat} /> : null}
     renderItem={({ item }) => <PressableCard label={'Open ' + (item.title || 'New conversation')}
       onPress={() => router.push({ pathname: '/ai-chat', params: { id: item.id } })} style={s.row}>
-      <View style={s.smallMark}><Icon name="message-circle" size={20} /></View>
+      <View style={s.smallMark}><Icon name={FEATURE_ICONS.mediAI} size={20} /></View>
       <View style={s.identity}><Text numberOfLines={2} style={s.rowTitle}>{item.title || 'New conversation'}</Text>
-        <Text style={ui.caption}>{new Date(item.updated_at).toLocaleString([], {
-          month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit',
-        })}</Text></View><Icon name="chevron-right" size={18} color={t.color.muted} />
+        <Text style={ui.caption}>{formatDateTime(item.updated_at)}</Text></View><Icon name="chevron-right" size={18} color={t.color.muted} />
     </PressableCard>}
     ListFooterComponent={<View style={s.footer}>{next && <Button title={loading ? 'Loading…' : 'Load more conversations'}
       secondary disabled={loading} onPress={() => void load(next)} />}

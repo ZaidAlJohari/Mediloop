@@ -6,6 +6,8 @@ import { Entrance, ProcessingDots } from '@/design/motion';
 import { makeStyles } from '@/design/theme';
 import { copyMessage, messageBlocks } from './chat-presentation';
 import type { Message } from './chat-model';
+import { formatTime } from '@/lib/format-date';
+import { FEATURE_ICONS } from '@/design/ux-model';
 
 function InlineText({ text }: { text: string }) {
   const s = useSStyles();
@@ -24,7 +26,7 @@ export const MessageBubble = memo(function MessageBubble({ message, arriving }: 
     setCopying(false);
   }
   return <Entrance animate={arriving} style={[s.bubble, message.role === 'user' ? s.user : s.assistant]}>
-    <View style={s.label}><Icon name={message.role === 'assistant' ? 'message-circle' : 'user'} size={14} />
+    <View style={s.label}><Icon name={message.role === 'assistant' ? FEATURE_ICONS.mediAI : FEATURE_ICONS.profile} size={14} />
       <Text style={s.author}>{message.role === 'user' ? 'You' : 'Medi AI'}</Text></View>
     {message.role === 'user' ? <Text selectable style={s.text}>{message.content}</Text>
       : messageBlocks(message.content).map((block, index) => <Text key={index} selectable
@@ -33,7 +35,7 @@ export const MessageBubble = memo(function MessageBubble({ message, arriving }: 
         {block.kind === 'code' ? block.text : <InlineText text={block.text} />}
       </Text>)}
     <View style={s.footer}>
-      <Text style={ui.caption}>{new Date(message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</Text>
+      <Text style={ui.caption}>{formatTime(message.created_at)}</Text>
       {message.role === 'assistant' && <Button title={copyStatus === 'Copied' ? 'Copied' : 'Copy response'}
         icon={copyStatus === 'Copied' ? 'check' : 'copy'} secondary disabled={copying} onPress={() => void copy()} />}
     </View>
@@ -44,7 +46,7 @@ export function AIProcessing() {
   const s = useSStyles(), ui = useUI();
   return <View style={s.processing} accessibilityLabel="Medi AI is waiting for the server response"
     accessibilityState={{ busy: true }} accessibilityLiveRegion="polite">
-    <View style={s.avatar}><Icon name="message-circle" size={18} /></View>
+    <View style={s.avatar}><Icon name={FEATURE_ICONS.mediAI} size={18} /></View>
     <View style={{ gap: 6 }}><Text style={s.author}>Medi AI</Text><Text style={ui.caption}>Preparing your response</Text></View>
     <ProcessingDots />
   </View>;

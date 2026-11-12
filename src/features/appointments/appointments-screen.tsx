@@ -9,6 +9,8 @@ import { FeaturePage } from '@/features/community/feature-page';
 import { safePhone } from '@/features/nearby/nearby-data';
 import { appointmentService } from './appointment-service';
 import { EMPTY_APPOINTMENT,STATUSES,appointmentDraft,isUpcoming,type Appointment,type AppointmentDraft } from './appointment-model';
+import { formatDateTime } from '@/lib/format-date';
+import { FEATURE_ICONS } from '@/design/ux-model';
 export function AppointmentsScreen(){const{session}=useAuth();return session?<AppointmentContent key={session.user.id} userId={session.user.id}/>:null;}
 function AppointmentContent({userId}:{userId:string}){
  const ui=useUI();const service=useMemo(()=>appointmentService(userId),[userId]);const[rows,setRows]=useState<Appointment[]>([]),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[filter,setFilter]=useState('Upcoming');
@@ -19,7 +21,7 @@ function AppointmentContent({userId}:{userId:string}){
  async function run(action:()=>Promise<unknown>){if(guard.current)return;guard.current=true;setBusy(true);setError('');try{await action();setForm(null);setConfirm(null);await load();}catch(e){setError(e instanceof Error?e.message:'The change was not confirmed. Refresh to check.');}finally{guard.current=false;setBusy(false);}}
  function edit(key:keyof AppointmentDraft,value:string){setCancelSave(false);setForm(f=>f?{...f,draft:{...f.draft,[key]:value}}:f);}
  const visible=rows.filter(a=>filter==='Upcoming'?isUpcoming(a):!isUpcoming(a)).sort((a,b)=>filter==='Upcoming'?a.starts_at.localeCompare(b.starts_at):b.starts_at.localeCompare(a.starts_at));
- return <FeaturePage title="Appointments" subtitle="Your records, not a booking service">
+ return <FeaturePage title="Appointments" subtitle="Your records, not a booking service" icon={FEATURE_ICONS.appointments}>
  <Text style={ui.caption}>Add an appointment you arranged yourself. MediLoop does not book providers or send doctor messages. Reminders are not scheduled in this version.</Text>
  {error&&<Text accessibilityRole="alert" style={ui.body}>{error}</Text>}
  {form?<Card style={{gap:14}}><Text style={ui.heading}>{form.existing?'Edit appointment':'Add appointment'}</Text>
@@ -30,7 +32,7 @@ function AppointmentContent({userId}:{userId:string}){
  <View style={{flexDirection:'row',gap:8}}>{['Upcoming','Past / closed'].map(f=><Button key={f} title={f} secondary={filter!==f} onPress={()=>setFilter(f)}/>)}</View>
  <Button title={loading?'Loading appointments':'Refresh'} secondary disabled={loading||busy} onPress={()=>void load()}/>
  {!loading&&!error&&!visible.length&&<Card><Text style={ui.body}>No {filter==='Upcoming'?'upcoming':'past or closed'} appointments.</Text></Card>}
- {visible.map(a=><Card key={a.id} style={{gap:10}}><Chip label="YOUR APPOINTMENT RECORD"/><Text style={ui.heading}>{a.provider}</Text>{!!a.specialty&&<Text style={ui.body}>{a.specialty}</Text>}{!!a.facility&&<Text style={ui.body}>{a.facility}</Text>}<Text style={ui.body}>{new Date(a.starts_at).toLocaleString()}</Text><Chip label={a.status.toUpperCase()}/>{!!a.address&&<Text style={ui.body}>{a.address}</Text>}{!!a.notes&&<Text style={ui.body}>{a.notes}</Text>}
+ {visible.map(a=><Card key={a.id} style={{gap:10}}><Chip label="YOUR APPOINTMENT RECORD"/><Text style={ui.heading}>{a.provider}</Text>{!!a.specialty&&<Text style={ui.body}>{a.specialty}</Text>}{!!a.facility&&<Text style={ui.body}>{a.facility}</Text>}<Text style={ui.body}>{formatDateTime(a.starts_at)}</Text><Chip label={a.status.toUpperCase()}/>{!!a.address&&<Text style={ui.body}>{a.address}</Text>}{!!a.notes&&<Text style={ui.body}>{a.notes}</Text>}
  <Button title="Edit" secondary disabled={busy} onPress={()=>setForm({id:a.id,existing:true,draft:appointmentDraft(a)})}/>
  {safePhone(a.phone)&&<Button title="Call provider externally" secondary onPress={()=>void Linking.openURL('tel:'+safePhone(a.phone)).catch(()=>setError('The dialer could not open.'))}/>}
  {a.status==='upcoming'&&<Button title="Mark cancelled" secondary disabled={busy} onPress={()=>setConfirm({id:a.id,action:'cancel'})}/>}
