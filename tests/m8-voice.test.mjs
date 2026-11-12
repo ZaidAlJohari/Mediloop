@@ -28,3 +28,10 @@ test('Voice: consent first, no audio kept or sent to Medi AI, nothing auto-sent,
   const deps = JSON.parse(read('package.json')).dependencies, major = v => v.replace(/^[~^]/, '').split('.')[0];
   assert.equal(major(deps['expo-speech-recognition']), major(deps.expo), 'the release line matching the Expo SDK');
 });
+test('Voice: the native module is optional, so the chat screen still opens in Expo Go (mic hidden there)', () => {
+  const b = read('src/features/medi-ai/voice-button.tsx');
+  assert.doesNotMatch(b, /^import \{[^}]*\} from 'expo-speech-recognition'/m, 'no value import: it throws at import time without the native module');
+  assert.match(b, /requireOptionalNativeModule\('ExpoSpeechRecognition'\)/);
+  assert.match(b, /function available\(\) \{ try \{ return recognizer\(\)\.isRecognitionAvailable\(\); \} catch \{ return false; \} \}/, 'missing module -> unsupported -> hidden');
+  assert.match(b, /const useSpeechRecognitionEvent = speech\?\.useSpeechRecognitionEvent \?\? noEvents;/, 'hooks stay stable: chosen once per app run');
+});
