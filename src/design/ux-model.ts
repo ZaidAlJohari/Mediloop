@@ -25,6 +25,8 @@ export function motionSettings(reduced: boolean, active = true) {
 
 /** Medications are shown with a pill wherever they appear (Passport, preparation notes). */
 export const MEDICATION_ICON = 'pill' as const;
+/** Sharing a Health Passport link / QR. */
+export const SHARE_ICON = 'share-2' as const;
 /** Voice input (microphone). */
 export const VOICE_ICON = 'mic' as const;
 /** Appointment reminders. */

@@ -33,11 +33,9 @@ test('Emergency contacts: tap-to-call needs a confirmation and dials digits only
   assert.match(screen, /tr\('Call \{name\} on \{phone\}\?', \{ name: c\.name, phone: c\.phone \}\)/); assert.match(screen, /Linking\.openURL\(telUrl\(c\.phone\)\)/);
   assert.match(screen, /onPress=\{\(\) => \{ setCallError\(false\); setCalling\(c\.phone \+ i\); \}\}/, 'first tap only asks');
 });
-test('No QR or public sharing yet: only a clearly labelled, disabled "Share (coming soon)"', () => {
+test('Sharing is owner-controlled (M8): the share manager appears only for a saved passport', () => {
   const screen = read('src/features/passport/passport-screen.tsx');
-  assert.match(screen, /<Button title=\{tr\('Share \(coming soon\)'\)\} icon="share-2" secondary disabled/);
-  const code = (screen + read('src/features/passport/passport-api.ts')).replace(/\/\/.*$/gm, '');
-  assert.doesNotMatch(code, /qrcode|react-native-qr|Share\.share|public_url|signedUrl|createSignedUrl|anon/i);
+  assert.match(screen, /\{!isEmpty\(saved\) && <ShareManager userId=\{userId\} \/>\}/);
   assert.match(screen, /PASSPORT_TEXT as T/); assert.equal(model.PASSPORT_TEXT.disclaimer, 'Entered by the owner. Not verified by MediLoop or a clinician.');
 });
 test('Card layout is ready for Arabic: logical flex layout only, labels in one place', () => {

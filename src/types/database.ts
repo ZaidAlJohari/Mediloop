@@ -35,6 +35,8 @@ export type Database = {
       // M7 (pending migration 20261113000200): may be missing on the hosted database until applied.
       health_passports: {Row:Passport; Insert:PassportFields&{user_id:string}; Update:Partial<PassportFields>; Relationships:[]};
       passport_documents: {Row:PassportDocument; Insert:Pick<PassportDocument,'user_id'|'document_id'|'supports'>&{id?:string}; Update:never; Relationships:[]};
+      // M8 (pending migration 20261114000100). token_hash is never readable through the API.
+      passport_shares: {Row:{id:string;user_id:string;sections:string[];expires_at:string;revoked_at:string|null;created_at:string;view_count:number;last_viewed_at:string|null}; Insert:never; Update:{revoked_at?:string}; Relationships:[]};
       ai_messages: {
         Row: { id: string; conversation_id: string; role: 'user' | 'assistant'; content: string; created_at: string };
         Insert: { id?: string; conversation_id: string; role: 'user'; content: string };
@@ -73,6 +75,7 @@ export type Database = {
       vault_status:{Args:Record<string,never>;Returns:string};
       vault_pin:{Args:{action:string;pin?:string;replacement?:string};Returns:string};
       vault_is_unlocked:{Args:Record<string,never>;Returns:boolean};
+      create_passport_share:{Args:{p_sections:string[];p_hours:number};Returns:unknown};
     };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };

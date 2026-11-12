@@ -23,6 +23,8 @@ function RootNavigator() {
   }
   return (
     <Stack screenOptions={{ headerShown: false, animation: reduced ? 'none' : 'fade', animationDuration: 180, contentStyle: { backgroundColor: t.color.background } }}>
+      {/* Public, read-only share links: available signed in or out. */}
+      <Stack.Screen name="p/[token]" />
       <Stack.Protected guard={!!auth.session}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="volunteer" />

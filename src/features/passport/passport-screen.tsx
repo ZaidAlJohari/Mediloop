@@ -19,6 +19,8 @@ import { formatDate } from '@/lib/format-date';
 import { BLOOD_GROUPS, bloodGroupSource, EMPTY_PASSPORT, isEmpty, MAX_ENTRIES, PASSPORT_TEXT as T, SEVERITIES, SUPPORTS, telUrl,
   type Allergy, type Contact, type PassportDocument, type PassportFields, type Supports } from './passport-model';
 import { PassportUnavailable, passportService } from './passport-service';
+import type { ShareSection } from './share-model';
+import { ShareManager } from './share-manager';
 import { tr } from '@/i18n';
 
 type Phase = 'loading' | 'ready' | 'unavailable' | 'error';
@@ -61,8 +63,7 @@ export function PassportScreen({ userId }: { userId: string }) {
       : <>
         <PassportCard passport={saved} documents={documents} owner={owner} updatedAt={updatedAt} />
         <Button title={isEmpty(saved) ? tr('Fill in your Health Passport') : tr('Edit Health Passport')} icon="edit-3" onPress={() => setEditing(true)} />
-        <Button title={tr('Share (coming soon)')} icon="share-2" secondary disabled onPress={() => {}} />
-        <Text style={ui.caption}>{tr('Sharing isn’t available yet. Your passport stays private in your account until you choose to show it on this screen.')}</Text>
+        {!isEmpty(saved) && <ShareManager userId={userId} />}
       </>)}
   </FeaturePage>;
 }
@@ -76,9 +77,12 @@ export function PassportNotAvailable() {
 }
 
 /** The card a paramedic or doctor would read. Owner-entered values only, clearly labelled. */
-export function PassportCard({ passport, documents, owner, updatedAt }: {
+export function PassportCard({ passport, documents, owner, updatedAt, only }: {
   passport: PassportFields; documents: readonly Pick<PassportDocument, 'supports'>[]; owner: { name: string | null; dob: string | null }; updatedAt: string | null;
+  /** Shared view: render only these sections (others are left out, never shown as empty). */
+  only?: readonly ShareSection[];
 }) {
+  const show = (k: ShareSection) => !only || only.includes(k);
   const ui = useUI(), s = useStyles(), t = useTheme();
   const [calling, setCalling] = useState<string | null>(null);
   const [callError, setCallError] = useState(false);
@@ -90,29 +94,29 @@ export function PassportCard({ passport, documents, owner, updatedAt }: {
       {!!owner.dob && <Text style={s.bandMeta}>{tr('Born {date}', { date: formatDate(owner.dob) })}</Text>}
     </View>
     <View style={s.body}>
-      <View style={s.bloodRow}>
+      {show('blood_group') && <View style={s.bloodRow}>
         <View style={s.bloodBox}><Text style={s.bloodLabel}>{T.bloodGroup}</Text><Text style={s.blood}>{passport.blood_group ?? '—'}</Text></View>
         {!!passport.blood_group && <Chip label={bloodGroupSource(documents).toUpperCase()} accent={bloodGroupSource(documents) === T.documented} />}
-      </View>
-      <Section title={T.allergies} icon="alert-triangle">
+      </View>}
+      {show('allergies') && <Section title={T.allergies} icon="alert-triangle">
         {passport.allergies.length ? passport.allergies.map((a, i) => <View key={i} style={s.entry}>
           <View style={s.entryHead}><Text style={s.entryName}>{a.name}</Text>
             {!!a.severity && <View style={[s.badge, a.severity === 'severe' && s.badgeSevere]}><Text style={[s.badgeText, a.severity === 'severe' && s.badgeSevereText]}>{T.severity[a.severity]}</Text></View>}</View>
           {!!a.reaction && <Text style={ui.body}>{a.reaction}</Text>}
         </View>) : <Text style={ui.body}>{T.none}</Text>}
-      </Section>
-      <Section title={T.medications} icon={MEDICATION_ICON}>
+      </Section>}
+      {show('medications') && <Section title={T.medications} icon={MEDICATION_ICON}>
         {passport.medications.length ? passport.medications.map((m, i) => <View key={i} style={s.entry}>
           <Text style={s.entryName}>{m.name}</Text>
           {!!(m.dose || m.how_often) && <Text style={ui.body}>{[m.dose, m.how_often].filter(Boolean).join(' · ')}</Text>}
         </View>) : <Text style={ui.body}>{T.none}</Text>}
-      </Section>
-      <Section title={T.conditions} icon="clipboard">
+      </Section>}
+      {show('conditions') && <Section title={T.conditions} icon="clipboard">
         {passport.conditions.length ? passport.conditions.map((c, i) => <View key={i} style={s.entry}>
           <Text style={s.entryName}>{c.name}</Text>{!!c.note && <Text style={ui.body}>{c.note}</Text>}
         </View>) : <Text style={ui.body}>{T.none}</Text>}
-      </Section>
-      <Section title={T.contacts} icon="phone">
+      </Section>}
+      {show('contacts') && <Section title={T.contacts} icon="phone">
         {passport.contacts.length ? passport.contacts.map((c, i) => <View key={i} style={s.entry}>
           <Text style={s.entryName}>{c.name}{c.relation ? ' · ' + c.relation : ''}</Text>
           <Text selectable style={ui.body}>{c.phone}</Text>
@@ -123,8 +127,8 @@ export function PassportCard({ passport, documents, owner, updatedAt }: {
           </View> : <Button title={tr('Call {name}', { name: c.name })} icon="phone" secondary onPress={() => { setCallError(false); setCalling(c.phone + i); }} />}
         </View>) : <Text style={ui.body}>{T.none}</Text>}
         {!!callError && <Text accessibilityRole="alert" style={ui.caption}>{tr('The phone app could not open on this device.')}</Text>}
-      </Section>
-      {!!passport.notes.trim() && <Section title={T.notes} icon="file-text"><Text style={ui.body}>{passport.notes}</Text></Section>}
+      </Section>}
+      {show('notes') && !!passport.notes.trim() && <Section title={T.notes} icon="file-text"><Text style={ui.body}>{passport.notes}</Text></Section>}
       <Text style={s.disclaimer}>{T.disclaimer}{updatedAt ? ' ' + tr('Last updated {date}.', { date: formatDate(updatedAt) }) : ''}</Text>
     </View>
   </View>;
