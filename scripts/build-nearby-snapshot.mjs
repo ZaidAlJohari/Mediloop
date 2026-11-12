@@ -16,7 +16,7 @@ import { inflateSync } from 'node:zlib';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// Same tag set as the live Overpass query in src/features/nearby/nearby-data.ts (buildQuery).
+// Same tag set the app's classifier accepts (categoryOf/normalize in src/features/nearby/nearby-data.ts).
 const AMENITY = new Set(['hospital', 'clinic', 'doctors', 'pharmacy']);
 const HEALTHCARE = new Set(['hospital', 'clinic', 'doctor', 'pharmacy']);
 // Only tags read by normalize() are kept; everything else is dropped to keep the file small.

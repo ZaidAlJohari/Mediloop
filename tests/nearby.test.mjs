@@ -11,16 +11,18 @@ const element = (id=1,tags={amenity:'hospital'},extra={}) => ({type:'node',id,la
 const normalize = elements => data.normalize({elements},origin,5000);
 const response = elements => new Response(JSON.stringify({elements}),{headers:{'Content-Type':'application/json'}});
 
-test('Nearby validates coordinates, radii and internal categories before generating query',()=>{
-  for(const p of [{latitude:91,longitude:0},{latitude:0,longitude:-181},{latitude:NaN,longitude:0},{latitude:'1',longitude:0}])assert.throws(()=>data.buildQuery(p,5000));
-  for(const radius of [0,-1,4999,20001,Infinity])assert.throws(()=>data.buildQuery(origin,radius));
-  assert.throws(()=>data.buildQuery(origin,5000,'hospital"];out;'));
-  assert.throws(()=>data.buildQuery(origin,5000,'constructor'));
-  const q=data.buildQuery(origin,5000);assert.match(q,/timeout:15/);assert.match(q,/maxsize:8388608/);assert.match(q,/out body center 601/);
-  assert.match(q,/hospital\|clinic\|doctors\|pharmacy/);assert.match(q,/hospital\|clinic\|doctor\|pharmacy/);
+test('Nearby validates coordinates, radii and internal categories before searching',()=>{
+  for(const p of [{latitude:91,longitude:0},{latitude:0,longitude:-181},{latitude:NaN,longitude:0},{latitude:'1',longitude:0}])assert.throws(()=>data.validateSearch(p,5000));
+  for(const radius of [0,-1,4999,20001,Infinity])assert.throws(()=>data.validateSearch(origin,radius));
+  assert.throws(()=>data.validateSearch(origin,5000,'hospital"];out;'));
+  assert.throws(()=>data.validateSearch(origin,5000,'constructor'));
+  assert.doesNotThrow(()=>data.validateSearch(origin,5000,'emergency'));
 });
-test('Nearby emergency query adds only explicit yes evidence',()=>{
-  assert.equal((data.buildQuery(origin,10000,'emergency').match(/\["emergency"="yes"\]/g)||[]).length,2);
+test('Nearby has no live network client: no Overpass endpoints, query builder or fetch in the app',()=>{
+  const source=read('src/features/nearby/nearby-data.ts');
+  assert.doesNotMatch(source,/overpass|interpreter|fetch\(/i);
+  assert.equal(data.createNearbyService,undefined);assert.equal(data.buildQuery,undefined);assert.equal(data.ENDPOINTS,undefined);
+  assert.match(read('src/features/nearby/use-nearby.ts'),/createSnapshotService\(\)/);
 });
 test('Nearby normalizes all four supported healthcare categories',()=>{
   assert.deepEqual(normalize(['hospital','clinic','doctors','pharmacy'].map((amenity,i)=>element(i+1,{amenity}))).places.map(p=>p.category),['hospital','clinic','doctors','pharmacy']);
@@ -93,33 +95,6 @@ test('Nearby name/type filtering is local and does not alter distance order',()=
   const places=normalize([element(1,{amenity:'hospital',name:'Alpha'}),element(2,{amenity:'pharmacy',name:'Beta'})]).places;
   assert.equal(data.filterPlaces(places,'all','PHARMACIES')[0].name,'Beta');assert.equal(data.filterPlaces(places,'hospital','Beta').length,0);
 });
-test('Nearby deduplicates in-flight requests and caches only within TTL',async()=>{
-  let calls=0,clock=10000,release;const gate=new Promise(r=>{release=r;});
-  const svc=data.createNearbyService(async()=>{calls++;await gate;return response([element()]);},()=>clock);
-  const a=svc.search(origin,5000),b=svc.search(origin,5000);assert.equal(a,b);release();await a;
-  await svc.search(origin,5000);assert.equal(calls,1);clock+=120001;await svc.search(origin,5000);assert.equal(calls,2);svc.clear();
-});
-test('Nearby alternate service requires explicit action, never an automatic retry loop',async()=>{
-  const urls=[];let clock=10000;const svc=data.createNearbyService(async url=>{urls.push(url);return new Response('',{status:429});},()=>clock);
-  await assert.rejects(svc.search(origin,5000),{code:'overloaded'});assert.equal(urls.length,1);
-  clock+=6000;await assert.rejects(svc.search(origin,5000,true),{code:'overloaded'});assert.equal(urls[1],data.ENDPOINTS[1]);svc.clear();
-});
-test('Nearby caps response bytes and maps malformed input to safe errors',async()=>{
-  const large=data.createNearbyService(async()=>new Response('{}',{headers:{'Content-Length':'3000000'}}));await assert.rejects(large.search(origin,5000),{code:'too_large'});large.clear();
-  const bad=data.createNearbyService(async()=>new Response('<html>internal error</html>'));await assert.rejects(bad.search(origin,5000),{code:'malformed'});bad.clear();
-});
-test('Nearby timeout aborts once and returns no fabricated fallback',async()=>{
-  let calls=0;const svc=data.createNearbyService(async(_url,init)=>{calls++;return new Promise((_,reject)=>init.signal.addEventListener('abort',()=>reject(Error('private coordinates'))));},Date.now,5);
-  await assert.rejects(svc.search(origin,5000),{code:'timeout'});assert.equal(calls,1);svc.clear();
-});
-test('Nearby clear fences late results and prevents cache reuse',async()=>{
-  let release,clock=10000,calls=0;const gate=new Promise(r=>{release=r;});
-  const svc=data.createNearbyService(async()=>{calls++;if(calls===1)await gate;return response([]);},()=>clock);
-  const p=svc.search(origin,5000);svc.clear();release();await assert.rejects(p,{code:'cancelled'});clock+=6000;await svc.search(origin,5000);assert.equal(calls,2);svc.clear();
-});
-test('Nearby rapid different-area requests respect minimum spacing',async()=>{
-  const svc=data.createNearbyService(async()=>response([]),()=>10000);await svc.search(origin,5000);await assert.rejects(svc.search(origin,10000),{code:'cooldown'});svc.clear();
-});
 function controller(overrides={}){
   let locations=0,searches=0,cleared=0;
   const c=state.createNearbyController({locate:async()=>{locations++;return origin;},search:async()=>{searches++;return normalize([]);},clear:()=>{cleared++;},...overrides});
@@ -187,8 +162,3 @@ test('WHOOP remains deferred and is not invoked from Nearby',()=>{
   assert.doesNotMatch(read('src/features/nearby/nearby-screen.tsx'),/whoop|functions.invoke/);
 });
 
-test('Nearby provider backoff suppresses repeated overloaded requests',async()=>{
-  let calls=0,clock=10000;const svc=data.createNearbyService(async()=>{calls++;return new Response('',{status:429,headers:{'Retry-After':'120'}});},()=>clock);
-  await assert.rejects(svc.search(origin,5000));clock+=6000;await assert.rejects(svc.search(origin,10000),{code:'overloaded'});assert.equal(calls,1);
-  clock+=120000;await assert.rejects(svc.search(origin,10000));assert.equal(calls,2);svc.clear();
-});
