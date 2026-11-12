@@ -2,6 +2,11 @@
 // public release (see docs/m8-report.md). Keys are the English source text; TypeScript rejects any
 // tr() call whose key is missing here. Placeholders like {name} must appear in both (tested).
 export const AR = {
+  "At least 8 characters.": "8 أحرف على الأقل.",
+  "Welcome back": "أهلاً بعودتك",
+  "Create your account": "أنشئ حسابك",
+  "General health information, not medical advice. Emergency in the UAE: 998.": "معلومات صحية عامة وليست استشارة طبية. للطوارئ في الإمارات: 998.",
+  "Your readings, appointments and documents in one calm place.": "قياساتك ومواعيدك ومستنداتك في مكان واحد هادئ.",
   " · Selected": " · محدد",
   "1 document": "مستند واحد",
   "1 question": "سؤال واحد",

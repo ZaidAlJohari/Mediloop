@@ -1,47 +1,38 @@
 import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 import { BrandMark, Wordmark } from '@/design/loop';
+import { Entrance } from '@/design/motion';
 import { makeStyles } from '@/design/theme';
 
-import { ActionButton, AuthPage, useAuthStyles } from '@/components/auth/auth-ui';
+import { ActionButton, AuthPage } from '@/components/auth/auth-ui';
 import { tr } from '@/i18n';
 
-// Only what the app really does today. No claims about integrations or clinical use.
-const PROMISES = [
-  'Record the readings you take: blood pressure, heart rate, glucose and more.',
-  'Find hospitals, clinics and pharmacies near you in the UAE.',
-  'Keep medical documents in a private, PIN-locked vault.',
-  'Ask Medi AI to explain a term or prepare questions for your doctor.',
-] as const;
-
+// Calm, centred first impression: mark, one promise, two actions. Only claims the app delivers.
 export default function WelcomeScreen() {
-  const s = useSStyles(), styles = useAuthStyles();
+  const s = useSStyles();
   return (
     <AuthPage>
-      <View style={s.hero}>
-        <BrandMark width={148} />
-        <Wordmark size={26} />
-      </View>
-      <Text style={styles.display}>{tr('Your health.\nConnected.')}</Text>
-      <View style={s.list}>
-        {PROMISES.map(line => <View key={line} style={s.row}>
-          <View style={s.bullet} /><Text style={[styles.subtitle, s.flex]}>{tr(line)}</Text>
-        </View>)}
-      </View>
-      <View style={s.actions}>
+      <Entrance animate style={s.hero}>
+        <BrandMark width={132} />
+        <Wordmark size={28} />
+      </Entrance>
+      <Entrance animate style={s.copy}>
+        <Text accessibilityRole="header" style={s.headline}>{tr('Your health.\nConnected.')}</Text>
+        <Text style={s.lead}>{tr('Your readings, appointments and documents in one calm place.')}</Text>
+      </Entrance>
+      <Entrance animate style={s.actions}>
         <ActionButton title={tr('Create Account')} onPress={() => router.push('/register')} />
         <ActionButton title={tr('Log In')} secondary onPress={() => router.push('/login')} />
-      </View>
-      <Text style={s.note}>{tr('MediLoop gives general health information, not medical advice. In an emergency in the UAE, call 998 for an ambulance.')}</Text>
+      </Entrance>
+      <Text style={s.note}>{tr('General health information, not medical advice. Emergency in the UAE: 998.')}</Text>
     </AuthPage>
   );
 }
 const useSStyles = makeStyles(t => ({
-  hero: { alignItems: 'flex-start', gap: 14, paddingBottom: 8 },
-  list: { gap: 12, paddingVertical: 4 },
-  row: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
-  bullet: { width: 8, height: 8, borderRadius: 4, marginTop: 8, backgroundColor: t.brand.mint },
-  flex: { flex: 1 },
+  hero: { alignItems: 'center', gap: 12, paddingTop: 8 },
+  copy: { alignItems: 'center', gap: 12, paddingVertical: 12 },
+  headline: { color: t.color.text, fontSize: t.type.display, lineHeight: t.type.display * 1.12, letterSpacing: -0.9, fontWeight: '800', textAlign: 'center' },
+  lead: { color: t.color.muted, fontSize: t.type.body + 1, lineHeight: 24, textAlign: 'center', maxWidth: 340 },
   actions: { gap: 12, paddingTop: 8 },
-  note: { color: t.color.muted, fontSize: t.type.caption, lineHeight: 18 },
+  note: { color: t.color.muted, fontSize: t.type.caption, lineHeight: 18, textAlign: 'center', paddingTop: 8 },
 }));

@@ -1,4 +1,4 @@
-// Theme resolved at render time. Preference is System / Light / Dark, stored on this device only
+// Theme resolved at render time. Preference is Light (default) / System / Dark, stored on this device only
 // (AsyncStorage, never synced). System follows the OS appearance live. On native, an explicit
 // choice is also applied through Appearance.setColorScheme so native chrome (tab bar, alerts,
 // keyboard, date pickers) follows it too.
@@ -8,11 +8,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SystemUI from 'expo-system-ui';
 import { StatusBar } from 'expo-status-bar';
 import { themes, type ColorScheme, type Theme } from './tokens';
-import { parsePreference, resolveScheme, THEME_STORAGE_KEY, type ThemePreference } from './theme-model';
+import { DEFAULT_THEME_PREFERENCE, parsePreference, resolveScheme, THEME_STORAGE_KEY, type ThemePreference } from './theme-model';
 export { THEME_PREFERENCES, type ThemePreference } from './theme-model';
 
 type ThemeContextValue = { theme: Theme; preference: ThemePreference; setPreference: (next: ThemePreference) => void };
-const ThemeContext = createContext<ThemeContextValue>({ theme: themes.light, preference: 'system', setPreference: () => {} });
+const ThemeContext = createContext<ThemeContextValue>({ theme: themes.light, preference: DEFAULT_THEME_PREFERENCE, setPreference: () => {} });
 
 function applyNativeAppearance(preference: ThemePreference) {
   if (Platform.OS === 'web' || typeof Appearance.setColorScheme !== 'function') return;
@@ -20,14 +20,14 @@ function applyNativeAppearance(preference: ThemePreference) {
 }
 
 export function ThemeProvider({ children }: PropsWithChildren) {
-  const [preference, setPreferenceState] = useState<ThemePreference>('system');
+  const [preference, setPreferenceState] = useState<ThemePreference>(DEFAULT_THEME_PREFERENCE);
   useEffect(() => {
     let mounted = true;
     (async () => {
       try {
         const stored = parsePreference(await AsyncStorage.getItem(THEME_STORAGE_KEY));
         if (mounted) { setPreferenceState(stored); applyNativeAppearance(stored); }
-      } catch { /* storage unavailable: stay on System */ }
+      } catch { /* storage unavailable: stay on the Light default */ }
     })();
     return () => { mounted = false; };
   }, []);

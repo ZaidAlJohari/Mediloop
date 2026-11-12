@@ -1,15 +1,18 @@
 import { Link } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Text } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { ActionButton, AuthBrand, AuthPage, Feedback, FormField, useAuthStyles } from './auth-ui';
+import { ActionButton, AuthPage, Feedback, FormField, useAuthStyles } from './auth-ui';
+import { BrandMark } from '@/design/loop';
+import { Entrance } from '@/design/motion';
+import { makeStyles } from '@/design/theme';
 
 import { authErrorMessage, validateCredentials, type AuthMode } from '@/features/auth/validation';
 import { getSupabase } from '@/lib/supabase';
 import { tr } from '@/i18n';
 
 export function AuthForm({ mode }: { mode: AuthMode }) {
-  const styles = useAuthStyles();
+  const styles = useAuthStyles(), local = useLocalStyles();
   const register = mode === 'register';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -53,9 +56,10 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
 
   return (
     <AuthPage>
-      <AuthBrand />
-      <Text style={styles.title}>{register ? tr('Create Account') : tr('Log In')}</Text>
-      <Text style={styles.subtitle}>{register ? tr('Start with your email and a secure password.') : tr('Welcome back. Pick up where you left off.')}</Text>
+      <Entrance animate style={local.head}>
+        <BrandMark width={72} />
+        <Text accessibilityRole="header" style={[styles.title, local.center]}>{register ? tr('Create your account') : tr('Welcome back')}</Text>
+      </Entrance>
       <FormField label={tr('Email')} value={email} onChangeText={setEmail} editable={!busy}
         autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" />
       <FormField label={tr('Password')} value={password} onChangeText={setPassword} editable={!busy}
@@ -64,16 +68,24 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       {!!register && <FormField label={tr('Confirm Password')} value={confirmation} onChangeText={setConfirmation}
         editable={!busy} autoCapitalize="none" autoCorrect={false} secureTextEntry
         autoComplete="new-password" returnKeyType="go" onSubmitEditing={submit} />}
-      {!!register && <Text style={styles.subtitle}>{tr('Use at least 8 characters. Your account may require email confirmation.')}</Text>}
+      {!!register && <Text style={local.hint}>{tr('At least 8 characters.')}</Text>}
       {!!error && <Feedback message={error} error />}
       {!!notice && <Feedback message={notice} />}
       <ActionButton title={register ? tr('Create Account') : tr('Log In')} loading={busy} onPress={submit} />
-      {!busy && <>
+      {!busy && <View style={local.links}>
         <Link href={register ? '/login' : '/register'} replace style={styles.link}>
           {register ? tr('Already registered? Log In') : tr('Create an account')}
         </Link>
-        <Link href="/welcome" replace style={styles.link}>{tr('Back to welcome')}</Link>
-      </>}
+        <Link href="/welcome" replace style={local.back}>{tr('Back')}</Link>
+      </View>}
     </AuthPage>
   );
 }
+
+const useLocalStyles = makeStyles(t => ({
+  head: { alignItems: 'center', gap: 14, paddingBottom: 6 },
+  center: { textAlign: 'center' },
+  hint: { color: t.color.muted, fontSize: t.type.caption, lineHeight: 18, marginTop: -8 },
+  links: { alignItems: 'center', gap: 0, paddingTop: 4 },
+  back: { minHeight: 44, color: t.color.muted, fontSize: 15, fontWeight: '600', paddingVertical: 10, textAlign: 'center' },
+}));

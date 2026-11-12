@@ -34,7 +34,7 @@ test('Both themes share every token key, so no screen can miss a colour in one t
   assert.ok(themes.dark.color.background < '#10', 'dark background is near-black like the logo-on-black file');
 });
 test('Theme preference: System by default, Light/Dark persisted on device, tokens resolved at render time', () => {
-  assert.equal(themeModel.parsePreference(null), 'system'); assert.equal(themeModel.parsePreference('nonsense'), 'system');
+  assert.equal(themeModel.parsePreference(null), 'light'); assert.equal(themeModel.parsePreference('nonsense'), 'light'); assert.equal(themeModel.parsePreference('system'), 'system'); assert.equal(themeModel.DEFAULT_THEME_PREFERENCE, 'light');
   assert.equal(themeModel.parsePreference('dark'), 'dark'); assert.equal(themeModel.parsePreference('light'), 'light');
   assert.equal(themeModel.resolveScheme('system', 'dark'), 'dark'); assert.equal(themeModel.resolveScheme('system', null), 'light');
   assert.equal(themeModel.resolveScheme('light', 'dark'), 'light'); assert.equal(themeModel.resolveScheme('dark', 'light'), 'dark');
