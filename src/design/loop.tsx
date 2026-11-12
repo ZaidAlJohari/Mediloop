@@ -1,26 +1,30 @@
-// The loop is MediLoop's signature: the infinity ribbon from the logo, reused as the loader,
-// the in-content refresh indicator and the progress mark. Pure React Native Animated (native
-// driver), no SVG dependency. Motion respects Reduce Motion and app background state.
-import { useEffect, useState } from 'react';
-import { Animated, Image, Platform, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+// The loop is MediLoop's signature: the infinity ribbon from the logo, reused as the loader, the
+// opening animation and the progress mark. The loader is a sky→mint gradient comet travelling the
+// real figure-eight path (react-native-svg), driven by Reanimated on the UI thread: one shared
+// value, a dash pattern whose period equals the path length (no seam), and a wrap-safe easing.
+// Motion respects Reduce Motion and stops when unmounted or the app is in the background.
+import { useEffect, useId, useMemo } from 'react';
+import { Image, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, { Easing, cancelAnimation, useAnimatedProps, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { makeStyles, useTheme } from './theme';
 import { brand } from './tokens';
 import { useMotion } from './motion';
+import { loopEase, loopGeometry } from './loop-path';
 
 const markSource = require('../../assets/images/mediloop-mark.png');
 const MARK_RATIO = 174 / 360;
+const AnimatedPath = Animated.createAnimatedComponent(Path);
+export const LOOP_PERIOD_MS = 1700;
 
-/** Points along a figure-eight made of two touching circles, starting at the crossing. */
-export function loopPath(radius: number, samples = 48) {
-  const xs: number[] = [], ys: number[] = [], input: number[] = [];
-  for (let i = 0; i <= samples; i++) {
-    const u = i / samples, half = u < 0.5, a = (half ? u : u - 0.5) * 2 * 2 * Math.PI;
-    // Left circle counter-clockwise from angle 0, right circle clockwise from angle pi.
-    xs.push(half ? -radius + radius * Math.cos(a) : radius - radius * Math.cos(a));
-    ys.push(half ? -radius * Math.sin(a) : -radius * Math.sin(a));
-    input.push(u);
-  }
-  return { input, xs, ys };
+/** Sky → mist → mint, left to right, as on the logo ribbon. SVG ids must be unique per page. */
+export function RibbonGradient({ id }: { id: string }) {
+  return <Defs><LinearGradient id={id} x1="0" y1="0" x2="1" y2="0">
+    <Stop offset="0" stopColor={brand.sky} /><Stop offset="0.55" stopColor={brand.mist} /><Stop offset="1" stopColor={brand.mint} />
+  </LinearGradient></Defs>;
+}
+export function useSvgId(prefix: string) {
+  return prefix + useId().replace(/[^a-zA-Z0-9_-]/g, '');
 }
 
 export function BrandMark({ width = 44, style }: { width?: number; style?: StyleProp<ViewStyle> }) {
@@ -36,38 +40,45 @@ export function Wordmark({ size = 21 }: { size?: number }) {
   </Text>;
 }
 
-const TRAIL = [0, 0.035, 0.07, 0.105];
-const TRAIL_COLORS = [brand.sky, brand.mist, brand.mint, brand.mint];
+// Comet layers: a bright head and two fainter, thinner, longer tails sharing the same leading
+// edge, which reads as one tapered ribbon of light.
+const COMET = [
+  { length: 0.7, width: 0.42, opacity: 0.07 },
+  { length: 0.56, width: 0.56, opacity: 0.14 },
+  { length: 0.43, width: 0.7, opacity: 0.28 },
+  { length: 0.31, width: 0.86, opacity: 0.55 },
+  { length: 0.2, width: 1, opacity: 1 },
+] as const;
+function CometLayer({ d, total, stroke, gradient, layer, progress }: {
+  d: string; total: number; stroke: number; gradient: string; layer: typeof COMET[number]; progress: { value: number };
+}) {
+  const seg = total * layer.length;
+  const animatedProps = useAnimatedProps(() => ({ strokeDashoffset: seg - loopEase(progress.value) * total }));
+  return <AnimatedPath d={d} fill="none" stroke={`url(#${gradient})`} strokeWidth={stroke * layer.width} strokeLinecap="round"
+    strokeLinejoin="round" strokeOpacity={layer.opacity} strokeDasharray={[seg, total - seg]} animatedProps={animatedProps} />;
+}
+
 export function LoopLoader({ size = 56, label, style }: { size?: number; label?: string; style?: StyleProp<ViewStyle> }) {
   const { animate } = useMotion();
-  const s = useSStyles();
-  const [progress] = useState(() => new Animated.Value(0));
-  const stroke = Math.max(1.5, size / 28), r = (size - stroke) / 4, dot = Math.max(4, size / 9);
-  const cx = 2 * r + stroke / 2, cy = r + stroke / 2, ring = 2 * r + stroke;
-  const [path] = useState(() => loopPath(r));
+  const t = useTheme(), s = useSStyles();
+  const gradient = useSvgId('loop');
+  const stroke = Math.max(2.5, size / 11);
+  const geo = useMemo(() => loopGeometry(size, 0.46, stroke / 2 + 1), [size, stroke]);
+  const progress = useSharedValue(0);
   useEffect(() => {
-    progress.setValue(0);
-    if (!animate) return;
-    const animation = Animated.loop(Animated.timing(progress, { toValue: 1, duration: 1800, useNativeDriver: Platform.OS !== 'web', isInteraction: false }));
-    animation.start();
-    return () => { animation.stop(); progress.setValue(0); };
+    if (!animate) { cancelAnimation(progress); progress.value = 0; return; }
+    progress.value = 0;
+    progress.value = withRepeat(withTiming(1, { duration: LOOP_PERIOD_MS, easing: Easing.linear }), -1, false);
+    return () => cancelAnimation(progress);
   }, [animate, progress]);
   return <View accessibilityRole="progressbar" accessibilityLabel={label ?? 'Loading'} accessibilityState={{ busy: true }}
     style={[{ alignItems: 'center', gap: 12 }, style]}>
-    <View style={{ width: 4 * r + stroke, height: ring }}>
-      <View style={[s.ring, { width: ring, height: ring, borderRadius: ring / 2, borderWidth: stroke, left: 0, top: 0 }]} />
-      <View style={[s.ring, { width: ring, height: ring, borderRadius: ring / 2, borderWidth: stroke, left: 2 * r, top: 0 }]} />
-      {TRAIL.map((lag, i) => {
-        const d = dot * (1 - i * 0.16);
-        const phase = animate ? Animated.modulo(Animated.add(progress, 1 - lag), 1) : progress;
-        return <Animated.View key={i} style={[s.dot, {
-          left: cx - d / 2, top: cy - d / 2, width: d, height: d, borderRadius: d / 2, backgroundColor: TRAIL_COLORS[i],
-          opacity: animate ? 1 - i * 0.2 : i === 0 ? 1 : 0,
-          transform: [{ translateX: phase.interpolate({ inputRange: path.input, outputRange: path.xs }) },
-            { translateY: phase.interpolate({ inputRange: path.input, outputRange: path.ys }) }],
-        }]} />;
-      }).reverse()}
-    </View>
+    <Svg width={geo.width} height={geo.height} accessible={false}>
+      <RibbonGradient id={gradient} />
+      <Path d={geo.d} fill="none" stroke={animate ? t.color.accentBorder : `url(#${gradient})`} strokeWidth={stroke * (animate ? 0.55 : 1)}
+        strokeLinejoin="round" strokeLinecap="round" />
+      {animate && COMET.map((layer, i) => <CometLayer key={i} d={geo.d} total={geo.length} stroke={stroke} gradient={gradient} layer={layer} progress={progress} />)}
+    </Svg>
     {label && <Text style={s.label}>{label}</Text>}
   </View>;
 }
@@ -91,8 +102,6 @@ export function LoopProgress({ value, max, label, detail }: { value: number; max
 
 const useSStyles = makeStyles(t => ({
   word: { color: t.color.wordmark, fontWeight: '700', letterSpacing: -0.4 },
-  ring: { position: 'absolute', borderColor: t.color.accentBorder },
-  dot: { position: 'absolute' },
   label: { color: t.color.muted, fontSize: t.type.caption, lineHeight: 18 },
   progressHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' },
   progressLabel: { color: t.color.text, fontSize: 14, fontWeight: '600' },

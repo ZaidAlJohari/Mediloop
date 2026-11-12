@@ -71,10 +71,14 @@ Rules:
 ## The loop: our signature
 
 The infinity ribbon is the one recurring gesture:
-- **`LoopLoader`** (`src/design/loop.tsx`): small dots travel the figure-eight. Used for session start,
-  measures, Medi AI conversations, Nearby search, Health and Profile loading, and the in-content refresh on
-  Home. It uses the core Animated API with the native driver (no SVG dependency). It stops on unmount and
-  shows a still dot when Reduce Motion is on or the app is in the background.
+- **`LoopLoader`** (`src/design/loop.tsx`): a sky→mint gradient "comet" travels the real figure-eight path
+  over a faint track. It's drawn with `react-native-svg` and animated by Reanimated on the UI thread: one
+  shared value drives the dash offset of five stacked strokes (a bright round head and progressively
+  thinner, fainter tails), so the trail is one continuous tapered ribbon of light with no dots to jump
+  between. The dash period equals the path length and the easing (`loopEase`) matches position and speed
+  at the wrap, so the loop never jumps; speed eases gently (slower through the crossing) but never stops.
+  Geometry is in `src/design/loop-path.ts` (unit-tested). With Reduce Motion on, or with the app in the
+  background, it shows the still gradient ribbon; the animation is cancelled on unmount.
 - **`LoopProgress`**: a slim sky track with a mint end-cap. Only for factual counts (it's planned for the
   Medi AI daily allowance), **never for health "goals"** we haven't agreed with a clinician.
 - **Small details**: mint loop dots mark appointment days in the week strip and the active web tab, and the

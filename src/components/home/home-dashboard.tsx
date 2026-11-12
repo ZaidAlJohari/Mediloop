@@ -1,4 +1,4 @@
-import { UpcomingAppointments, useUpcomingAppointments } from '@/features/appointments/upcoming-appointments';
+import { UpcomingAppointments, useUpcomingAppointments, type UpcomingState } from '@/features/appointments/upcoming-appointments';
 import { EmergencyContacts } from '@/components/safety/emergency-contacts';
 import { router } from 'expo-router';
 import { RefreshControl, ScrollView, Text, View, useWindowDimensions } from 'react-native';
@@ -61,12 +61,15 @@ function Shortcut({ title, icon, onPress }: { title: string; icon: IconName; onP
 export function HomeDashboard({ userId }: { userId: string }) {
   return <DashboardView data={useDashboard(userId)} />;
 }
-export function DashboardView({ data }: { data: ReturnType<typeof useDashboard> }) {
+// `appointments` can be supplied (e.g. labelled SAMPLE data in a design preview); otherwise the
+// signed-in user's own saved appointments are loaded.
+export function DashboardView({ data, appointments: supplied }: { data: ReturnType<typeof useDashboard>; appointments?: UpcomingState }) {
   const { width, fontScale } = useWindowDimensions();
   const t = useTheme(), s = useSStyles(), ui = useUI();
   const columns = fontScale > 1.3 || width < 370 ? 1 : width >= 900 ? 3 : 2;
   const insets = useSafeAreaInsets();
-  const appointments = useUpcomingAppointments(data.now);
+  const loaded = useUpcomingAppointments(data.now);
+  const appointments = supplied ?? loaded;
   const rows = dashboardRows(Object.keys(HEALTH_METRICS) as HealthMetricType[], columns);
   const day = daySummary({ now: data.now, appointments: appointments.rows, appointmentsPhase: appointments.phase,
     history: data.healthError ? null : data.health?.history ?? null });

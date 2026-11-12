@@ -8,6 +8,7 @@ const model = await loadTypeScript(new URL('../src/features/home/dashboard-model
 const chat = await loadTypeScript(new URL('../src/features/medi-ai/chat-presentation.ts', import.meta.url));
 
 const { themes } = await loadTypeScript(new URL('../src/design/tokens.ts', import.meta.url));
+const { loopGeometry, cometDash, loopEase } = await loadTypeScript(new URL('../src/design/loop-path.ts', import.meta.url));
 const themeModel = await loadTypeScript(new URL('../src/design/theme-model.ts', import.meta.url));
 const lum = hex => { const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
 const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
@@ -84,8 +85,25 @@ test('Medi AI contextual entry can only prefill fixed generic text, never appoin
   const screen = read('src/features/medi-ai/chat-screen.tsx');
   assert.match(screen, /conversationId \? null : starterText\(starter\)/);
 });
-test('Loop motif respects Reduce Motion and is the shared loader', () => {
+test('Loop loader: Reanimated on the UI thread along the real SVG path, Reduce Motion and cleanup', () => {
   const loop = read('src/design/loop.tsx');
-  assert.match(loop, /if \(!animate\) return/); assert.match(loop, /animation\.stop\(\)/); assert.match(loop, /isInteraction: false/);
+  assert.match(loop, /from 'react-native-reanimated'/); assert.match(loop, /useAnimatedProps/); assert.match(loop, /from 'react-native-svg'/);
+  assert.match(loop, /if \(!animate\) \{ cancelAnimation\(progress\)/); assert.match(loop, /return \(\) => cancelAnimation\(progress\)/);
+  assert.match(loop, /LinearGradient/); assert.doesNotMatch(loop, /Animated\.modulo|translateX/);
   assert.match(read('src/design/primitives.tsx'), /LoopLoader/); assert.match(read('src/components/auth/auth-ui.tsx'), /LoopLoader/);
+});
+test('Loop path is closed, its dash period equals its length, and the easing wraps without a jump', () => {
+  const path = loopGeometry(120, 0.46, 6);
+  assert.match(path.d, /^M[\d.]+ [\d.]+(L[\d.]+ [\d.]+)+Z$/);
+  const pts = [...path.d.matchAll(/[ML]([\d.]+) ([\d.]+)/g)].map(m => [+m[1], +m[2]]);
+  assert.deepEqual(pts[0], pts.at(-1), 'starts and ends at the crossing');
+  let len = 0; for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  assert.ok(Math.abs(len - path.length) < 1e-6);
+  for (const [x, y] of pts) assert.ok(x >= 6 - 1e-9 && x <= 114 + 1e-9 && y >= 6 - 1e-9 && y <= path.height - 6 + 1e-9, 'stays inside padding');
+  const a = cometDash(path.length, 30, 0), b = cometDash(path.length, 30, 1);
+  assert.equal(a.dasharray[0] + a.dasharray[1], path.length); assert.equal(((a.offset - b.offset) % path.length + path.length) % path.length, 0);
+  assert.equal(loopEase(0), 0); assert.ok(Math.abs(loopEase(1) - 1) < 1e-12);
+  const slope = t => (loopEase(t + 1e-6) - loopEase(t)) / 1e-6;
+  assert.ok(Math.abs(slope(0) - slope(1 - 1e-6)) < 1e-3, 'same speed either side of the wrap');
+  for (let t = 0; t < 1; t += 0.01) assert.ok(slope(t) > 0.5, 'never stops or reverses');
 });
