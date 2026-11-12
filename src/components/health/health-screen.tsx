@@ -4,10 +4,11 @@ import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-na
 import { LoopLoader } from '@/design/loop';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Icon, PageHeader, SectionHeader, SourceBadge } from '@/design/primitives';
-import { FEATURE_ICONS, METRIC_ICONS } from '@/design/ux-model';
+import { Chip, Icon, PageHeader, SectionHeader, SourceBadge } from '@/design/primitives';
+import { TrendChart } from '@/components/health/trend-chart';
+import { CHART_ICON, FEATURE_ICONS, METRIC_ICONS } from '@/design/ux-model';
 import { makeStyles, useTheme } from '@/design/theme';
-import { useMotion, useSuccessFeedback } from '@/design/motion';
+import { MotionPressable, useMotion, useSuccessFeedback } from '@/design/motion';
 import { ActionButton, Feedback, useAuthStyles } from '@/components/auth/auth-ui';
 import { MeasurementForm } from '@/components/health/measurement-form';
 import { measurementText } from '@/features/health/measurement-validation';
@@ -22,6 +23,26 @@ function Reading({ row }: { row: HealthMeasurement }) {
     <Text style={styles.value}>{measurementText(row)}</Text>
     <Text style={common.subtitle}>{formatDateTime(row.recorded_at)}</Text>
     <SourceBadge source={row.source} />
+  </>;
+}
+
+// Trends for each recorded measurement type, plus honest placeholders for not-yet-connected data.
+function TrendsSection({ userId }: { userId: string }) {
+  const t = useTheme(), styles = useStylesStyles(), common = useAuthStyles();
+  const [metric, setMetric] = useState<HealthMetricType>('weight');
+  return <>
+    <SectionHeader title={tr('Trends')} icon={CHART_ICON} />
+    <View accessibilityRole="radiogroup" accessibilityLabel={tr('Measurement to chart')} style={styles.chips}>
+      {(Object.keys(HEALTH_METRICS) as HealthMetricType[]).map(m => <MotionPressable key={m} accessibilityRole="radio" accessibilityState={{ checked: metric === m }}
+        onPress={() => setMetric(m)} style={[styles.chip, metric === m && { borderColor: t.metric[m].accent, backgroundColor: t.metric[m].surface }]}>
+        <Icon name={METRIC_ICONS[m]} size={14} color={t.metric[m].accent} /><Text style={[styles.chipText, metric === m && { color: t.metric[m].accent }]}>{metricLabel(m)}</Text>
+      </MotionPressable>)}
+    </View>
+    <View style={styles.card}><TrendChart key={metric} userId={userId} metric={metric} /></View>
+    {([['Sleep', 'moon'], ['Activity', 'zap']] as const).map(([name, icon]) => <View key={name} style={[styles.card, styles.disabled]} accessibilityState={{ disabled: true }}>
+      <View style={styles.metricTitle}><Icon name={icon} size={18} color={t.color.muted} /><Text style={[styles.heading, { flexShrink: 1 }]}>{tr(name)}</Text><Chip label={tr('COMING SOON')} /></View>
+      <Text style={common.subtitle}>{tr('Connect Apple Health to see this. Not available yet; no data is shown.')}</Text>
+    </View>)}
   </>;
 }
 
@@ -74,6 +95,7 @@ export function HealthScreenContent({ userId }: { userId: string }) {
                     </>}
                   </View>;
                 })}
+                <TrendsSection userId={userId} />
                 <SectionHeader title={tr('Measurement History')} icon="clock" />
                 {!health.snapshot.history.length && <Text style={common.subtitle}>{tr('No measurements yet. Add your first measurement above.')}</Text>}
                 {health.snapshot.history.map((row) => (
@@ -111,4 +133,8 @@ const useStylesStyles = makeStyles(t => ({
   actions: { flexDirection: 'row', gap: 12 },
   action: { flex: 1 },
   loading: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, borderRadius: t.radius.pill, borderWidth: 1, borderColor: t.color.border, backgroundColor: t.color.surface },
+  chipText: { color: t.color.text, fontSize: 13, fontWeight: '600' },
+  disabled: { opacity: 0.8 },
 }));

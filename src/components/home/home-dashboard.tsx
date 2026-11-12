@@ -1,6 +1,9 @@
 import { UpcomingAppointments, useUpcomingAppointments, type UpcomingState } from '@/features/appointments/upcoming-appointments';
 import { EmergencyContacts } from '@/components/safety/emergency-contacts';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { Sparkline } from '@/components/health/trend-chart';
+import { fetchRecent } from '@/features/health/health-service';
 import { RefreshControl, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -17,7 +20,7 @@ import { tr } from '@/i18n';
 function addReading(metric?: HealthMetricType) {
   router.navigate({ pathname: '/health', params: { add: String(Date.now()), ...(metric ? { metric } : {}) } });
 }
-function MetricCard({ metric, row }: { metric: HealthMetricType; row?: HealthMeasurement }) {
+function MetricCard({ metric, row, recent }: { metric: HealthMetricType; row?: HealthMeasurement; recent?: readonly HealthMeasurement[] }) {
   const t = useTheme(), s = useSStyles(), ui = useUI();
   return <PressableCard label={row ? tr('View {metric} in Health', { metric: metricLabel(metric) }) : tr('Add {metric}', { metric: metricLabel(metric) })}
     onPress={() => row ? router.navigate('/health') : addReading(metric)} style={s.metricCard}>
@@ -25,6 +28,7 @@ function MetricCard({ metric, row }: { metric: HealthMetricType; row?: HealthMea
     <Text style={s.metricName}>{metricLabel(metric)}</Text>
     {row ? <>
       <Text style={s.reading}>{readingValue(row)} <Text style={s.unit}>{row.unit}</Text></Text>
+      {!!recent && <Sparkline rows={recent} metric={metric} />}
       <Text style={ui.caption}>{formatDateTime(row.recorded_at)}</Text>
     </> : <>
       <Text style={s.noReading}>{tr('No reading yet')}</Text>
@@ -60,12 +64,22 @@ function Shortcut({ title, icon, onPress }: { title: string; icon: IconName; onP
     <View style={s.shortcutIcon}><Icon name={icon} size={18} /></View><Text style={s.shortcutText}>{title}</Text>
   </PressableCard>;
 }
+// Last 30 days for the sparklines; any failure just hides them (the latest values still show).
+function useRecentReadings(userId: string) {
+  const [rows, setRows] = useState<HealthMeasurement[] | undefined>(undefined);
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    fetchRecent(userId).then(r => { if (active) setRows(r); }).catch(() => { if (active) setRows(undefined); });
+    return () => { active = false; };
+  }, [userId]));
+  return rows;
+}
 export function HomeDashboard({ userId }: { userId: string }) {
-  return <DashboardView data={useDashboard(userId)} />;
+  return <DashboardView data={useDashboard(userId)} recent={useRecentReadings(userId)} />;
 }
 // `appointments` can be supplied (e.g. labelled SAMPLE data in a design preview); otherwise the
 // signed-in user's own saved appointments are loaded.
-export function DashboardView({ data, appointments: supplied }: { data: ReturnType<typeof useDashboard>; appointments?: UpcomingState }) {
+export function DashboardView({ data, appointments: supplied, recent }: { data: ReturnType<typeof useDashboard>; appointments?: UpcomingState; recent?: readonly HealthMeasurement[] }) {
   const { width, fontScale } = useWindowDimensions();
   const t = useTheme(), s = useSStyles(), ui = useUI();
   const columns = fontScale > 1.3 || width < 370 ? 1 : width >= 900 ? 3 : 2;
@@ -122,7 +136,7 @@ export function DashboardView({ data, appointments: supplied }: { data: ReturnTy
               <View style={s.grid}>
                 {rows.map((metrics) => <View key={metrics[0]} style={s.metricRow}>
                   {metrics.map((metric) => <MetricCard key={metric} metric={metric}
-                    row={data.health?.latest.find((row) => row.metric_type === metric)} />)}
+                    row={data.health?.latest.find((row) => row.metric_type === metric)} recent={recent} />)}
                 </View>)}
               </View>
             </>}

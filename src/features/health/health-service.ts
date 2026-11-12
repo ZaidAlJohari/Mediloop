@@ -93,6 +93,29 @@ async function deleteMeasurementRequest(userId: string, row: HealthMeasurement) 
 }
 
 const snapshotCache = createSnapshotCache<Awaited<ReturnType<typeof readHealth>>>();
+export const SERIES_LIMIT = 500;
+/**
+ * Readings for one metric in a time range, oldest first, for charts. Bounded to the most recent
+ * SERIES_LIMIT readings (truncated = true when older ones exist and are not shown).
+ */
+export async function fetchSeries(userId: string, metric: HealthMetricType, since: Date | null) {
+  const { client } = await userClient(userId);
+  let query = client.from('health_measurements').select('*').eq('user_id', userId).eq('metric_type', metric);
+  if (since) query = query.gte('recorded_at', since.toISOString());
+  const { data, error } = await withTimeout((signal) => query.order('recorded_at', { ascending: false }).order('id', { ascending: false })
+    .limit(SERIES_LIMIT + 1).abortSignal(signal));
+  if (error) throw new Error('Chart data could not load');
+  const rows = (data ?? []) as HealthMeasurement[];
+  return { rows: rows.slice(0, SERIES_LIMIT).reverse(), truncated: rows.length > SERIES_LIMIT };
+}
+/** Last 30 days of readings for Home sparklines (bounded). */
+export async function fetchRecent(userId: string, days = 30) {
+  const { client } = await userClient(userId);
+  const { data, error } = await withTimeout((signal) => client.from('health_measurements').select('*').eq('user_id', userId)
+    .gte('recorded_at', new Date(Date.now() - days * 86400000).toISOString()).order('recorded_at', { ascending: false }).limit(300).abortSignal(signal));
+  if (error) throw new Error('Recent readings could not load');
+  return (data ?? []) as HealthMeasurement[];
+}
 export function clearHealthSnapshot(userId?: string) { snapshotCache.clear(userId); }
 export function fetchHealth(userId: string, preferCached = false) {
   return snapshotCache.read(userId, () => readHealth(userId), preferCached);
