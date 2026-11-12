@@ -173,7 +173,8 @@ test('Nearby map failures and web fallback retain list without native web import
 test('Nearby UI hides unsafe contact actions and uses explicit emergency evidence',()=>{
   const card=read('src/features/nearby/place-card.tsx');assert.match(card,/place.phone &&/);assert.match(card,/place.website &&/);assert.match(card,/emergencyCapability === 'yes'/);
   const hub=read('src/features/nearby/emergency-hub.tsx');assert.match(hub,/local emergency services/);assert.doesNotMatch(hub,/\b(?:911|999|998|112)\b/);
-  assert.match(read('src/components/home/home-dashboard.tsx'),/title="Emergency" icon="shield"/);
+  assert.match(read('src/components/home/home-dashboard.tsx'),/<EmergencyContacts \/>/);
+  assert.match(read('src/components/safety/emergency-contacts.tsx'),/pathname:'\/nearby',params:\{emergency:/);
 });
 test('Nearby has no persistent location, logs, analytics or Supabase/AI integration',()=>{
   const source=['nearby-data.ts','nearby-location.ts','nearby-state.ts','use-nearby.ts','nearby-screen.tsx'].map(f=>read('src/features/nearby/'+f)).join('\n');

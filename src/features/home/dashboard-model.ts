@@ -62,9 +62,11 @@ export function relativeDay(when: Date, now: Date) {
   return 'on ' + when.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
 }
 const clock = (d: Date) => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-export function daySummary({ now, appointments, appointmentsPhase, history, metricLabel }: {
+// Counts and times only: the appointments themselves are listed in "Upcoming" and reading values in
+// "Latest measures", so the brief never repeats a provider name or a reading value.
+export function daySummary({ now, appointments, appointmentsPhase, history }: {
   now: Date; appointments: readonly DayAppointment[]; appointmentsPhase: 'loading' | 'ready' | 'error';
-  history: readonly HealthMeasurement[] | null; metricLabel: (metric: HealthMeasurement['metric_type']) => string;
+  history: readonly HealthMeasurement[] | null;
 }): DayLine[] {
   const lines: DayLine[] = [];
   const upcoming = appointments.filter(a => new Date(a.starts_at) >= now).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
@@ -72,22 +74,18 @@ export function daySummary({ now, appointments, appointmentsPhase, history, metr
   let appointmentText: string;
   if (appointmentsPhase === 'loading') appointmentText = 'Checking your appointments…';
   else if (appointmentsPhase === 'error') appointmentText = 'Your appointments could not load right now.';
-  else if (today.length) {
-    const first = today[0], where = first.facility?.trim() ? ', ' + first.facility.trim() : '';
-    appointmentText = today.length === 1 ? `Today you see ${first.provider} at ${clock(new Date(first.starts_at))}${where}.`
-      : `You have ${today.length} appointments today. First: ${first.provider} at ${clock(new Date(first.starts_at))}${where}.`;
-  } else if (upcoming.length) {
-    const next = new Date(upcoming[0].starts_at);
-    appointmentText = `Nothing booked today. Next: ${upcoming[0].provider}, ${relativeDay(next, now)} at ${clock(next)}.`;
-  } else appointmentText = 'No upcoming appointments saved.';
+  else if (today.length === 1) appointmentText = `One appointment today, at ${clock(new Date(today[0].starts_at))}.`;
+  else if (today.length) appointmentText = `${today.length} appointments today. The first is at ${clock(new Date(today[0].starts_at))}.`;
+  else if (upcoming.length) appointmentText = `Nothing booked today. Your next appointment is ${relativeDay(new Date(upcoming[0].starts_at), now)}.`;
+  else appointmentText = 'No upcoming appointments saved.';
   lines.push({ key: 'appointments', icon: 'calendar', text: appointmentText });
   if (history) {
     const todayCount = history.filter(r => sameDay(new Date(r.recorded_at), now)).length;
     const last = history[0];
     let text: string;
     if (!last) text = 'No readings recorded yet.';
-    else if (todayCount) text = `You recorded ${todayCount} ${todayCount === 1 ? 'reading' : 'readings'} today. Latest: ${metricLabel(last.metric_type)}, ${readingValue(last)} ${last.unit}.`;
-    else text = `Your last reading was ${metricLabel(last.metric_type)}, ${readingValue(last)} ${last.unit}, ${relativeDay(new Date(last.recorded_at), now)}.`;
+    else if (todayCount) text = `You recorded ${todayCount === 1 ? 'one reading' : todayCount + ' readings'} today.`;
+    else text = `No readings today. Your last one was ${relativeDay(new Date(last.recorded_at), now)}.`;
     lines.push({ key: 'readings', icon: 'activity', text });
   }
   return lines;

@@ -8,7 +8,7 @@ import { Button, Card, Chip, EmptyState, Icon, IconButton, LoadingCards, MediLoo
 import { LoopLoader } from '@/design/loop';
 import { METRIC_ICONS as metricIcons } from '@/design/ux-model';
 import { theme as t } from '@/design/tokens';
-import { dashboardRows, daySummary, greeting, nextAppointment, readingValue, recentActivity, relativeDay, snapshotState } from '@/features/home/dashboard-model';
+import { dashboardRows, daySummary, greeting, nextAppointment, readingValue, snapshotState } from '@/features/home/dashboard-model';
 import { useDashboard } from '@/features/home/use-dashboard';
 import { HEALTH_METRICS, type HealthMeasurement, type HealthMetricType } from '@/types/health-measurement';
 
@@ -31,12 +31,11 @@ function MetricCard({ metric, row }: { metric: HealthMetricType; row?: HealthMea
 }
 // Medi AI appears where it helps: before a saved appointment it offers to draft questions.
 // Only a fixed, generic starter is prefilled; appointment details never leave this screen.
-export function MediAIEntry({ upcoming, now }: { upcoming: ReturnType<typeof nextAppointment>; now: Date }) {
-  if (upcoming) {
-    const when = new Date(upcoming.starts_at);
+export function MediAIEntry({ hasUpcoming }: { hasUpcoming: boolean }) {
+  if (hasUpcoming) {
     return <Card style={s.aiCard}>
       <Text style={ui.eyebrow}>BEFORE YOUR APPOINTMENT</Text>
-      <Text style={s.aiTitle}>{upcoming.provider}, {relativeDay(when, now)}</Text>
+      <Text style={s.aiTitle}>Questions for your next visit?</Text>
       <Text style={ui.body}>Write down what you want to ask while it is fresh. Medi AI can help you shape your questions. It does not see your appointment.</Text>
       <View style={s.actions}>
         <Button title="Draft questions" icon="edit-3" onPress={() => router.push({ pathname: '/ai-chat', params: { starter: 'visit' } })} />
@@ -65,9 +64,8 @@ export function DashboardView({ data }: { data: ReturnType<typeof useDashboard> 
   const insets = useSafeAreaInsets();
   const appointments = useUpcomingAppointments(data.now);
   const rows = dashboardRows(Object.keys(HEALTH_METRICS) as HealthMetricType[], columns);
-  const recent = recentActivity(data.health?.history ?? []);
   const day = daySummary({ now: data.now, appointments: appointments.rows, appointmentsPhase: appointments.phase,
-    history: data.healthError ? null : data.health?.history ?? null, metricLabel: m => HEALTH_METRICS[m].label.toLowerCase() });
+    history: data.healthError ? null : data.health?.history ?? null });
   const upcoming = appointments.phase === 'ready' ? nextAppointment(appointments.rows, data.now) : null;
   const refreshing = data.loading && !!data.health;
   return <SafeAreaView edges={['top', 'left', 'right']} style={s.screen}>
@@ -80,6 +78,7 @@ export function DashboardView({ data }: { data: ReturnType<typeof useDashboard> 
           <Text accessibilityRole="header" style={s.greeting}>{greeting(data.profile?.full_name, data.now)}.</Text>
           {data.profileError && <Text style={ui.caption}>Your profile name could not be loaded. Pull down to retry.</Text>}
         </View>
+        <UpcomingAppointments now={data.now} appointments={appointments} />
         {refreshing && <LoopLoader size={36} label="Refreshing your day" style={s.refresh} />}
         <View style={s.brief}>
           <View style={s.briefRule} />
@@ -91,7 +90,7 @@ export function DashboardView({ data }: { data: ReturnType<typeof useDashboard> 
             {data.healthError && <Text style={ui.caption}>Your readings could not load. Pull down to retry.</Text>}
           </View>
         </View>
-        <MediAIEntry upcoming={upcoming} now={data.now} />
+        <MediAIEntry hasUpcoming={!!upcoming} />
         <View style={s.section}>
           <SectionHeader title="Shortcuts" />
           <View style={s.shortcuts}>
@@ -99,10 +98,8 @@ export function DashboardView({ data }: { data: ReturnType<typeof useDashboard> 
             <Shortcut title="Nearby care" icon="map-pin" onPress={() => router.navigate('/nearby')} />
             <Shortcut title="Medical Vault" icon="lock" onPress={() => router.navigate('/medical-vault')} />
             <Shortcut title="Appointments" icon="calendar" onPress={() => router.navigate('/appointments')} />
-            <Shortcut title="Emergency" icon="shield" onPress={() => router.navigate({ pathname: '/nearby', params: { emergency: String(Date.now()) } })} />
           </View>
         </View>
-        <UpcomingAppointments now={data.now} appointments={appointments} />
         <View style={s.section}>
           <SectionHeader title="Latest measures" action={data.loading ? 'Refreshing…' : 'Refresh'} onPress={data.refresh} />
           <Text style={ui.caption}>Your most recent recorded values. MediLoop does not interpret them.</Text>
@@ -121,21 +118,6 @@ export function DashboardView({ data }: { data: ReturnType<typeof useDashboard> 
             </>}
         </View>
         <EmergencyContacts />
-        <View style={s.section}>
-          <SectionHeader title="Recent activity" action="View history" onPress={() => router.navigate('/health')} />
-          {data.healthError ? <Text style={ui.body}>Activity is unavailable until your measurements reload.</Text> :
-            !data.health ? <Text style={ui.body}>Loading recent activity…</Text> :
-              !recent.length ? <Card><Text style={ui.body}>Your timeline starts with your first reading.</Text></Card> :
-                <Card style={{ paddingVertical: 4 }}>{recent.map((row, index) => <View key={row.id}
-                  style={[s.activity, index > 0 && s.activityBorder]}>
-                  <View style={[s.activityIcon, { backgroundColor: t.metric[row.metric_type].surface }]}><Icon name={metricIcons[row.metric_type]} color={t.metric[row.metric_type].accent} size={17} /></View>
-                  <View style={{ flex: 1, gap: 4 }}>
-                    <View style={s.row}><Text style={s.metricName}>{HEALTH_METRICS[row.metric_type].label}</Text><SourceBadge source={row.source} /></View>
-                    <Text style={s.activityValue}>{readingValue(row)} {row.unit}</Text>
-                    <Text style={ui.caption}>{new Date(row.recorded_at).toLocaleString()}</Text>
-                  </View>
-                </View>)}</Card>}
-        </View>
         <Card style={s.sources}>
           <View style={s.inline}><Icon name="edit-3" size={18} /><View style={{ flex: 1 }}><Text style={s.metricName}>Data sources</Text><Text style={ui.caption}>Manual entry</Text></View></View>
           <Chip label="AVAILABLE" accent />
@@ -179,10 +161,6 @@ const s = StyleSheet.create({
   shortcut: { flexGrow: 1, flexBasis: 150, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingHorizontal: 14 },
   shortcutIcon: { width: 32, height: 32, borderRadius: 16, backgroundColor: t.color.accentSurface, alignItems: 'center', justifyContent: 'center' },
   shortcutText: { color: t.color.text, fontSize: 15, fontWeight: '600', flexShrink: 1 },
-  activity: { paddingVertical: 16, flexDirection: 'row', gap: 12 },
-  activityBorder: { borderTopWidth: 1, borderColor: t.color.border },
-  activityIcon: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
-  activityValue: { color: t.color.text, fontSize: 18, fontWeight: '600' },
   sources: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, alignItems: 'center', justifyContent: 'space-between', padding: 18 },
   footer: { color: t.color.muted, fontSize: 13, textAlign: 'center' },
 });

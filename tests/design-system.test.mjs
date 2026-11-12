@@ -31,25 +31,36 @@ test('Palette comes from the logo and avoids the generic purple AI look', () => 
   for (const hex of all) { const h = hue(hex); assert.ok(h === null || h < 255 || h > 330, `${hex} is purple/violet (${h})`); }
   assert.doesNotMatch(read('src/components/home/home-dashboard.tsx'), /violet|sparkle|✨|cpu/);
 });
-test('Your day uses only saved records and says plainly when data is missing', () => {
-  const now = new Date(2026, 10, 12, 9, 0), label = m => m.replace(/_/g, ' ');
-  const none = model.daySummary({ now, appointments: [], appointmentsPhase: 'ready', history: [], metricLabel: label });
+test('Your day uses only saved records, says plainly when data is missing, and never repeats values', () => {
+  const now = new Date(2026, 10, 12, 9, 0);
+  const none = model.daySummary({ now, appointments: [], appointmentsPhase: 'ready', history: [] });
   assert.deepEqual(none.map(l => l.text), ['No upcoming appointments saved.', 'No readings recorded yet.']);
   const appt = (h, d = 12, provider = 'Dr Test') => ({ provider, facility: 'Clinic', starts_at: new Date(2026, 10, d, h, 30).toISOString() });
-  const today = model.daySummary({ now, appointments: [appt(15), appt(11, 12, 'Dr Early')], appointmentsPhase: 'ready', history: null, metricLabel: label });
-  assert.equal(today.length, 1); assert.match(today[0].text, /^You have 2 appointments today\. First: Dr Early at .*, Clinic\.$/);
-  const later = model.daySummary({ now, appointments: [appt(10, 13)], appointmentsPhase: 'ready', history: null, metricLabel: label });
-  assert.match(later[0].text, /^Nothing booked today\. Next: Dr Test, tomorrow at /);
-  const past = model.daySummary({ now, appointments: [appt(8)], appointmentsPhase: 'ready', history: null, metricLabel: label });
+  const today = model.daySummary({ now, appointments: [appt(15), appt(11, 12, 'Dr Early')], appointmentsPhase: 'ready', history: null });
+  assert.equal(today.length, 1); assert.match(today[0].text, /^2 appointments today\. The first is at 11:30/);
+  assert.doesNotMatch(today[0].text, /Dr|Clinic/);
+  assert.match(model.daySummary({ now, appointments: [appt(15)], appointmentsPhase: 'ready', history: null })[0].text, /^One appointment today, at 3:30/);
+  const later = model.daySummary({ now, appointments: [appt(10, 13)], appointmentsPhase: 'ready', history: null });
+  assert.equal(later[0].text, 'Nothing booked today. Your next appointment is tomorrow.');
+  const past = model.daySummary({ now, appointments: [appt(8)], appointmentsPhase: 'ready', history: null });
   assert.equal(past[0].text, 'No upcoming appointments saved.');
-  assert.equal(model.daySummary({ now, appointments: [], appointmentsPhase: 'error', history: null, metricLabel: label })[0].text, 'Your appointments could not load right now.');
+  assert.equal(model.daySummary({ now, appointments: [], appointmentsPhase: 'error', history: null })[0].text, 'Your appointments could not load right now.');
   const bp = { id: '1', metric_type: 'blood_pressure', systolic: 120, diastolic: 80, value: null, unit: 'mmHg', recorded_at: new Date(2026, 10, 10, 8).toISOString(), source: 'manual' };
-  const r = model.daySummary({ now, appointments: [], appointmentsPhase: 'ready', history: [bp], metricLabel: label });
-  assert.match(r[1].text, /^Your last reading was blood pressure, 120 \/ 80 mmHg, on /);
-  const t2 = model.daySummary({ now, appointments: [], appointmentsPhase: 'ready', history: [{ ...bp, recorded_at: new Date(2026, 10, 12, 7).toISOString() }], metricLabel: label });
-  assert.equal(t2[1].text, 'You recorded 1 reading today. Latest: blood pressure, 120 / 80 mmHg.');
+  const r = model.daySummary({ now, appointments: [], appointmentsPhase: 'ready', history: [bp] });
+  assert.match(r[1].text, /^No readings today\. Your last one was on /);
+  const t2 = model.daySummary({ now, appointments: [], appointmentsPhase: 'ready', history: [{ ...bp, recorded_at: new Date(2026, 10, 12, 7).toISOString() }] });
+  assert.equal(t2[1].text, 'You recorded one reading today.');
+  for (const line of [...r, ...t2]) assert.doesNotMatch(line.text, /120|mmHg/);
   assert.equal(model.nextAppointment([appt(8), appt(10, 14)], now).starts_at, appt(10, 14).starts_at);
   assert.equal(model.nextAppointment([], now), null);
+});
+test('Home shows each thing once: Upcoming under the greeting, no Recent activity, one Emergency entry', () => {
+  const home = read('src/components/home/home-dashboard.tsx');
+  assert.ok(home.indexOf('<UpcomingAppointments') < home.indexOf('Your day'), 'Upcoming sits directly under the greeting');
+  assert.doesNotMatch(home, /Recent activity|recentActivity/);
+  assert.doesNotMatch(home, /title="Emergency"/);
+  assert.match(home, /<EmergencyContacts \/>/);
+  assert.match(read('src/features/appointments/upcoming-appointments.tsx'), />Upcoming</);
 });
 test('Medi AI contextual entry can only prefill fixed generic text, never appointment data', () => {
   assert.equal(chat.starterText('visit'), chat.STARTER_PROMPTS[1].text); assert.equal(chat.starterText('nope'), null); assert.equal(chat.starterText(['visit']), null);

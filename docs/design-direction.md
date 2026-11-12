@@ -63,19 +63,21 @@ The infinity ribbon is the one recurring gesture:
 
 ## Home: "your day", not a dashboard
 
-Home now reads top to bottom like a morning note:
+Home reads top to bottom like a morning note, and **each thing appears once**:
 1. Date eyebrow and bold greeting ("Good morning, Zaid.").
-2. **Your day**: sentences built by `daySummary()` (`src/features/home/dashboard-model.ts`) only from
-   saved records: today's or the next appointment, and today's or the last reading. When something is
-   missing it says so ("No readings recorded yet."). Nothing is estimated, interpreted or invented, and
-   this is unit-tested.
-3. **Medi AI in context**: if an appointment is coming up, the card says "Before your appointment" and offers
-   *Draft questions*. That opens a new chat with a fixed, generic starter text in the draft box. The
+2. **Upcoming**: the week strip and your next saved appointments, directly under the greeting (as on `main`).
+3. **Your day**: one or two sentences from `daySummary()` (`src/features/home/dashboard-model.ts`) with
+   counts and times only, e.g. "One appointment today, at 10:30 AM." and "No readings today. Your last one was
+   yesterday." It never repeats a provider name or a reading value, because those are listed in Upcoming and
+   Latest measures. Missing data is said plainly. This is unit-tested.
+4. **Medi AI in context**: if an appointment is coming up, the card asks "Questions for your next visit?" and
+   offers *Draft questions*. That opens a new chat with a fixed, generic starter in the draft box. The
    appointment details are **not** sent to Medi AI, and nothing is sent until the user taps Send. With no
-   appointment, the card offers help with "a term on a report you don't recognise". No sparkles, no robot
-   icon, no purple.
-4. Shortcuts (Add reading, Nearby care, Vault, Appointments, Emergency), the week strip, latest measures,
-   UAE emergency contacts and recent activity, in that order.
+   appointment, the card offers help with "a term on a report you don't recognise".
+5. Shortcuts (Add reading, Nearby care, Medical Vault, Appointments).
+6. **Latest measures**: the only place on Home where reading values appear.
+7. **UAE emergency contacts**: the single Emergency entry on Home (the duplicate shortcut was removed).
+8. Data sources. "Recent activity" was removed from Home; the full history lives in Health.
 
 ## Components
 
