@@ -10,3 +10,9 @@ enabled = true
 # expiry, revocation, selected sections only, rate limits). No JWT is expected.
 verify_jwt = false
 entrypoint = "./functions/passport-view/index.js"
+
+[functions.delete-account]
+enabled = true
+# Authenticate in the handler via Supabase Auth (as medi-ai); modern API keys are not JWTs.
+verify_jwt = false
+entrypoint = "./functions/delete-account/index.js"

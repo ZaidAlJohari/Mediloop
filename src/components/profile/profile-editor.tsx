@@ -20,6 +20,7 @@ import { useProfile } from '@/features/profile/use-profile';
 import { FEATURE_ICONS } from '@/design/ux-model';
 import { tr, trValue } from '@/i18n';
 import { DateField } from '@/design/date-picker';
+import { DeleteAccountSection } from '@/features/account/delete-account-section';
 
 export function ChoiceField({ label, value, options, onChange, disabled, error }: {
   label: string; value: string; options: readonly { value: string; label: string }[];
@@ -171,6 +172,7 @@ export function ProfileEditor() {
       <Text style={styles.subtitle}>{session?.user.email}</Text>
       {!!signOutError && <Feedback message={signOutError} error />}
       <ActionButton title={tr('Sign Out')} icon="log-out" secondary onPress={handleSignOut} loading={signingOut} disabled={saving} />
+      <DeleteAccountSection disabled={saving || signingOut} />
       </Card>
       <LegalLinks />
     </View></ScrollView></KeyboardAvoidingView></SafeAreaView>
