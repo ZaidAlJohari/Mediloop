@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { OpeningIntro } from '@/design/intro';
+import { NotificationRouter } from '@/features/appointments/notification-router';
 import { MotionProvider, useMotion } from '@/design/motion';
 import { ThemeProvider, useTheme } from '@/design/theme';
 import { LanguageProvider } from '@/i18n/provider';
@@ -41,5 +42,5 @@ function RootNavigator() {
 }
 
 export default function RootLayout() {
-  return <ThemeProvider><MotionProvider><LanguageProvider><AuthProvider><RootNavigator /></AuthProvider><OpeningIntro /></LanguageProvider></MotionProvider></ThemeProvider>;
+  return <ThemeProvider><MotionProvider><LanguageProvider><AuthProvider><RootNavigator /><NotificationRouter /></AuthProvider><OpeningIntro /></LanguageProvider></MotionProvider></ThemeProvider>;
 }

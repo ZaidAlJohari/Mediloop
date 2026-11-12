@@ -18,6 +18,7 @@ import { appointmentService } from './appointment-service';
 import type { Appointment } from './appointment-model';
 import { draftQuestionsText, EMPTY_FIELDS, LIMITS, move, nextPosition, prepProgress, SYMPTOM_OPTIONS, toggleSymptom, type BringItem, type PrepFields, type Question } from './prep-model';
 import { PrepUnavailable, prepService } from './prep-service';
+import { ReminderCard } from './reminder-card';
 import { tr, trValue } from '@/i18n';
 
 const QUICK_ITEMS = ['ID card', 'Insurance card', 'List of current medicines'] as const;
@@ -89,6 +90,7 @@ export function AppointmentPrepScreen({ userId, appointmentId }: { userId: strin
       <Text style={ui.body}>{formatDateTime(appointment.starts_at)}{appointment.facility ? ' · ' + appointment.facility : ''}</Text>
       {phase === 'ready' && <Text style={s.progress}>{progress ?? tr('Nothing prepared yet')}</Text>}
     </Card>}
+    {!!appointment && phase !== 'missing' && <ReminderCard userId={userId} appointment={appointment} />}
     {phase === 'unavailable' && <PrepNotAvailable />}
     {phase === 'ready' && <>
       <View accessibilityRole="tablist" style={s.tabs}>

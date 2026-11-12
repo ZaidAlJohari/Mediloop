@@ -122,7 +122,7 @@ test('Opening animation: once per launch, ≤1.8 s, skippable, Reduce Motion, co
   assert.equal(+intro.match(/INTRO_MARK_WIDTH = (\d+)/)[1], splash.imageWidth); assert.equal(splash.backgroundColor, '#13294B');
   assert.match(intro, /backgroundColor: brand\.navy/);
   assert.match(layout, /SplashScreen\.preventAutoHideAsync\(\)\.catch/);
-  assert.match(layout, /<AuthProvider><RootNavigator \/><\/AuthProvider><OpeningIntro \/>/, 'the app mounts underneath, the intro only overlays it');
+  assert.match(layout, /<AuthProvider><RootNavigator \/><NotificationRouter \/><\/AuthProvider><OpeningIntro \/>/, 'the app mounts underneath, the intro only overlays it');
 });
 test('One date/time formatter everywhere: "9 Nov 2026, 7:00 AM", no seconds', async () => {
   const f = await loadTypeScript(new URL('../src/lib/format-date.ts', import.meta.url));

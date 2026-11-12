@@ -3,6 +3,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useTheme } from '@/design/theme';
 import { prepProgress } from './prep-model';
 import { usePrepCounts } from './use-prep-counts';
+import { reconcileReminders } from './reminder-service';
 import { randomUUID } from 'expo-crypto';
 import { Linking,Text,View } from 'react-native';
 import { Button, Card, Chip, useUI } from '@/design/primitives';
@@ -20,14 +21,14 @@ function AppointmentContent({userId}:{userId:string}){
  const ui=useUI(),t=useTheme();const service=useMemo(()=>appointmentService(userId),[userId]);const[rows,setRows]=useState<Appointment[]>([]),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[filter,setFilter]=useState('Upcoming');
  const[cancelSave,setCancelSave]=useState(false);
  const[form,setForm]=useState<{id:string;existing:boolean;draft:AppointmentDraft}|null>(null),[confirm,setConfirm]=useState<{id:string;action:'delete'|'cancel'}|null>(null);const guard=useRef(false),epoch=useRef(0);
- const load=useCallback(async()=>{const v=++epoch.current;setLoading(true);try{const data=await service.list();if(v===epoch.current){setRows(data);setError('');}}catch{if(v===epoch.current)setError(tr('Appointments could not load. Check your connection or database setup.'));}finally{if(v===epoch.current)setLoading(false);}},[service]);
+ const load=useCallback(async()=>{const v=++epoch.current;setLoading(true);try{const data=await service.list();if(v===epoch.current){setRows(data);setError('');void reconcileReminders(userId,data).catch(()=>{});}}catch{if(v===epoch.current)setError(tr('Appointments could not load. Check your connection or database setup.'));}finally{if(v===epoch.current)setLoading(false);}},[service]);
  useFocusEffect(useCallback(()=>{void load();return()=>{epoch.current++;};},[load]));
  async function run(action:()=>Promise<unknown>){if(guard.current)return;guard.current=true;setBusy(true);setError('');try{await action();setForm(null);setConfirm(null);await load();}catch(e){setError(e instanceof Error?e.message:tr('The change was not confirmed. Refresh to check.'));}finally{guard.current=false;setBusy(false);}}
  function edit(key:keyof AppointmentDraft,value:string){setCancelSave(false);setForm(f=>f?{...f,draft:{...f.draft,[key]:value}}:f);}
  const counts=usePrepCounts(useMemo(()=>rows.slice(0,50).map(r=>r.id),[rows]));
  const visible=rows.filter(a=>filter==='Upcoming'?isUpcoming(a):!isUpcoming(a)).sort((a,b)=>filter==='Upcoming'?a.starts_at.localeCompare(b.starts_at):b.starts_at.localeCompare(a.starts_at));
  return <FeaturePage title={tr('Appointments')} subtitle={tr('Your records, not a booking service')} icon={FEATURE_ICONS.appointments}>
- <Text style={ui.caption}>{tr('Add an appointment you arranged yourself. MediLoop does not book providers or send doctor messages. Reminders are not scheduled in this version.')}</Text>
+ <Text style={ui.caption}>{tr('Add an appointment you arranged yourself. MediLoop does not book providers or send doctor messages. Set a reminder from an appointment’s Prepare screen; reminders stay on this phone.')}</Text>
  {!!error&&<Text accessibilityRole="alert" style={ui.body}>{error}</Text>}
  {form?<Card style={{gap:14}}><Text style={ui.heading}>{form.existing?tr('Edit appointment'):tr('Add appointment')}</Text>
  {(['provider','specialty','facility','date','time','address','phone','notes'] as const).map(key=><FormField key={key} label={{provider:tr('Doctor / provider'),specialty:tr('Specialty (optional)'),facility:tr('Facility (optional)'),date:tr('Date (YYYY-MM-DD)'),time:tr('Time (HH:MM, local)'),address:tr('Address (optional)'),phone:tr('Phone (optional)'),notes:tr('Notes (optional)')}[key]} value={form.draft[key]} onChangeText={v=>edit(key,v)} editable={!busy} multiline={key==='notes'} keyboardType={key==='phone'?'phone-pad':'default'} maxLength={key==='notes'?2000:key==='date'?10:key==='time'?5:key==='address'?300:key==='phone'?40:key==='facility'?160:120}/>) }

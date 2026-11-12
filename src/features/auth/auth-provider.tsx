@@ -1,4 +1,5 @@
 import type { Session } from '@supabase/supabase-js';
+import { clearAllReminders } from '@/features/appointments/reminder-service';
 import { createContext, useContext, useEffect, useState, type PropsWithChildren } from 'react';
 import { AppState, Platform } from 'react-native';
 
@@ -71,6 +72,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
           const { data: verified, error: verificationError } = await supabase.auth.getUser();
           if (verificationError) {
             if (verificationError.status === 401 || verificationError.status === 403) {
+              await clearAllReminders().catch(() => {});
               const { error: signOutError } = await supabase.auth.signOut({ scope: 'local' });
               if (signOutError) throw signOutError;
               session = null;
@@ -110,6 +112,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   async function signOut() {
     try {
+      // Reminders live on this phone only; never leave them behind for the next person.
+      await clearAllReminders().catch(() => {});
       const { error } = await getSupabase().auth.signOut({ scope: 'local' });
       if (error) throw error;
       setState({ status: 'ready', session: null, error: null });
