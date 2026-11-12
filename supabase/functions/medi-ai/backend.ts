@@ -1,5 +1,8 @@
 // Server-only module. No Expo imports, SDK dependencies or automatic retries. Diagnostics are allowlisted only.
 export const DEFAULT_MODEL = 'gemini-3.1-flash-lite';
+// Timeout ladder (tested): app 120 s (src/features/medi-ai/chat-model.ts INVOKE_TIMEOUT_MS) >
+// whole request 90 s > Gemini call 70 s. Gemini at 45 s cut off slow-but-successful answers.
+export const TIMEOUTS = { overallMs: 90000, geminiMs: 70000, callMs: 15000 } as const;
 export const INSTRUCTIONS = `You are Medi AI, a health information companion, not a doctor.
 Explain general health concepts and terminology, summarize supplied records factually,
 and help prepare questions for healthcare professionals. Distinguish recorded data
@@ -164,8 +167,8 @@ export function createHandler(deps: Dependencies) {
       const base = deps.env('SUPABASE_URL')?.replace(/\/$/, '');
       const publishable = serverKey(deps.env('SUPABASE_PUBLISHABLE_KEYS'), 'publishable');
       if (!base) throw new SafeError(503, 'backend_not_configured');
-      const overall = AbortSignal.any([request.signal, AbortSignal.timeout(90000)]);
-      const call = (url: string, init: RequestInit, timeout = 15000) =>
+      const overall = AbortSignal.any([request.signal, AbortSignal.timeout(TIMEOUTS.overallMs)]);
+      const call = (url: string, init: RequestInit, timeout: number = TIMEOUTS.callMs) =>
         deps.fetch(url, { ...init, signal: AbortSignal.any([overall, AbortSignal.timeout(timeout)]) });
       const callerHeaders = { apikey: publishable, Authorization: authorization, 'Content-Type': 'application/json' };
       const auth = await call(base + '/auth/v1/user', { headers: callerHeaders });
@@ -242,7 +245,7 @@ export function createHandler(deps: Dependencies) {
         response = await call('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
           method: 'POST', headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
           body: JSON.stringify(modelRequest(history, input.message)),
-        }, 45000);
+        }, TIMEOUTS.geminiMs);
       } catch {
         try { deps.diagnostic?.({ upstream_http_status: 0, category: 'timeout_or_network' }); }
         catch { /* Never expose exception details. */ }

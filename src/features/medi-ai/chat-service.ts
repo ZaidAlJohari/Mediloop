@@ -1,6 +1,6 @@
 import { randomUUID } from 'expo-crypto';
 import { getSupabase } from '@/lib/supabase';
-import { ChatFailure, confirmedResponse, cursorFilter, readFailure, validId,
+import { ChatFailure, confirmedResponse, cursorFilter, INVOKE_TIMEOUT_MS, readFailure, validId,
   type ChatIO, type Conversation, type Cursor, type Message, type Page } from './chat-model';
 
 const PAGE_SIZE = 30;
@@ -81,7 +81,7 @@ export function createChatService(userId: string): ChatIO & {
     async invoke(body) {
       await authenticate();
       try {
-        const { data, error, response } = await client.functions.invoke('medi-ai', { body, timeout: 120000 });
+        const { data, error, response } = await client.functions.invoke('medi-ai', { body, timeout: INVOKE_TIMEOUT_MS });
         if (error) {
           let safeBody: unknown;
           try { safeBody = await response?.json(); } catch { /* Never expose raw errors. */ }

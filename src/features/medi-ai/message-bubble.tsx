@@ -1,4 +1,4 @@
-import { memo, useState, type PropsWithChildren } from 'react';
+import { memo, useEffect, useState, type PropsWithChildren } from 'react';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Platform, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
@@ -7,7 +7,7 @@ import { LoopLoader } from '@/design/loop';
 import { Entrance, MotionPressable, useMotion } from '@/design/motion';
 import { makeStyles, useTheme } from '@/design/theme';
 import { ANSWER_FOOTER, copyMessage, messageBlocks, revealDelay, type TextBlock } from './chat-presentation';
-import type { Message } from './chat-model';
+import { SLOW_NOTICE_MS, type Message } from './chat-model';
 import { formatTime } from '@/lib/format-date';
 import { FEATURE_ICONS } from '@/design/ux-model';
 
@@ -68,12 +68,17 @@ export const MessageBubble = memo(function MessageBubble({ message, arriving }: 
   </Entrance>;
 });
 // Waiting state: the loop motif, honestly tied to the pending server request.
+export const SLOW_TEXT = 'Still working. Replies can take up to a minute.';
 export function AIProcessing() {
   const s = useSStyles(), ui = useUI();
+  // A calm hint once a reply is slower than usual; tied to this waiting state only.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => { const timer = setTimeout(() => setSlow(true), SLOW_NOTICE_MS); return () => clearTimeout(timer); }, []);
   return <View style={s.processing} accessibilityLabel="Medi AI is preparing a reply"
     accessibilityState={{ busy: true }} accessibilityLiveRegion="polite">
     <LoopLoader size={34} />
-    <View style={{ gap: 2 }}><Text style={s.author}>Medi AI</Text><Text style={ui.caption}>Preparing a reply…</Text></View>
+    <View style={{ gap: 2, flex: 1 }}><Text style={s.author}>Medi AI</Text><Text style={ui.caption}>Preparing a reply…</Text>
+      {!!slow && <Text accessibilityLiveRegion="polite" style={ui.caption}>{SLOW_TEXT}</Text>}</View>
   </View>;
 }
 const useSStyles = makeStyles(t => ({

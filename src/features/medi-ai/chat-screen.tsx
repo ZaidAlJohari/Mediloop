@@ -113,7 +113,8 @@ export function ChatScreen({ userId, conversationId, starter }: { userId: string
         {!!newMessages && <Button title="Go to latest messages" secondary onPress={bottom} />}
         {!!state.error && <View style={s.error} accessibilityLiveRegion="polite">
           <Text style={s.errorText}>{state.error}</Text>
-          <Button title="Refresh conversation" secondary disabled={blocked} onPress={() => void chat.refresh()} />
+          {!!state.checking && <LoopLoader size={30} label="Checking for the reply…" style={s.checking} />}
+          {!state.checking && <Button title="Refresh conversation" secondary disabled={blocked} onPress={() => void chat.refresh()} />}
           {state.recovery && state.refreshed && <Button title="Write another message" disabled={blocked} onPress={chat.continueWriting} />}
         </View>}
         <View style={s.composer}>
@@ -162,6 +163,7 @@ const useSStyles = makeStyles(t => ({
     borderWidth: 1, borderColor: t.color.border, borderRadius: 16, padding: 14, fontSize: 16, lineHeight: 22 },
   error: { padding: 12, gap: 8, backgroundColor: t.color.surface },
   errorText: { color: t.color.error, fontSize: 14, lineHeight: 20 },
+  checking: { alignItems: 'flex-start', flexDirection: 'row' },
   overlay: { flex: 1, backgroundColor: '#000000BB', justifyContent: 'center', padding: 24 },
   dialog: { gap: 16, width: '100%', maxWidth: 440, alignSelf: 'center' },
 }));

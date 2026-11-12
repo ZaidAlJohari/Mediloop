@@ -16,6 +16,14 @@ export const LIMIT_MESSAGES: Record<LimitCode, string> = {
   service_daily_limit_reached: 'Medi AI has reached its daily limit for everyone. Please try again after midnight UAE time. Your draft is still here.',
 };
 export const MAX_MESSAGE = 32000;
+// Timeout ladder (tested): the app waits longer than the function's whole budget, which is longer
+// than the Gemini call, so a slow-but-successful reply is never abandoned by the app first.
+// Function side: supabase/functions/medi-ai/backend.ts TIMEOUTS.
+export const INVOKE_TIMEOUT_MS = 120000;
+// After an uncertain send, quietly re-check the conversation for a late reply.
+export const RECOVERY = { intervalMs: 5000, windowMs: 60000 } as const;
+export const SLOW_NOTICE_MS = 15000;
+export const NO_REPLY_MESSAGE = 'No reply arrived for this message. If Medi AI could not answer, it does not count towards today’s 30 messages.';
 export function titleFromMessage(input: string) {
   const normalized = input.trim().replace(/\s+/gu, ' ');
   if (!normalized) return 'New conversation';
@@ -84,11 +92,15 @@ export type ChatState = {
   conversation: Conversation | null; messages: Message[]; next: Cursor | null;
   draft: string; busy: boolean; loading: boolean; error: string | null;
   recovery: boolean; refreshed: boolean; deleted: boolean; processing: boolean; arrivingIds: string[];
+  /** True while quietly checking for a reply after an uncertain send. */
+  checking: boolean;
 };
 const activeConversations = new Set<string>();
-export function createChat(io: ChatIO, existingId?: string) {
+type Timing = { sleep: (ms: number) => Promise<void>; intervalMs: number; windowMs: number };
+const realTiming: Timing = { sleep: ms => new Promise(resolve => setTimeout(resolve, ms)), ...RECOVERY };
+export function createChat(io: ChatIO, existingId?: string, timing: Timing = realTiming) {
   let state: ChatState = { conversation: null, messages: [], next: null, draft: '', busy: false,
-    loading: !!existingId, error: null, recovery: false, refreshed: false, deleted: false, processing: false, arrivingIds: [] };
+    loading: !!existingId, error: null, recovery: false, refreshed: false, deleted: false, processing: false, arrivingIds: [], checking: false };
   let id = existingId;
   let created = !!existingId;
   let active = true;
@@ -107,6 +119,27 @@ export function createChat(io: ChatIO, existingId?: string) {
       .filter((message, index) => index === 0 || message.role === 'assistant');
     update({ messages: chronological(older ? [...page.rows, ...state.messages] : page.rows), next: page.next,
       arrivingIds: arriving.map(message => message.id) });
+  }
+  // A reply can be saved by the function even when the app could not confirm it (slow network,
+  // dropped connection). Re-read the conversation a few times; never resend or invent a reply.
+  async function recover(conversationId: string, requestId: string) {
+    update({ checking: true });
+    for (let waited = 0; active && waited < timing.windowMs; waited += timing.intervalMs) {
+      await timing.sleep(timing.intervalMs);
+      if (!active || id !== conversationId || !state.recovery) break;
+      try {
+        const rows = chronological((await io.messages(conversationId)).rows);
+        const sent = rows.findIndex(message => message.id === requestId);
+        if (sent >= 0 && rows.slice(sent + 1).some(message => message.role === 'assistant')) {
+          update({ error: null, recovery: false, refreshed: false, draft: '', checking: false });
+          await fetchMessages(false, requestId);
+          return;
+        }
+      } catch { /* Keep checking quietly until the window ends. */ }
+    }
+    if (!active || !state.recovery) { update({ checking: false }); return; }
+    try { await fetchMessages(); } catch { /* The list stays as it was. */ }
+    update({ checking: false, refreshed: true, error: NO_REPLY_MESSAGE });
   }
   return {
     snapshot: () => state,
@@ -142,6 +175,7 @@ export function createChat(io: ChatIO, existingId?: string) {
       update({ busy: true, error: null, refreshed: false, arrivingIds: [] });
       let invoked = false;
       let succeeded = false;
+      let requestId: string | undefined;
       try {
         // Keep this ID after an ambiguous insert: ensureConversation reconciles that SAME ID.
         if (!id) id = io.uuid();
@@ -160,7 +194,7 @@ export function createChat(io: ChatIO, existingId?: string) {
         if (!active) return;
         invoked = true;
         update({ processing: true });
-        const requestId = io.uuid();
+        requestId = io.uuid();
         await io.invoke({ conversation_id: id, request_id: requestId, message, include_health_context: false });
         succeeded = true;
         update({ draft: '', processing: false });
@@ -176,8 +210,9 @@ export function createChat(io: ChatIO, existingId?: string) {
               ? 'Your message was saved. The reply could not be confirmed.'
               : 'Your message or reply may already be saved.')
             : 'Could not send your message. Your draft is still here. Check your connection before trying again.';
-        update({ error: detail + (uncertain ? ' Refresh before writing another message; this message will not be resent.' : ''),
+        update({ error: detail + (uncertain ? ' Checking for the reply… This message will not be resent.' : ''),
           recovery: uncertain, refreshed: false });
+        if (uncertain && id && requestId) void recover(id, requestId);
         // Do not silently retry generation or invent an assistant response.
       } finally { if (id) activeConversations.delete(id); working = false; update({ busy: false, processing: false }); }
     },
