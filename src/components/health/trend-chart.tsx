@@ -23,6 +23,7 @@ function useSeries(userId: string, metric: HealthMetricType, range: ChartRange) 
   const [attempt, setAttempt] = useState(0);
   const key = `${metric}:${range}:${attempt}`;
   useEffect(() => {
+    if (!userId) return;
     let active = true;
     fetchSeries(userId, metric, rangeStart(range, new Date()))
       .then(r => { if (active) setState({ key, rows: r.rows, truncated: r.truncated, error: false }); })
@@ -32,19 +33,21 @@ function useSeries(userId: string, metric: HealthMetricType, range: ChartRange) 
   return { data: state?.key === key ? state : null, retry: useCallback(() => setAttempt(a => a + 1), []) };
 }
 
-export function TrendChart({ userId, metric }: { userId: string; metric: HealthMetricType }) {
+/** `sample` renders given rows without loading (labelled SAMPLE design previews only). */
+export function TrendChart({ userId, metric, sample }: { userId: string; metric: HealthMetricType; sample?: HealthMeasurement[] }) {
   const t = useTheme(), s = useStyles(), ui = useUI();
   const { animate } = useMotion();
   const [range, setRange] = useState<ChartRange>('30d');
   const [width, setWidth] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
-  const { data, retry } = useSeries(userId, metric, range);
+  const loaded = useSeries(sample ? '' : userId, metric, range);
+  const data = sample ? { key: '', rows: sample, truncated: false, error: false } : loaded.data, retry = loaded.retry;
   const rtl = isRTL();
   const points = useMemo(() => data ? chartPoints(metric, data.rows, range, new Date()) : [], [data, metric, range]);
-  const layout = { width, height: HEIGHT, padL: rtl ? 12 : 44, padR: rtl ? 44 : 12, top: 12, bottom: 26, rtl };
+  const layout = { width, height: HEIGHT, padL: rtl ? 12 : 44, padR: rtl ? 44 : 12, top: 12, bottom: 10, rtl };
   const geo = useMemo(() => points.length >= 2 && width > 0 ? scale(points, layout) : null, [points, width, rtl]); // eslint-disable-line react-hooks/exhaustive-deps
   const unit = HEALTH_METRICS[metric].unit;
-  const colors = metric === 'blood_pressure' ? [t.metric.blood_pressure.accent, t.metric.blood_oxygen.accent] : [t.metric[metric].accent];
+  const colors = metric === 'blood_pressure' ? [t.metric.blood_pressure.accent, t.color.mintInk] : [t.metric[metric].accent];
   const lines = geo ? colors.map((_, li) => monotonePath(geo.scaled.map(p => ({ x: p.x, y: p.ys[li] })))) : [];
   const pick = useCallback((x: number) => { if (geo) setSelected(nearestIndex(geo.scaled, x)); }, [geo]);
   const onTouch = (e: GestureResponderEvent) => pick(e.nativeEvent.locationX);
@@ -77,8 +80,6 @@ export function TrendChart({ userId, metric }: { userId: string; metric: HealthM
               <Line x1={layout.padL} x2={width - layout.padR} y1={geo.yOf(v)} y2={geo.yOf(v)} stroke={t.color.border} strokeWidth={1} />
               <SvgText x={rtl ? width - layout.padR + 6 : layout.padL - 6} y={geo.yOf(v) + 4} fontSize={11} fill={t.color.muted} textAnchor={rtl ? 'start' : 'end'}>{String(v)}</SvgText>
             </G>)}
-            <SvgText x={geo.xOf(points[0].t)} y={HEIGHT - 6} fontSize={11} fill={t.color.muted} textAnchor={rtl ? 'end' : 'start'}>{formatDate(points[0].recorded_at)}</SvgText>
-            <SvgText x={geo.xOf(last.t)} y={HEIGHT - 6} fontSize={11} fill={t.color.muted} textAnchor={rtl ? 'start' : 'end'}>{formatDate(last.recorded_at)}</SvgText>
             {selected !== null && geo.scaled[selected] && <Line x1={geo.scaled[selected].x} x2={geo.scaled[selected].x} y1={layout.top} y2={HEIGHT - layout.bottom} stroke={t.color.accentBorder} strokeWidth={1.5} />}
             {lines.map((d, li) => <Path key={li} d={d} fill="none" stroke={colors[li]} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />)}
             {geo.scaled.map((p, i) => p.ys.map((y, li) => <Circle key={`${i}-${li}`} cx={p.x} cy={y} r={selected === i ? 6 : points.length > 60 ? 0 : 3}
@@ -86,6 +87,9 @@ export function TrendChart({ userId, metric }: { userId: string; metric: HealthM
           </Svg>
         </Animated.View>}
     </View>
+    {points.length >= 2 && !!data && !data.error && <View style={s.dates}>
+      <Text style={ui.caption}>{formatDate(points[0].recorded_at)}</Text><Text style={ui.caption}>{formatDate(last.recorded_at)}</Text>
+    </View>}
     {metric === 'blood_pressure' && points.length >= 2 && <View style={s.legend}>
       <View style={s.legendItem}><View style={[s.swatch, { backgroundColor: colors[0] }]} /><Text style={ui.caption}>{tr('Systolic')}</Text></View>
       <View style={s.legendItem}><View style={[s.swatch, { backgroundColor: colors[1] }]} /><Text style={ui.caption}>{tr('Diastolic')}</Text></View>
@@ -120,6 +124,7 @@ const useStyles = makeStyles(t => ({
   chart: { height: HEIGHT, justifyContent: 'center' },
   center: { gap: 12, alignItems: 'flex-start', paddingHorizontal: 4 },
   legend: { flexDirection: 'row', gap: 16 },
+  dates: { flexDirection: 'row', justifyContent: 'space-between' },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   swatch: { width: 14, height: 4, borderRadius: 2 },
 }));
