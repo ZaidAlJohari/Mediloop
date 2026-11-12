@@ -9,7 +9,7 @@ import { createChat, MAX_MESSAGE, validMessage, type Message } from './chat-mode
 import { createChatService } from './chat-service';
 import { MotionPressable, useMotion, useSuccessFeedback } from '@/design/motion';
 import { AIProcessing, MessageBubble } from './message-bubble';
-import { STARTER_PROMPTS, starterText } from './chat-presentation';
+import { FOLLOW_UPS, STARTER_PROMPTS, starterText } from './chat-presentation';
 import { FEATURE_ICONS } from '@/design/ux-model';
 
 export const PRIVACY_NOTICE = 'Medi AI uses what you type in this conversation. Your connected MediLoop health measurements and records are not shared with Medi AI.';
@@ -50,6 +50,9 @@ export function ChatScreen({ userId, conversationId, starter }: { userId: string
     if (chat.snapshot().arrivingIds.length && !chat.snapshot().error) feedback();
   }
   function back() { if (router.canGoBack()) router.back(); else router.replace('/ai'); }
+  // Generic follow-ups under the latest reply; a tap only fills an empty draft, never sends.
+  const last = state.messages[state.messages.length - 1];
+  const followUps = last?.role === 'assistant' && !state.busy && !state.processing && !state.error && !state.recovery && !state.draft.trim();
   return <SafeAreaView style={s.safe}>
     <KeyboardAvoidingView style={s.flex} behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}>
       <View style={s.shell}>
@@ -96,7 +99,13 @@ export function ChatScreen({ userId, conversationId, starter }: { userId: string
                 </MotionPressable>)}</View>}</View>}
           renderItem={({ item }) => <MessageBubble message={item} arriving={state.arrivingIds.includes(item.id)} />}
           ListFooterComponent={state.processing ? <AIProcessing /> : state.busy ? <View style={s.sending} accessibilityLiveRegion="polite">
-            <ActivityIndicator color={t.color.accent} /><Text style={ui.body}>{confirmDelete ? 'Deleting conversation…' : 'Updating conversation…'}</Text></View> : null}
+            <ActivityIndicator color={t.color.accent} /><Text style={ui.body}>{confirmDelete ? 'Deleting conversation…' : 'Updating conversation…'}</Text></View>
+            : followUps ? <View style={s.followUps} accessibilityLabel="Suggested follow-ups">
+              <Text style={ui.caption}>Follow up</Text>
+              <View style={[s.prompts, s.start]}>{FOLLOW_UPS.map(f => <MotionPressable key={f.key} accessibilityRole="button" accessibilityLabel={'Put in draft: ' + f.label}
+                onPress={() => chat.draft(f.text)} style={({ pressed }) => [s.prompt, pressed && { opacity: 0.7 }]}>
+                <Text style={s.promptText}>{f.label}</Text><Icon name="corner-down-left" size={14} />
+              </MotionPressable>)}</View></View> : null}
         />
         {!!newMessages && <Button title="Go to latest messages" secondary onPress={bottom} />}
         {!!state.error && <View style={s.error} accessibilityLiveRegion="polite">
@@ -141,6 +150,7 @@ const useSStyles = makeStyles(t => ({
   prompts: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
   prompt: { minHeight: 48, borderWidth: 1, borderColor: t.color.border, borderRadius: 24, paddingHorizontal: 14, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: t.color.surface },
   promptText: { color: t.color.text, fontSize: 13, lineHeight: 20, flexShrink: 1 },
+  followUps: { gap: 8, paddingTop: 4 }, start: { justifyContent: 'flex-start' },
   center: { textAlign: 'center' }, avatar: { padding: 18, borderRadius: 24, backgroundColor: t.color.accentSurface },
   sending: { flexDirection: 'row', gap: 12, padding: 12, alignItems: 'center' },
   composer: { padding: 12, gap: 6, borderTopWidth: 1, borderColor: t.color.border },

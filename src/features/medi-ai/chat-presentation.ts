@@ -8,7 +8,17 @@ export const STARTER_PROMPTS = [
 export function starterText(key: unknown) {
   return typeof key === 'string' ? STARTER_PROMPTS.find(p => p.key === key)?.text ?? null : null;
 }
-export type TextBlock = { kind: 'paragraph' | 'heading' | 'list' | 'code'; text: string };
+// Generic follow-ups offered under the latest reply. A tap only fills the draft; nothing is sent
+// until the user taps Send. They never suggest a diagnosis, condition or treatment.
+export const FOLLOW_UPS = [
+  { key: 'simpler', label: 'Explain more simply', text: 'Can you explain that more simply?' },
+  { key: 'doctor', label: 'Questions for my doctor', text: 'What questions could I ask my doctor about this?' },
+  { key: 'summary', label: 'Summarise the key points', text: 'Please summarise the key points in a short list.' },
+] as const;
+export const ANSWER_FOOTER = 'General information, not a diagnosis.';
+/** Stagger for revealing the blocks of a reply that has fully arrived (visual only, capped). */
+export function revealDelay(index: number) { return Math.min(Math.max(0, index), 8) * 70; }
+export type TextBlock = { kind: 'paragraph' | 'heading' | 'list' | 'code'; text: string; marker?: string };
 export function messageBlocks(content: string): TextBlock[] {
   const lines = content.split('\n');
   // Bound component count for unusually line-heavy replies.
@@ -22,7 +32,8 @@ export function messageBlocks(content: string): TextBlock[] {
     if (code) { buffer.push(line); continue; }
     const heading = /^#{1,6}\s+(.+)$/.exec(line);
     if (heading) { flush(); result.push({ kind: 'heading', text: heading[1] }); continue; }
-    if (/^\s*(?:[-*+]\s+|\d+[.)]\s+)/.test(line)) { flush(); result.push({ kind: 'list', text: line.replace(/^\s*[-*+]\s+/, '• ') }); continue; }
+    const item = /^\s*(?:([-*+])|(\d+)[.)])\s+(.*)$/.exec(line);
+    if (item) { flush(); result.push({ kind: 'list', marker: item[2] ? item[2] + '.' : '•', text: item[3] }); continue; }
     if (!line.trim()) flush(); else buffer.push(line);
   }
   flush();
