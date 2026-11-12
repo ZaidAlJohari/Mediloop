@@ -1,8 +1,9 @@
-// Public, read-only view of a shared Health Passport (/p/<token>). Works signed out, no app chrome,
+// Public, read-only view of a shared Health Passport (/p#<token>; the token is read from the fragment
+// in the browser and sent only in a POST body, never in a path, query string or Referer). Works signed out, no app chrome,
 // noindex, both languages and themes. Shows only the sections the owner chose, clearly labelled as
 // owner-entered and not verified. Unknown/expired/revoked links all look the same.
 import { useEffect, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Platform, ScrollView, Text, View } from 'react-native';
 import Head from 'expo-router/head';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FunctionsHttpError } from '@supabase/supabase-js';
@@ -15,17 +16,19 @@ import { formatDateTime } from '@/lib/format-date';
 import { tr } from '@/i18n';
 import { PassportCard } from './passport-screen';
 import { EMPTY_PASSPORT, type PassportFields } from './passport-model';
-import { parseShared, TOKEN_PATTERN } from './share-model';
+import { parseShared, tokenFromHash } from './share-model';
 
 type State = { phase: 'loading' } | { phase: 'ok'; data: NonNullable<ReturnType<typeof parseShared>> } | { phase: 'invalid' | 'rate_limited' | 'unavailable' | 'not_yet' };
 
-export function PublicPassport({ token }: { token: string }) {
+export function PublicPassport() {
   const ui = useUI(), s = useStyles();
-  const [state, setState] = useState<State>(() => TOKEN_PATTERN.test(token) ? { phase: 'loading' } : { phase: 'invalid' });
+  const [state, setState] = useState<State>({ phase: 'loading' });
   useEffect(() => {
-    if (!TOKEN_PATTERN.test(token)) return;
     let active = true;
-    (async () => {
+    // Read on the client only (the fragment never reaches the server or static rendering).
+    const token = Platform.OS === 'web' && typeof window !== 'undefined' ? tokenFromHash(window.location.hash) : null;
+    Promise.resolve().then(async () => {
+      if (!token) { if (active) setState({ phase: 'invalid' }); return; }
       try {
         const { data, error } = await getSupabase().functions.invoke('passport-view', { body: { token } });
         if (!active) return;
@@ -40,13 +43,14 @@ export function PublicPassport({ token }: { token: string }) {
         const parsed = parseShared(data);
         setState(parsed ? { phase: 'ok', data: parsed } : { phase: 'invalid' });
       } catch { if (active) setState({ phase: 'unavailable' }); }
-    })();
+    });
     return () => { active = false; };
-  }, [token]);
+  }, []);
   const message = state.phase === 'invalid' ? tr('This link is not valid. It may have expired or been revoked by its owner.')
     : state.phase === 'rate_limited' ? tr('This link was opened too many times in a short period. Wait a few minutes, then try again.')
     : state.phase === 'not_yet' ? tr('Shared Health Passports are not available yet.')
-    : state.phase === 'unavailable' ? tr('This page could not load. Check your connection and try again.') : '';
+    // Before the function is deployed the browser sees a CORS-less 404, indistinguishable from a network error.
+    : state.phase === 'unavailable' ? tr('This page could not load. Shared Health Passports may not be available yet, or the connection dropped. Try again in a little while.') : '';
   return <SafeAreaView style={s.page}>
     <Head><meta name="robots" content="noindex, nofollow, noarchive" /><meta name="referrer" content="no-referrer" /><title>{tr('Shared Health Passport')}</title></Head>
     <ScrollView contentContainerStyle={s.scroll}>

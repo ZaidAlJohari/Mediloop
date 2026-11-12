@@ -917,4 +917,5 @@ export const AR = {
   "Check this is the person you invited before sharing anything. If you don’t recognise the name or email, remove them.": "تأكد أن هذا هو الشخص الذي دعوته قبل مشاركة أي شيء. إذا لم تتعرّف على الاسم أو البريد الإلكتروني، فأزله.",
   "Yes, I know this person": "نعم، أعرف هذا الشخص",
   "When you join, the person who invited you sees your name and a masked version of your email (for example m***@gmail.com), so they can check it is you.": "عند انضمامك، يرى الشخص الذي دعاك اسمك ونسخة مخفية جزئياً من بريدك الإلكتروني (مثل m***@gmail.com)، ليتأكد أنه أنت.",
+  "This page could not load. Shared Health Passports may not be available yet, or the connection dropped. Try again in a little while.": "تعذّر تحميل هذه الصفحة. ربما لا تكون الجوازات الصحية المُشارَكة متاحة بعد، أو انقطع الاتصال. حاول مرة أخرى بعد قليل.",
 } as const;

@@ -10,9 +10,18 @@ export type ExpiryHours = typeof EXPIRY_HOURS[number];
 export const EXPIRY_LABELS = { 1: '1 hour', 24: '24 hours', 168: '7 days' } as const satisfies Record<ExpiryHours, string>;
 export const SHARE_ORIGIN = 'https://mediloop.expo.app';
 export const TOKEN_PATTERN = /^[A-Za-z0-9_-]{22}$/;
+/**
+ * The token lives in the URL fragment (after #). Browsers never send the fragment to a server and
+ * never include it in Referer, so it cannot appear in hosting/CDN logs, paths or query strings.
+ */
 export function shareUrl(token: string) {
   if (!TOKEN_PATTERN.test(token)) throw new Error('invalid token');
-  return `${SHARE_ORIGIN}/p/${token}`;
+  return `${SHARE_ORIGIN}/p#${token}`;
+}
+/** Read the token from location.hash ("#<token>"); anything else is not a token. */
+export function tokenFromHash(hash: string | null | undefined): string | null {
+  const t = (hash ?? '').replace(/^#/, '');
+  return TOKEN_PATTERN.test(t) ? t : null;
 }
 export type Share = { id: string; sections: ShareSection[]; expires_at: string; revoked_at: string | null; created_at: string; view_count: number; last_viewed_at: string | null };
 export function isActive(s: Pick<Share, 'revoked_at' | 'expires_at'>, now = Date.now()) { return !s.revoked_at && Date.parse(s.expires_at) > now; }

@@ -10,7 +10,9 @@ const TOKEN = 'AbCdEfGhIjKlMnOpQrStUv';
 test('Defaults share what a paramedic needs; name and notes stay off until the owner adds them', () => {
   assert.deepEqual([...m.DEFAULT_SECTIONS], ['blood_group', 'allergies', 'medications', 'conditions', 'contacts']);
   assert.deepEqual([...m.EXPIRY_HOURS], [1, 24, 168]);
-  assert.equal(m.shareUrl(TOKEN), 'https://mediloop.expo.app/p/' + TOKEN); assert.throws(() => m.shareUrl('../evil'));
+  assert.equal(m.shareUrl(TOKEN), 'https://mediloop.expo.app/p#' + TOKEN); assert.throws(() => m.shareUrl('../evil'));
+  assert.equal(m.tokenFromHash('#' + TOKEN), TOKEN); assert.equal(m.tokenFromHash(TOKEN), TOKEN);
+  for (const bad of ['', '#', '#short', '#' + TOKEN + '&x=1', null, undefined]) assert.equal(m.tokenFromHash(bad), null);
   assert.equal(m.isActive({ revoked_at: null, expires_at: '2999-01-01T00:00:00Z' }), true); assert.equal(m.isActive({ revoked_at: 'x', expires_at: '2999-01-01T00:00:00Z' }), false);
 });
 test('The public page renders only the sections that were shared, even if the response carried more', () => {
@@ -36,7 +38,17 @@ test('UI: token shown once and never stored; QR black on white; public page noin
   assert.match(pub, /<meta name="robots" content="noindex, nofollow, noarchive" \/>/); assert.match(pub, /<meta name="referrer" content="no-referrer" \/>/);
   assert.match(pub, /only=\{state\.data\.sections\}/); assert.match(pub, /Self-reported by the owner, not verified/);
   assert.match(pub, /body\?\.error === 'not_found' \? 'invalid' : status === 404 \? 'not_yet'/, 'missing function -> not available yet');
-  const before = layout.indexOf('<Stack.Screen name="p/[token]" />'), guard = layout.indexOf('<Stack.Protected');
+  const before = layout.indexOf('<Stack.Screen name="p" />'), guard = layout.indexOf('<Stack.Protected');
   assert.ok(before > 0 && before < guard, 'share page is outside the auth guards');
   assert.doesNotMatch(read('src/features/passport/passport-screen.tsx'), /Share \(coming soon\)/);
+});
+test('The share token never appears in a path, query string, Referer or log', async () => {
+  const { existsSync } = await import('node:fs');
+  assert.equal(existsSync(new URL('../src/app/p/[token].tsx', import.meta.url)), false, 'no route puts the token in a path');
+  const pub = read('src/features/passport/public-passport.tsx'), mgr = read('src/features/passport/share-manager.tsx');
+  assert.match(pub, /tokenFromHash\(window\.location\.hash\)/, 'read from the fragment, in the browser');
+  assert.match(pub, /functions\.invoke\('passport-view', \{ body: \{ token \} \}\)/, 'sent only in a POST body');
+  assert.doesNotMatch(pub + mgr, /console\.|\?token=|\/p\/\$\{|searchParams/);
+  assert.match(pub, /<meta name="referrer" content="no-referrer" \/>/);
+  assert.doesNotMatch(read('supabase/functions/passport-view/index.js') + read('supabase/functions/passport-view/handler.ts'), /console\.|diagnostic/, 'the function logs nothing');
 });
