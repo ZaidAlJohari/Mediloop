@@ -58,3 +58,9 @@ test('Chart UI: empty state under two readings, no normal ranges or interpretati
   assert.doesNotMatch(health, /sleepHours|steps:|SAMPLE/);
   assert.match(read('src/components/home/home-dashboard.tsx'), /\{!!recent && <Sparkline rows=\{recent\} metric=\{metric\} \/>\}/);
 });
+test('Chart text uses the app (system) font: no SVG text, axis numbers and dates are normal Text', () => {
+  const ui = read('src/components/health/trend-chart.tsx');
+  assert.doesNotMatch(ui, /SvgText|<Text[^>]*fontFamily|fontFamily:/, 'no SVG text and no custom font');
+  assert.match(ui, /geo\.ticks\.map\(v => <View key=\{v\} pointerEvents="none" style=\{\[s\.tick/); assert.match(ui, /<Text style=\{s\.tickText\}>\{ltr\(String\(v\)\)\}<\/Text>/);
+  assert.match(ui, /<View style=\{s\.dates\}>/);
+});

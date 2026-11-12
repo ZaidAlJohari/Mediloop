@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Platform, Text, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
-import Svg, { Circle, G, Line, Path, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, G, Line, Path } from 'react-native-svg';
 import { Button, useUI } from '@/design/primitives';
 import { MotionPressable, useMotion } from '@/design/motion';
 import { makeStyles, useTheme } from '@/design/theme';
@@ -78,13 +78,17 @@ export function TrendChart({ userId, metric, sample }: { userId: string; metric:
           <Svg width={width} height={HEIGHT}>
             {geo.ticks.map(v => <G key={v}>
               <Line x1={layout.padL} x2={width - layout.padR} y1={geo.yOf(v)} y2={geo.yOf(v)} stroke={t.color.border} strokeWidth={1} />
-              <SvgText x={rtl ? width - layout.padR + 6 : layout.padL - 6} y={geo.yOf(v) + 4} fontSize={11} fill={t.color.muted} textAnchor={rtl ? 'start' : 'end'}>{String(v)}</SvgText>
             </G>)}
             {selected !== null && geo.scaled[selected] && <Line x1={geo.scaled[selected].x} x2={geo.scaled[selected].x} y1={layout.top} y2={HEIGHT - layout.bottom} stroke={t.color.accentBorder} strokeWidth={1.5} />}
             {lines.map((d, li) => <Path key={li} d={d} fill="none" stroke={colors[li]} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />)}
             {geo.scaled.map((p, i) => p.ys.map((y, li) => <Circle key={`${i}-${li}`} cx={p.x} cy={y} r={selected === i ? 6 : points.length > 60 ? 0 : 3}
               fill={selected === i ? colors[li] : t.color.surface} stroke={colors[li]} strokeWidth={2} />))}
           </Svg>
+          {/* Axis numbers as normal text (system font, like the rest of the app) in the label gutter.
+              SVG coordinates are physical, so the gutter side is chosen explicitly from rtl. */}
+          {geo.ticks.map(v => <View key={v} pointerEvents="none" style={[s.tick, { top: geo.yOf(v) - 9, [rtl ? 'right' : 'left']: 0, width: (rtl ? layout.padR : layout.padL) - 8 }]}>
+            <Text style={s.tickText}>{ltr(String(v))}</Text>
+          </View>)}
         </Animated.View>}
     </View>
     {points.length >= 2 && !!data && !data.error && <View style={s.dates}>
@@ -125,6 +129,8 @@ const useStyles = makeStyles(t => ({
   center: { gap: 12, alignItems: 'flex-start', paddingHorizontal: 4 },
   legend: { flexDirection: 'row', gap: 16 },
   dates: { flexDirection: 'row', justifyContent: 'space-between' },
+  tick: { position: 'absolute', height: 18, justifyContent: 'center', alignItems: 'flex-end' },
+  tickText: { color: t.color.muted, fontSize: 11 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   swatch: { width: 14, height: 4, borderRadius: 2 },
 }));
