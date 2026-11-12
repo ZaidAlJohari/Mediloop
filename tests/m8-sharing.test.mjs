@@ -48,8 +48,8 @@ test('UI: token shown once and never stored; QR black on white; public page noin
   assert.match(pub, /<meta name="robots" content="noindex, nofollow, noarchive" \/>/); assert.match(pub, /<meta name="referrer" content="no-referrer" \/>/);
   assert.match(pub, /only=\{state\.data\.sections\}/); assert.match(pub, /Self-reported by the owner, not verified/);
   assert.match(pub, /body\?\.error === 'not_found' \? 'invalid' : status === 404 \? 'not_yet'/, 'missing function -> not available yet');
-  const before = layout.indexOf('<Stack.Screen name="p" />'), guard = layout.indexOf('<Stack.Protected');
-  assert.ok(before > 0 && before < guard, 'share page is outside the auth guards');
+  const share = layout.indexOf('<Stack.Screen name="p" />');
+  assert.ok(share > layout.lastIndexOf('</Stack.Protected>'), 'share page is outside the auth guards, after both of them');
   assert.doesNotMatch(read('src/features/passport/passport-screen.tsx'), /Share \(coming soon\)/);
 });
 test('The share token never appears in a path, query string, Referer or log', async () => {
@@ -61,4 +61,30 @@ test('The share token never appears in a path, query string, Referer or log', as
   assert.doesNotMatch(pub + mgr, /console\.|\?token=|\/p\/\$\{|searchParams/);
   assert.match(pub, /<meta name="referrer" content="no-referrer" \/>/);
   assert.doesNotMatch(read('supabase/functions/passport-view/index.js') + read('supabase/functions/passport-view/handler.ts'), /console\.|diagnostic/, 'the function logs nothing');
+});
+
+/** Screens of the root Stack in declaration order, each with the guard that applies to it. */
+function rootScreens(layout) {
+  const body = layout.slice(layout.indexOf('<Stack screenOptions'), layout.lastIndexOf('</Stack>'));
+  const screens = []; let guard = null;
+  for (const t of body.matchAll(/<Stack\.Protected guard=\{([^}]+)\}>|<\/Stack\.Protected>|<Stack\.Screen name="([^"]+)"/g)) {
+    if (t[0].startsWith('</')) guard = null;
+    else if (t[1]) guard = t[1].trim();
+    else screens.push({ name: t[2], guard });
+  }
+  return screens;
+}
+function firstAvailable(screens, signedIn) {
+  const allowed = g => g === null ? true : g === '!!auth.session' ? signedIn : g === '!auth.session' ? !signedIn : assert.fail('unknown guard ' + g);
+  return screens.find(s => allowed(s.guard))?.name;
+}
+test('"/" lands on welcome when signed out and on (tabs) when signed in; the share page is never first', () => {
+  const screens = rootScreens(read('src/app/_layout.tsx'));
+  assert.ok(screens.length >= 12 && screens.some(s => s.name === 'p' && s.guard === null), 'parsed the root Stack, p is unguarded');
+  assert.equal(firstAvailable(screens, false), 'welcome', 'signed out');
+  assert.equal(firstAvailable(screens, true), '(tabs)', 'signed in');
+  for (const signedIn of [false, true]) assert.notEqual(firstAvailable(screens, signedIn), 'p');
+  // The check itself catches the bug: with p declared first, it would be the first screen for everyone.
+  const broken = [{ name: 'p', guard: null }, ...screens.filter(s => s.name !== 'p')];
+  assert.equal(firstAvailable(broken, false), 'p'); assert.equal(firstAvailable(broken, true), 'p');
 });

@@ -23,8 +23,6 @@ function RootNavigator() {
   }
   return (
     <Stack screenOptions={{ headerShown: false, animation: reduced ? 'none' : 'fade', animationDuration: 180, contentStyle: { backgroundColor: t.color.background } }}>
-      {/* Public, read-only share links: available signed in or out. */}
-      <Stack.Screen name="p" />
       <Stack.Protected guard={!!auth.session}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="volunteer" />
@@ -40,6 +38,9 @@ function RootNavigator() {
         <Stack.Screen name="login" />
         <Stack.Screen name="register" />
       </Stack.Protected>
+      {/* Public, read-only share links: available signed in or out. Keep it LAST: the first available
+          screen is where "/" lands, so it must be (tabs) signed in and welcome signed out. */}
+      <Stack.Screen name="p" />
     </Stack>
   );
 }
