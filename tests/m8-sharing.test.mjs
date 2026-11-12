@@ -11,6 +11,16 @@ test('Defaults share what a paramedic needs; name and notes stay off until the o
   assert.deepEqual([...m.DEFAULT_SECTIONS], ['blood_group', 'allergies', 'medications', 'conditions', 'contacts']);
   assert.deepEqual([...m.EXPIRY_HOURS], [1, 24, 168]);
   assert.equal(m.shareUrl(TOKEN), 'https://mediloop.expo.app/p#' + TOKEN); assert.throws(() => m.shareUrl('../evil'));
+});
+test('Share links open on the MediLoop site in use: production or a preview on web, production otherwise', () => {
+  for (const o of ['https://mediloop.expo.app', 'https://mediloop--5dnybt38hy.expo.app', 'https://mediloop--demo-day.expo.app'])
+    assert.equal(m.shareUrl(TOKEN, o), o + '/p#' + TOKEN, o);
+  for (const o of [null, undefined, '', 'http://localhost:8081', 'http://mediloop.expo.app', 'https://evil.expo.app', 'https://mediloop.expo.app.evil.com',
+    'https://mediloop--x.expo.app/', 'https://mediloop--X.expo.app', 'https://xmediloop.expo.app', 'https://mediloop---x.expo.app', 'https://mediloop.expo.app:444'])
+    assert.equal(m.shareUrl(TOKEN, o), 'https://mediloop.expo.app/p#' + TOKEN, String(o));
+  const mgr = read('src/features/passport/share-manager.tsx');
+  assert.match(mgr, /Platform\.OS === 'web' && typeof window !== 'undefined' \? window\.location\.origin : null/, 'native always uses production');
+  assert.match(mgr, /shareUrl\(r\.token, shareOrigin\(currentOrigin\(\)\)\)/);
   assert.equal(m.tokenFromHash('#' + TOKEN), TOKEN); assert.equal(m.tokenFromHash(TOKEN), TOKEN);
   for (const bad of ['', '#', '#short', '#' + TOKEN + '&x=1', null, undefined]) assert.equal(m.tokenFromHash(bad), null);
   assert.equal(m.isActive({ revoked_at: null, expires_at: '2999-01-01T00:00:00Z' }), true); assert.equal(m.isActive({ revoked_at: 'x', expires_at: '2999-01-01T00:00:00Z' }), false);

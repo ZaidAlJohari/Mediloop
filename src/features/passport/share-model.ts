@@ -14,9 +14,19 @@ export const TOKEN_PATTERN = /^[A-Za-z0-9_-]{22}$/;
  * The token lives in the URL fragment (after #). Browsers never send the fragment to a server and
  * never include it in Referer, so it cannot appear in hosting/CDN logs, paths or query strings.
  */
-export function shareUrl(token: string) {
+export function shareUrl(token: string, origin: string = SHARE_ORIGIN) {
   if (!TOKEN_PATTERN.test(token)) throw new Error('invalid token');
-  return `${SHARE_ORIGIN}/p#${token}`;
+  return `${shareOrigin(origin)}/p#${token}`;
+}
+/** Production, or an EAS Hosting preview of it (mediloop--<id>.expo.app). */
+const MEDILOOP_ORIGIN = /^https:\/\/mediloop(?:--[a-z0-9]+(?:-[a-z0-9]+)*)?\.expo\.app$/;
+/**
+ * Where share links point. On web, the site the owner is using (so a preview's links open on that
+ * preview), but only for MediLoop's own hosting; anything else (native, localhost, other hosts)
+ * gets the production origin.
+ */
+export function shareOrigin(current: string | null | undefined) {
+  return typeof current === 'string' && MEDILOOP_ORIGIN.test(current) ? current : SHARE_ORIGIN;
 }
 /** Read the token from location.hash ("#<token>"); anything else is not a token. */
 export function tokenFromHash(hash: string | null | undefined): string | null {

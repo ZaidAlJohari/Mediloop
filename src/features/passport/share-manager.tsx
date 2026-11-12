@@ -1,7 +1,7 @@
 // Owner-side sharing for the Health Passport: choose sections and expiry, get a QR code and link
 // (shown once; only a hash is stored), see active links with expiry and views, revoke any time.
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Share as NativeShare, Text, View } from 'react-native';
+import { Platform, Share as NativeShare, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import QRCode from 'react-native-qrcode-svg';
 import { Button, Card, Icon, useUI } from '@/design/primitives';
@@ -12,7 +12,10 @@ import { getSupabase } from '@/lib/supabase';
 import { formatDateTime } from '@/lib/format-date';
 import { ltr, tr } from '@/i18n';
 import { createShareService, SharingUnavailable } from './share-api';
-import { DEFAULT_SECTIONS, EXPIRY_HOURS, EXPIRY_LABELS, isActive, SECTION_LABELS, SHARE_SECTIONS, shareUrl, type ExpiryHours, type Share, type ShareSection } from './share-model';
+import { DEFAULT_SECTIONS, EXPIRY_HOURS, EXPIRY_LABELS, isActive, SECTION_LABELS, SHARE_SECTIONS, shareOrigin, shareUrl, type ExpiryHours, type Share, type ShareSection } from './share-model';
+
+/** On web, links point at the MediLoop site in use (production or a preview); native uses production. */
+const currentOrigin = () => Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : null;
 
 export function ShareManager({ userId }: { userId: string }) {
   const ui = useUI(), s = useStyles();
@@ -70,7 +73,7 @@ export function ShareManager({ userId }: { userId: string }) {
         onPress={() => setHours(h)} style={[s.chip, hours === h && s.chipOn]}><Text style={[s.chipText, hours === h && s.chipTextOn]}>{tr(EXPIRY_LABELS[h])}</Text></MotionPressable>)}</View>
       <View style={s.row}>
         <Button title={tr('Create link')} icon="check" loading={busy} disabled={!sections.length} onPress={() => void run(async () => {
-          const r = await service.create(sections, hours); setCreated({ url: shareUrl(r.token), expires_at: r.expires_at }); await load(); })} />
+          const r = await service.create(sections, hours); setCreated({ url: shareUrl(r.token, shareOrigin(currentOrigin())), expires_at: r.expires_at }); await load(); })} />
         <Button title={tr('Cancel')} secondary disabled={busy} onPress={() => setComposing(false)} />
       </View>
     </View>}
