@@ -60,7 +60,7 @@ export function NearbyContent() {
           <Button title={state.phase === 'locating' ? 'Finding your location' : 'Use my location'} icon="navigation"
             loading={state.phase === 'locating'} disabled={busy} onPress={() => void controller.useLocation()} />
         </Card>}
-        {state.origin && <View style={s.location}>
+        {!!state.origin && <View style={s.location}>
           <View style={s.flex}><Text style={s.label}>Your search area</Text>
             <Text style={ui.caption}>{typeof accuracy === 'number' ? (accuracy > 100 ? 'Approximate location' : 'Location estimate') + ' · accuracy about ' + Math.max(1, Math.round(accuracy)) + ' m' : 'Location accuracy unavailable'}</Text>
             <Text style={ui.caption}>Updated only when you request it.</Text></View>
@@ -85,7 +85,7 @@ export function NearbyContent() {
             <Text style={[s.chipText, state.category === category && s.activeText]}>{CATEGORY_LABELS[category]}</Text>
           </MotionPressable>)}
         </View>
-        {error && <Card style={s.compact}>
+        {!!error && <Card style={s.compact}>
           <Text accessibilityRole="alert" style={ui.heading}>{error.title}</Text><Text style={ui.body}>{error.detail}</Text>
           <Button title="Retry" icon="refresh-cw" secondary onPress={() => void (state.origin ? controller.refresh() : controller.useLocation())} />
           {!state.origin && Platform.OS !== 'web' && ['denied','services_disabled'].includes(state.error!) &&
@@ -94,22 +94,22 @@ export function NearbyContent() {
         {state.phase === 'loading' && <View accessibilityLiveRegion="polite" accessibilityState={{ busy: true }} style={s.inline}>
           <LoopLoader size={36} /><Text style={ui.body}>Finding care within {state.radius / 1000} km...</Text>
         </View>}
-        {state.result && <>
+        {!!state.result && <>
           <FormField label="Filter these results" placeholder="Name or type of care" value={term} onChangeText={setTerm} maxLength={100}
             autoCorrect={false} returnKeyType="search" onSubmitEditing={Keyboard.dismiss} />
           <View style={s.location}><Text style={[s.label, s.flex]}>{filtered.length} {filtered.length === 1 ? 'place' : 'places'}</Text>
             {Platform.OS !== 'web' && <IconButton label={mapVisible ? 'Hide map and use list' : 'Show map'} icon={mapVisible ? 'list' : 'map'} onPress={() => setMapVisible(v => !v)} />}
             {Platform.OS !== 'web' && mapVisible && <IconButton label="Recenter map on search origin" icon="crosshair" onPress={() => setRecenter(n => n + 1)} />}
           </View>
-          {state.result.limited && <Text style={ui.caption}>Showing the {MAX_PLACES} closest places in this busy area. This is not a complete directory.</Text>}
+          {!!state.result.limited && <Text style={ui.caption}>Showing the {MAX_PLACES} closest places in this busy area. This is not a complete directory.</Text>}
           {state.origin && mapVisible && <NearbyMap origin={state.origin} radius={state.radius} places={filtered} selected={selected?.osmId ?? null}
             recenter={recenter} onSelect={onSelect} onExternal={onExternal} />}
           {Platform.OS !== 'web' && filtered.length > 80 && mapVisible && <Text style={ui.caption}>Map shows up to 80 places. All fetched results are in the list.</Text>}
         <MotionPressable accessibilityRole="link" accessibilityLabel="OpenStreetMap contributors and data license" onPress={() => onExternal('https://www.openstreetmap.org/copyright')}
           style={({ pressed }) => [s.attribution, pressed && s.dim]}><Text style={s.source}>© OpenStreetMap contributors, ODbL</Text><Icon name="external-link" size={14} /></MotionPressable>
-          {state.result.dataDate && <Text style={ui.caption}>Directory data as of {formatDataDate(state.result.dataDate)}. Places may have opened, closed or moved since.</Text>}
+          {!!state.result.dataDate && <Text style={ui.caption}>Directory data as of {formatDataDate(state.result.dataDate)}. Places may have opened, closed or moved since.</Text>}
           <Text style={ui.caption}>Distances are approximate straight-line distances, not travel distances. OSM coverage and facility details may be incomplete.</Text>
-          {selected && <View style={s.group}><SectionHeader title="Selected place" action="Clear selection" onPress={() => controller.select(null)} />
+          {!!selected && <View style={s.group}><SectionHeader title="Selected place" action="Clear selection" onPress={() => controller.select(null)} />
             <PlaceCard place={selected} selected onSelect={onSelect} onExternal={onExternal} /></View>}
           {!filtered.length && <Card style={s.compact}>
             <Icon name={state.category === 'emergency' ? FEATURE_ICONS.emergency : FEATURE_ICONS.nearby} size={24} />
@@ -122,7 +122,7 @@ export function NearbyContent() {
           </Card>}
           {!!rows.length && <SectionHeader title={selected ? 'More nearby care' : 'Closest first'} icon={FEATURE_ICONS.nearby} />}
         </>}
-        {linkError && <Text accessibilityRole="alert" style={s.error}>This action could not open. Check that your device has a compatible app or browser.</Text>}
+        {!!linkError && <Text accessibilityRole="alert" style={s.error}>This action could not open. Check that your device has a compatible app or browser.</Text>}
       </View>}
       renderItem={({ item }) => <PlaceCard place={item} selected={false} onSelect={onSelect} onExternal={onExternal} />}
       ListFooterComponent={<View style={s.footer}>

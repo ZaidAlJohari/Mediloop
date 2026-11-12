@@ -44,7 +44,7 @@ export function ConversationsScreen({ userId }: { userId: string }) {
       <Card style={s.privacy}><Icon name={FEATURE_ICONS.privacy} size={18} />
         <Text style={[ui.caption, s.flex]}>A space for your questions. Connected health records are not shared with Medi AI.</Text></Card>
       <Text style={ui.heading}>Your conversations</Text>
-      {error && <Card style={s.feedback}><Text accessibilityRole="alert" style={s.error}>
+      {!!error && <Card style={s.feedback}><Text accessibilityRole="alert" style={s.error}>
         Could not load your conversations. Check your connection and try again.</Text>
         <Button title="Retry" secondary disabled={loading} onPress={() => void load()} /></Card>}
     </View>}
@@ -58,7 +58,7 @@ export function ConversationsScreen({ userId }: { userId: string }) {
       <View style={s.identity}><Text numberOfLines={2} style={s.rowTitle}>{item.title || 'New conversation'}</Text>
         <Text style={ui.caption}>{formatDateTime(item.updated_at)}</Text></View><Icon name="chevron-right" size={18} color={t.color.muted} />
     </PressableCard>}
-    ListFooterComponent={<View style={s.footer}>{next && <Button title={loading ? 'Loading…' : 'Load more conversations'}
+    ListFooterComponent={<View style={s.footer}>{!!next && <Button title={loading ? 'Loading…' : 'Load more conversations'}
       secondary disabled={loading} onPress={() => void load(next)} />}
       <Text style={[ui.caption, s.center]}>Medi AI provides health information, not medical diagnosis.</Text></View>}
   />;

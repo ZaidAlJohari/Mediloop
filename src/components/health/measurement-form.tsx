@@ -51,26 +51,26 @@ export function MeasurementForm({ original, initialMetric, busy, error, onSave, 
         <FormField label="Systolic (mmHg)" value={draft.systolic} onChangeText={(value) => edit('systolic', value)}
           keyboardType="number-pad" editable={!busy} />
         <Text style={styles.subtitle}>{inputHint('systolic')}</Text>
-        {errors.systolic && <Feedback error message={errors.systolic} />}
+        {!!errors.systolic && <Feedback error message={errors.systolic} />}
         <FormField label="Diastolic (mmHg)" value={draft.diastolic} onChangeText={(value) => edit('diastolic', value)}
           keyboardType="number-pad" editable={!busy} />
         <Text style={styles.subtitle}>{inputHint('diastolic')}</Text>
-        {errors.diastolic && <Feedback error message={errors.diastolic} />}
+        {!!errors.diastolic && <Feedback error message={errors.diastolic} />}
       </> : <>
         <FormField label={metric.label + ' (' + metric.unit + ')'} value={draft.value}
           onChangeText={(value) => edit('value', value)}
           keyboardType={draft.metric === 'resting_heart_rate' ? 'number-pad' : 'decimal-pad'} editable={!busy} />
         <Text style={styles.subtitle}>{inputHint(draft.metric)}</Text>
-        {errors.value && <Feedback error message={errors.value} />}
+        {!!errors.value && <Feedback error message={errors.value} />}
       </>}
       <Text style={styles.subtitle}>Input limits only; these are not medical reference ranges.</Text>
       <FormField label="Recorded date (YYYY-MM-DD)" value={draft.date}
         onChangeText={(value) => edit('date', value)} autoCapitalize="none" autoCorrect={false} editable={!busy} />
-      {errors.date && <Feedback error message={errors.date} />}
+      {!!errors.date && <Feedback error message={errors.date} />}
       <FormField label="Recorded time (24-hour HH:mm:ss)" value={draft.time}
         onChangeText={(value) => edit('time', value)} autoCapitalize="none" autoCorrect={false} editable={!busy} />
       <Text style={styles.subtitle}>Use your device’s local time. Future dates and times are not accepted.</Text>
-      {errors.time && <Feedback error message={errors.time} />}
+      {!!errors.time && <Feedback error message={errors.time} />}
       {error ? <Feedback error message={error} /> : null}
       <ActionButton title={original ? 'Save Changes' : 'Save Measurement'} onPress={() => void submit()} loading={busy} />
       <ActionButton title="Cancel" secondary onPress={onCancel} disabled={busy} />

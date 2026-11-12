@@ -35,7 +35,7 @@ function ChoiceField({ label, value, options, onChange, disabled, error }: {
           </MotionPressable>
         ))}
       </View>
-      {error && <Feedback message={error} error />}
+      {!!error && <Feedback message={error} error />}
     </View>
   );
 }
@@ -93,19 +93,19 @@ export function ProfileEditor() {
       <PageHeader title="Profile" subtitle="Your details and preferences" icon={FEATURE_ICONS.profile} />
       {state.status === 'loading' && <><LoopLoader size={40} /><Text style={styles.subtitle}>Loading your profile...</Text></>}
       {state.status === 'error' && <Feedback message={state.message} error />}
-      {loadFailed && <ActionButton title="Retry loading profile" disabled={signingOut} onPress={retryLoad} />}
+      {!!loadFailed && <ActionButton title="Retry loading profile" disabled={signingOut} onPress={retryLoad} />}
       {state.status !== 'loading' && !loadFailed && <>
         <Text style={ui.caption}>All fields are optional.</Text>
         <View style={local.section}>
         <SectionHeader title="Personal" icon="user" />
         <FormField label="Full name" value={draft.full_name} onChangeText={(value) => edit('full_name', value)}
           editable={!locked} autoComplete="name" autoCapitalize="words" autoCorrect={false} returnKeyType="done" onSubmitEditing={Keyboard.dismiss} />
-        {errors.full_name && <Feedback message={errors.full_name} error />}
+        {!!errors.full_name && <Feedback message={errors.full_name} error />}
         <FormField label="Date of birth" value={draft.date_of_birth}
           onChangeText={(value) => edit('date_of_birth', value)} editable={!locked}
           placeholder="YYYY-MM-DD" accessibilityHint="Year, month, day, separated by hyphens"
           autoCapitalize="none" autoCorrect={false} maxLength={10} returnKeyType="done" onSubmitEditing={Keyboard.dismiss} />
-        {errors.date_of_birth && <Feedback message={errors.date_of_birth} error />}
+        {!!errors.date_of_birth && <Feedback message={errors.date_of_birth} error />}
         <ChoiceField label="Sex" value={draft.sex} options={PROFILE_SEX_OPTIONS}
           onChange={(value) => edit('sex', value)} disabled={locked} error={errors.sex} />
         {hasLegacySex(draft.sex) && <Text style={ui.caption}>Your saved selection is preserved unless you choose Male or Female.</Text>}
@@ -116,12 +116,12 @@ export function ProfileEditor() {
           <View style={local.bodyField}>
             <FormField label="Height" unit="cm" value={draft.height_cm} onChangeText={(value) => edit('height_cm', value)}
               editable={!locked} keyboardType="decimal-pad" autoComplete="off" />
-            {errors.height_cm && <Feedback message={errors.height_cm} error />}
+            {!!errors.height_cm && <Feedback message={errors.height_cm} error />}
           </View>
           <View style={local.bodyField}>
             <FormField label="Weight" unit="kg" value={draft.weight_kg} onChangeText={(value) => edit('weight_kg', value)}
               editable={!locked} keyboardType="decimal-pad" autoComplete="off" />
-            {errors.weight_kg && <Feedback message={errors.weight_kg} error />}
+            {!!errors.weight_kg && <Feedback message={errors.weight_kg} error />}
           </View>
         </View>
         <MotionPressable accessibilityRole="button" accessibilityLabel="Dismiss keyboard" onPress={Keyboard.dismiss} style={local.done}>
@@ -135,7 +135,7 @@ export function ProfileEditor() {
         </View>
         {Object.values(errors).some(Boolean) && <Feedback message="Please correct the fields marked above." error />}
         {state.status === 'saved' && <Feedback message="Changes saved." />}
-        {saving && <Text accessibilityLiveRegion="polite" style={styles.subtitle}>Saving your profile...</Text>}
+        {!!saving && <Text accessibilityLiveRegion="polite" style={styles.subtitle}>Saving your profile...</Text>}
         <ActionButton title={saving ? "Saving..." : "Save Changes"} icon="check" onPress={save} loading={saving} disabled={signingOut} />
       </>}
       <AppearanceSetting />
@@ -147,7 +147,7 @@ export function ProfileEditor() {
       <View style={local.section}><SectionHeader title="Safety & Emergency" icon={FEATURE_ICONS.emergency} /><EmergencyContacts /></View>
       <Card style={{ gap: 12 }}><SectionHeader title="Privacy / Account" icon={FEATURE_ICONS.privacy} /><Text style={ui.body}>Medi AI uses the text in your conversations. Your connected health records are not shared with Medi AI.</Text>
       <Text style={styles.subtitle}>{session?.user.email}</Text>
-      {signOutError && <Feedback message={signOutError} error />}
+      {!!signOutError && <Feedback message={signOutError} error />}
       <ActionButton title="Sign Out" icon="log-out" secondary onPress={handleSignOut} loading={signingOut} disabled={saving} />
       </Card>
     </View></ScrollView></KeyboardAvoidingView></SafeAreaView>

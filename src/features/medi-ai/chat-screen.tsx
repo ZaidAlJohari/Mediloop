@@ -58,10 +58,10 @@ export function ChatScreen({ userId, conversationId, starter }: { userId: string
           <View style={s.identity}><Text numberOfLines={1} style={ui.heading}>Medi AI</Text>
             <Text numberOfLines={1} style={ui.caption}>{state.conversation?.title || 'New conversation'}</Text></View>
           <IconButton label="About Medi AI and privacy" icon="info" onPress={() => setInfo(value => !value)} />
-          {state.conversation && <IconButton label="Delete conversation" icon="trash-2"
+          {!!state.conversation && <IconButton label="Delete conversation" icon="trash-2"
             disabled={blocked} onPress={() => setConfirmDelete(true)} />}
         </View>
-        {info && <View style={s.notice}><Text style={ui.body}>{PRIVACY_NOTICE}</Text></View>}
+        {!!info && <View style={s.notice}><Text style={ui.body}>{PRIVACY_NOTICE}</Text></View>}
         <View style={s.noticeRow}><Icon name="info" size={13} color={t.color.muted} /><Text style={ui.caption}>{SAFETY_NOTICE}</Text></View>
         <FlatList ref={list} style={s.flex} contentContainerStyle={s.messages} data={state.messages}
           keyExtractor={item => item.id} keyboardShouldPersistTaps="handled"
@@ -79,9 +79,9 @@ export function ChatScreen({ userId, conversationId, starter }: { userId: string
             else setNewMessages(true);
           }}
           ListHeaderComponent={<View style={s.listActions}>
-            {state.next && <Button title="Load earlier messages" secondary disabled={blocked}
+            {!!state.next && <Button title="Load earlier messages" secondary disabled={blocked}
               onPress={() => { addingOlder.current = true; nearBottom.current = false; void chat.refresh(true); }} />}
-            {state.conversation && <Button title={state.loading ? 'Refreshing…' : 'Refresh messages'} secondary
+            {!!state.conversation && <Button title={state.loading ? 'Refreshing…' : 'Refresh messages'} secondary
               icon="refresh-cw" disabled={blocked} onPress={() => void chat.refresh()} />}
           </View>}
           ListEmptyComponent={state.loading ? <LoopLoader size={40} label="Loading messages" style={{ paddingVertical: 24 }} />
@@ -98,8 +98,8 @@ export function ChatScreen({ userId, conversationId, starter }: { userId: string
           ListFooterComponent={state.processing ? <AIProcessing /> : state.busy ? <View style={s.sending} accessibilityLiveRegion="polite">
             <ActivityIndicator color={t.color.accent} /><Text style={ui.body}>{confirmDelete ? 'Deleting conversation…' : 'Updating conversation…'}</Text></View> : null}
         />
-        {newMessages && <Button title="Go to latest messages" secondary onPress={bottom} />}
-        {state.error && <View style={s.error} accessibilityLiveRegion="polite">
+        {!!newMessages && <Button title="Go to latest messages" secondary onPress={bottom} />}
+        {!!state.error && <View style={s.error} accessibilityLiveRegion="polite">
           <Text style={s.errorText}>{state.error}</Text>
           <Button title="Refresh conversation" secondary disabled={blocked} onPress={() => void chat.refresh()} />
           {state.recovery && state.refreshed && <Button title="Write another message" disabled={blocked} onPress={chat.continueWriting} />}

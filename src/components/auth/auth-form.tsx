@@ -60,12 +60,12 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       <FormField label="Password" value={password} onChangeText={setPassword} editable={!busy}
         autoCapitalize="none" autoCorrect={false} secureTextEntry autoComplete={register ? 'new-password' : 'current-password'}
         returnKeyType={register ? 'next' : 'go'} onSubmitEditing={register ? undefined : submit} />
-      {register && <FormField label="Confirm Password" value={confirmation} onChangeText={setConfirmation}
+      {!!register && <FormField label="Confirm Password" value={confirmation} onChangeText={setConfirmation}
         editable={!busy} autoCapitalize="none" autoCorrect={false} secureTextEntry
         autoComplete="new-password" returnKeyType="go" onSubmitEditing={submit} />}
-      {register && <Text style={styles.subtitle}>Use at least 8 characters. Your account may require email confirmation.</Text>}
-      {error && <Feedback message={error} error />}
-      {notice && <Feedback message={notice} />}
+      {!!register && <Text style={styles.subtitle}>Use at least 8 characters. Your account may require email confirmation.</Text>}
+      {!!error && <Feedback message={error} error />}
+      {!!notice && <Feedback message={notice} />}
       <ActionButton title={register ? 'Create Account' : 'Log In'} loading={busy} onPress={submit} />
       {!busy && <>
         <Link href={register ? '/login' : '/register'} replace style={styles.link}>

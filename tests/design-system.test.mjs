@@ -151,3 +151,12 @@ test('Icons: weight is a scale, internal links use arrow-right, one icon per fea
   assert.equal(literals, '');
   assert.doesNotMatch(read('src/features/community/feature-page.tsx'), /icon="grid"/);
 });
+test('Web DOM safety: no accessible prop on <Svg>, no bare `{value && <…>}` that can render "" inside a View', () => {
+  const files = execSync('grep -rlE "\\.tsx$" src --include=*.tsx 2>/dev/null || find src -name "*.tsx"', { encoding: 'utf8' }).split('\n').filter(f => f.endsWith('.tsx'));
+  for (const f of files) {
+    const source = read(f);
+    assert.doesNotMatch(source, /<Svg[^>]*\baccessible=/, f + ': react-native-svg passes accessible to the DOM');
+    const bare = source.match(/\{[a-zA-Z_][a-zA-Z_.?]* ?&& ?</g);
+    assert.equal(bare, null, `${f}: use {!!value && <…>} so an empty string is never rendered (${bare})`);
+  }
+});

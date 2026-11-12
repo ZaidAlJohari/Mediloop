@@ -36,7 +36,7 @@ export function FormField({ label, unit, ...props }: TextInputProps & { label: s
       <View style={unit ? { flexDirection: 'row', alignItems: 'center', gap: 8 } : undefined}>
       <TextInput {...props} accessibilityLabel={unit ? label + ', ' + unit : label} placeholderTextColor={t.color.muted} onFocus={event => { setFocused(true); props.onFocus?.(event); }}
         onBlur={event => { setFocused(false); props.onBlur?.(event); }} style={[styles.input, focused && { borderColor: t.color.accent }, props.editable === false && styles.dim, unit ? { flex: 1, minWidth: 0 } : undefined, props.style]} />
-      {unit && <Text style={styles.subtitle}>{unit}</Text>}
+      {!!unit && <Text style={styles.subtitle}>{unit}</Text>}
       </View>
     </View>
   );

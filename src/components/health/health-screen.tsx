@@ -62,8 +62,8 @@ export function HealthScreenContent({ userId }: { userId: string }) {
               busy={health.busy} error={health.error} onSave={health.save} onCancel={() => setForm(null)} /> : <>
               <ActionButton title="Add Reading" icon="plus" onPress={() => openForm()} disabled={health.busy || !health.snapshot} />
               <SectionHeader title="Latest Measurements" icon="activity" />
-              {health.busy && <View style={styles.loading}><LoopLoader size={36} /><Text style={common.subtitle}>Loading measurements…</Text></View>}
-              {health.snapshot && <>
+              {!!health.busy && <View style={styles.loading}><LoopLoader size={36} /><Text style={common.subtitle}>Loading measurements…</Text></View>}
+              {!!health.snapshot && <>
                 {(Object.keys(HEALTH_METRICS) as HealthMetricType[]).map((metric) => {
                   const row = health.snapshot?.latest.find((entry) => entry.metric_type === metric);
                   return <View key={metric} style={[styles.card, { borderLeftColor: t.metric[metric].accent, borderLeftWidth: 3 }]}>
@@ -90,7 +90,7 @@ export function HealthScreenContent({ userId }: { userId: string }) {
                     </View>)}
                   </View>
                 ))}
-                {health.snapshot.hasMore && <ActionButton title="Load more" secondary onPress={() => void health.loadMore()} disabled={health.busy} />}
+                {!!health.snapshot.hasMore && <ActionButton title="Load more" secondary onPress={() => void health.loadMore()} disabled={health.busy} />}
               </>}
             </>}
           </View>

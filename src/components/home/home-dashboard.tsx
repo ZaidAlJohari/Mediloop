@@ -84,10 +84,10 @@ export function DashboardView({ data, appointments: supplied }: { data: ReturnTy
         <View style={s.masthead}>
           <Text style={ui.eyebrow}>{formatDayMonth(data.now).toUpperCase()}</Text>
           <Text accessibilityRole="header" style={s.greeting}>{greeting(data.profile?.full_name, data.now)}.</Text>
-          {data.profileError && <Text style={ui.caption}>Your profile name could not be loaded. Pull down to retry.</Text>}
+          {!!data.profileError && <Text style={ui.caption}>Your profile name could not be loaded. Pull down to retry.</Text>}
         </View>
         <UpcomingAppointments now={data.now} appointments={appointments} />
-        {refreshing && <LoopLoader size={36} label="Refreshing your day" style={s.refresh} />}
+        {!!refreshing && <LoopLoader size={36} label="Refreshing your day" style={s.refresh} />}
         <View style={s.brief}>
           <View style={s.briefRule} />
           <View style={s.briefBody}>
@@ -95,7 +95,7 @@ export function DashboardView({ data, appointments: supplied }: { data: ReturnTy
             {day.map(line => <View key={line.key} style={s.briefLine}>
               <Icon name={line.icon} size={16} color={t.color.mintInk} /><Text style={s.briefText}>{line.text}</Text>
             </View>)}
-            {data.healthError && <Text style={ui.caption}>Your readings could not load. Pull down to retry.</Text>}
+            {!!data.healthError && <Text style={ui.caption}>Your readings could not load. Pull down to retry.</Text>}
           </View>
         </View>
         <MediAIEntry hasUpcoming={!!upcoming} />

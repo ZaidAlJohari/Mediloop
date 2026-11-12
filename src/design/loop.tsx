@@ -73,13 +73,13 @@ export function LoopLoader({ size = 56, label, style }: { size?: number; label?:
   }, [animate, progress]);
   return <View accessibilityRole="progressbar" accessibilityLabel={label ?? 'Loading'} accessibilityState={{ busy: true }}
     style={[{ alignItems: 'center', gap: 12 }, style]}>
-    <Svg width={geo.width} height={geo.height} accessible={false}>
+    <Svg width={geo.width} height={geo.height}>
       <RibbonGradient id={gradient} />
       <Path d={geo.d} fill="none" stroke={animate ? t.color.accentBorder : `url(#${gradient})`} strokeWidth={stroke * (animate ? 0.55 : 1)}
         strokeLinejoin="round" strokeLinecap="round" />
       {animate && COMET.map((layer, i) => <CometLayer key={i} d={geo.d} total={geo.length} stroke={stroke} gradient={gradient} layer={layer} progress={progress} />)}
     </Svg>
-    {label && <Text style={s.label}>{label}</Text>}
+    {!!label && <Text style={s.label}>{label}</Text>}
   </View>;
 }
 
@@ -91,7 +91,7 @@ export function LoopProgress({ value, max, label, detail }: { value: number; max
     accessibilityValue={{ min: 0, max: safeMax, now: clamped, text: detail }} style={{ gap: 8 }}>
     <View style={s.progressHead}>
       <Text style={s.progressLabel}>{label}</Text>
-      {detail && <Text style={s.label}>{detail}</Text>}
+      {!!detail && <Text style={s.label}>{detail}</Text>}
     </View>
     <View style={s.track}>
       <View style={[s.fill, { width: `${pct * 100}%` }]} />

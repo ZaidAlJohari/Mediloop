@@ -23,7 +23,7 @@ function AppointmentContent({userId}:{userId:string}){
  const visible=rows.filter(a=>filter==='Upcoming'?isUpcoming(a):!isUpcoming(a)).sort((a,b)=>filter==='Upcoming'?a.starts_at.localeCompare(b.starts_at):b.starts_at.localeCompare(a.starts_at));
  return <FeaturePage title="Appointments" subtitle="Your records, not a booking service" icon={FEATURE_ICONS.appointments}>
  <Text style={ui.caption}>Add an appointment you arranged yourself. MediLoop does not book providers or send doctor messages. Reminders are not scheduled in this version.</Text>
- {error&&<Text accessibilityRole="alert" style={ui.body}>{error}</Text>}
+ {!!error&&<Text accessibilityRole="alert" style={ui.body}>{error}</Text>}
  {form?<Card style={{gap:14}}><Text style={ui.heading}>{form.existing?'Edit appointment':'Add appointment'}</Text>
  {(['provider','specialty','facility','date','time','address','phone','notes'] as const).map(key=><FormField key={key} label={{provider:'Doctor / provider',specialty:'Specialty (optional)',facility:'Facility (optional)',date:'Date (YYYY-MM-DD)',time:'Time (HH:MM, local)',address:'Address (optional)',phone:'Phone (optional)',notes:'Notes (optional)'}[key]} value={form.draft[key]} onChangeText={v=>edit(key,v)} editable={!busy} multiline={key==='notes'} keyboardType={key==='phone'?'phone-pad':'default'} maxLength={key==='notes'?2000:key==='date'?10:key==='time'?5:key==='address'?300:key==='phone'?40:key==='facility'?160:120}/>) }
  <Text style={ui.caption}>Date and time use the current device time zone.</Text><View style={{gap:8}}>{STATUSES.map(status=><Button key={status} title={status[0].toUpperCase()+status.slice(1)} secondary={form.draft.status!==status} disabled={busy} onPress={()=>edit('status',status)}/>)}</View>

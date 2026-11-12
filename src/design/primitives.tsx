@@ -68,7 +68,7 @@ export function SourceBadge({ source }: { source: string }) {
 export function SectionHeader({ title, action, onPress, icon }: { title: string; action?: string; onPress?: () => void; icon?: IconName }) {
   const s = useS();
   return <View style={s.sectionHeader}>
-    <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexShrink: 1 }}>{icon && <Icon name={icon} size={19} />}<Text accessibilityRole="header" style={[s.heading, { flexShrink: 1 }]}>{title}</Text></View>
+    <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexShrink: 1 }}>{!!icon && <Icon name={icon} size={19} />}<Text accessibilityRole="header" style={[s.heading, { flexShrink: 1 }]}>{title}</Text></View>
     {action && onPress && <MotionPressable onPress={onPress} accessibilityRole="button" accessibilityLabel={action}
       style={({ pressed }) => [s.link, pressed && s.pressed]}>
       <Text style={s.linkText}>{action}</Text><Icon name="arrow-right" size={16} />
@@ -109,7 +109,7 @@ export function MediLoopHeader({ back = false, trailing }: { back?: boolean; tra
   const s = useS();
   return <View style={s.sectionHeader}>
     <View style={s.brandRow}>
-      {back && <IconButton label="Back" icon="arrow-left" onPress={() => router.canGoBack() ? router.back() : router.navigate('/')} />}
+      {!!back && <IconButton label="Back" icon="arrow-left" onPress={() => router.canGoBack() ? router.back() : router.navigate('/')} />}
       <MotionPressable accessibilityRole="button" accessibilityLabel="MediLoop Home" onPress={() => router.navigate('/')}
         style={({ pressed }) => [s.brandRow, pressed && s.pressed]}>
         <MediLoopMark width={40} /><Wordmark size={20} />
