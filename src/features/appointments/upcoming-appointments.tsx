@@ -24,7 +24,7 @@ export function UpcomingAppointments({now,appointments}:{now:Date;appointments:U
 const s=StyleSheet.create({
  day:{width:46,minHeight:76,alignItems:'center',gap:4,paddingVertical:8,borderRadius:23,backgroundColor:t.color.elevated},
  today:{backgroundColor:t.color.ink},
- date:{color:t.color.text,fontFamily:t.font.serif,fontSize:20},
+ date:{color:t.color.text,fontSize:20,fontWeight:'700'},
  mark:{width:6,height:6,borderRadius:3,backgroundColor:t.color.accent},
  empty:{width:6,height:6},
 });

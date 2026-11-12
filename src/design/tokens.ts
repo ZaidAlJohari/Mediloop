@@ -1,5 +1,3 @@
-import { Platform } from 'react-native';
-
 // Palette sampled from the MediLoop logo (assets/brand): navy wordmark ink, the ribbon's
 // sky blue and its mint tip. Text colours meet WCAG AA (>= 4.5:1) on paper and white.
 // See docs/design-direction.md.
@@ -12,10 +10,6 @@ const brand = {
   mint: '#6CCBBA',      // ribbon tip (decorative)
   loopInk: '#3F8395',   // "Loop" wordmark teal
 } as const;
-
-// Editorial serif for display text, system sans for reading UI. No downloaded fonts:
-// Georgia ships with iOS, macOS and Windows; Android maps "serif" to Noto Serif.
-const serif = Platform.select({ ios: 'Georgia', android: 'serif', default: 'Georgia, "Iowan Old Style", "Times New Roman", serif' });
 
 export const theme = {
   brand,
@@ -45,7 +39,6 @@ export const theme = {
     body_temperature: { accent: '#8A5310', surface: '#FBF0E1', border: '#EFDABA' },
     blood_glucose: { accent: '#3F5873', surface: '#E9EEF4', border: '#CFD9E4' },
   },
-  font: { serif },
   space: { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, section: 36 },
   radius: { sm: 12, card: 18, pill: 999 },
   type: { caption: 12, body: 15, heading: 19, title: 30, display: 36, reading: 28, eyebrow: 11 },

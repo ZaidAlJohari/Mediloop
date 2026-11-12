@@ -102,7 +102,7 @@ const styles = StyleSheet.create({
   content: { width: '100%', maxWidth: 640, alignSelf: 'center', gap: 18 },
   metricTitle: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   heading: { color: t.color.text, fontSize: 20, fontWeight: '600' },
-  value: { color: t.color.text, fontFamily: t.font.serif, fontSize: 26 },
+  value: { color: t.color.text, fontSize: 26, fontWeight: '700', letterSpacing: -0.5 },
   card: { backgroundColor: t.color.surface, borderColor: t.color.border, borderWidth: 1, borderRadius: t.radius.card, padding: 18, gap: 12 },
   actions: { flexDirection: 'row', gap: 12 },
   action: { flex: 1 },

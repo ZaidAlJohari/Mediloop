@@ -5,7 +5,7 @@ with headless Chrome only. **Not yet checked on iPhone.**
 
 ## The idea in one line
 
-A calm, editorial health notebook, not a glowing AI dashboard. Paper, navy ink and one signature
+A calm, editorial health notebook, not a glowing AI dashboard. Paper (or night), navy ink and one signature
 gesture: the loop from the logo.
 
 ## Why this direction
@@ -39,13 +39,13 @@ Rules:
 
 ## Typography
 
-- **Serif for display** (greetings, page titles, reading values, dates): Georgia on iOS, macOS and web, and
-  Noto Serif on Android. It gives the editorial, "kept record" feel and is installed on every target, so
-  there's no font download and no new dependency.
-- **System sans for UI and reading text.** It's the most legible choice at small sizes and in Arabic later.
+- **System font only** (San Francisco on iOS, Roboto on Android, the system UI font on web), as on `main`.
+  The Georgia/Noto Serif display face from the first pass was removed on Zaid's call (Nov 2026).
+- Hierarchy comes from size and weight, not a second family: display 36/800 (greeting, welcome headline),
+  title 30/700 (page titles), heading 19–21/700, reading values 28/700, body 15/400, caption 12.
+- Tight negative letter-spacing on large sizes (−0.9 at 36, −0.7 at 30) keeps headings compact.
 - Eyebrows: 11 pt, bold, letter-spaced, in uppercase accent blue (e.g. the date above the greeting).
-- Possible upgrade later: bundle an OFL serif (e.g. Newsreader or Fraunces) via `expo-font` once we've
-  checked it with Arabic.
+- The system font gives the best legibility at small sizes and the best Arabic fallback later.
 
 ## The loop: our signature
 
@@ -64,7 +64,7 @@ The infinity ribbon is the one recurring gesture:
 ## Home: "your day", not a dashboard
 
 Home now reads top to bottom like a morning note:
-1. Date eyebrow and serif greeting ("Good morning, Zaid.").
+1. Date eyebrow and bold greeting ("Good morning, Zaid.").
 2. **Your day**: sentences built by `daySummary()` (`src/features/home/dashboard-model.ts`) only from
    saved records: today's or the next appointment, and today's or the last reading. When something is
    missing it says so ("No readings recorded yet."). Nothing is estimated, interpreted or invented, and
@@ -82,7 +82,7 @@ Home now reads top to bottom like a morning note:
 - Buttons are pill-shaped. Primary is navy ink with white text, secondary is white with a hairline border,
   and destructive is a pale red tint with red text.
 - Cards are white on paper with a warm 1 px hairline and no shadows.
-- `PageHeader` is an editorial masthead: a small icon followed by a hairline rule, then a serif title and a
+- `PageHeader` is an editorial masthead: a small icon followed by a hairline rule, then a bold title and a
   plain-language subtitle. Every screen that uses it picked up the new style automatically.
 - The brand mark in the app is the real logo image (`assets/images/mediloop-mark.png`, generated from the
   brand files), with a two-tone "MediLoop" wordmark set in text.

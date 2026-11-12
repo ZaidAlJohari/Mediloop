@@ -68,7 +68,7 @@ export function EmptyState({ title, detail, icon, action, onPress }: {
     {action && onPress && <Button title={action} onPress={onPress} icon="plus" />}
   </Card>;
 }
-// Editorial page masthead: small icon eyebrow, serif title, plain-language subtitle, hairline rule.
+// Editorial page masthead: small icon eyebrow, bold title, plain-language subtitle, hairline rule.
 export function PageHeader({ title, subtitle, icon }: { title: string; subtitle: string; icon: IconName }) {
   return <View style={s.masthead}>
     <View style={s.eyebrowRow}><Icon name={icon} size={15} color={t.color.accent} /><View style={s.loopRule} /></View>
@@ -99,7 +99,7 @@ export function MediLoopHeader({ back = false, trailing }: { back?: boolean; tra
   </View>;
 }
 export const ui = StyleSheet.create({
-  title: { color: t.color.text, fontFamily: t.font.serif, fontSize: t.type.title, lineHeight: t.type.title * 1.15, fontWeight: '400', letterSpacing: -0.4 },
+  title: { color: t.color.text, fontSize: t.type.title, lineHeight: t.type.title * 1.15, fontWeight: '700', letterSpacing: -0.7 },
   heading: { color: t.color.text, fontSize: t.type.heading, fontWeight: '600', letterSpacing: -0.2 },
   body: { color: t.color.muted, fontSize: t.type.body, lineHeight: 23 },
   caption: { color: t.color.muted, fontSize: t.type.caption, lineHeight: 18 },
