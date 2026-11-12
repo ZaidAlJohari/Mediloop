@@ -8,6 +8,7 @@ import { LanguageProvider } from '@/i18n/provider';
 
 import { ActionButton, AuthPage, Feedback, SessionLoading } from '@/components/auth/auth-ui';
 import { AuthProvider, useAuth } from '@/features/auth/auth-provider';
+import { SetupGate } from '@/features/profile/setup-gate';
 import { tr } from '@/i18n';
 
 // Keep the native splash up until the opening animation has drawn its identical first frame.
@@ -25,6 +26,7 @@ function RootNavigator() {
     <Stack screenOptions={{ headerShown: false, animation: reduced ? 'none' : 'fade', animationDuration: 180, contentStyle: { backgroundColor: t.color.background } }}>
       <Stack.Protected guard={!!auth.session}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="setup" options={{ gestureEnabled: false }} />
         <Stack.Screen name="volunteer" />
         <Stack.Screen name="medical-vault" />
         <Stack.Screen name="appointments" />
@@ -46,5 +48,5 @@ function RootNavigator() {
 }
 
 export default function RootLayout() {
-  return <ThemeProvider><MotionProvider><LanguageProvider><AuthProvider><RootNavigator /><NotificationRouter /></AuthProvider><OpeningIntro /></LanguageProvider></MotionProvider></ThemeProvider>;
+  return <ThemeProvider><MotionProvider><LanguageProvider><AuthProvider><RootNavigator /><SetupGate /><NotificationRouter /></AuthProvider><OpeningIntro /></LanguageProvider></MotionProvider></ThemeProvider>;
 }

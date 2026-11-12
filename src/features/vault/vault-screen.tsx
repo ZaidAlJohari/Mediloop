@@ -16,6 +16,7 @@ import { vaultService } from './vault-service';
 import { formatDate } from '@/lib/format-date';
 import { FEATURE_ICONS } from '@/design/ux-model';
 import { tr, trValue } from '@/i18n';
+import { DateField } from '@/design/date-picker';
 export function VaultScreen(){const{session}=useAuth();return session?<VaultContent key={session.user.id} userId={session.user.id}/>:null;}
 type DocumentForm={id:string;existing:MedicalDocument|null;title:string;category:string;date:string};
 function VaultContent({userId}:{userId:string}){
@@ -81,7 +82,7 @@ function VaultContent({userId}:{userId:string}){
  <View style={{gap:8}}><Button title={tr('Lock Vault')} icon={FEATURE_ICONS.vault} onPress={lock}/><Button title={tr('Change PIN')} secondary disabled={busy} onPress={()=>setMode('change')}/></View>
  <Text style={ui.caption}>{tr('Locks after two minutes of inactivity, on leaving/backgrounding, and within five minutes regardless of activity.')}</Text>
  <Button title={tr('Add document')} icon="plus" disabled={busy} onPress={()=>{discardSelection();setForm({id:randomUUID(),existing:null,title:'',category:'Other',date:''});}}/>
- {!!form&&<Card style={{gap:12}}><FormField label={tr('Title')} value={form.title} maxLength={120} editable={!busy} onChangeText={title=>{touched.current=Date.now();setForm({...form,title});}}/><FormField label={tr('Document date (optional, YYYY-MM-DD)')} value={form.date} maxLength={10} editable={!busy} onChangeText={date=>{touched.current=Date.now();setForm({...form,date});}}/><Text style={ui.caption}>{tr('Choose a category; contents are not analyzed.')}</Text>
+ {!!form&&<Card style={{gap:12}}><FormField label={tr('Title')} value={form.title} maxLength={120} editable={!busy} onChangeText={title=>{touched.current=Date.now();setForm({...form,title});}}/><DateField label={tr('Document date (optional)')} value={form.date} optional disabled={busy} minYear={1950} maxYear={new Date().getFullYear()} onChange={date=>{touched.current=Date.now();setForm({...form,date:date??''});}}/><Text style={ui.caption}>{tr('Choose a category; contents are not analyzed.')}</Text>
  <ChoiceChips label={tr('Document category')} options={CATEGORIES} value={form.category} disabled={busy} onChange={category=>setForm({...form,category})}/>
  {form.existing?<Button title={tr('Save changes')} loading={busy} onPress={()=>void run(()=>service.update(form.existing!,form.title,form.category,form.date))}/>:<><Text style={ui.caption}>{tr('PDF, JPEG or PNG. Maximum 10 MB. No OCR or AI processing.')}</Text><Button title={tr('Choose file')} loading={busy} onPress={()=>void pick(false)}/><Button title={tr('Choose photo')} secondary disabled={busy} onPress={()=>void pick(true)}/>{!!selectedFile&&<><Text style={ui.caption}>{tr('File selected, not uploaded yet.')}</Text><Button title={tr('Upload selected document')} loading={busy} onPress={()=>void uploadSelected()}/><Button title={tr('Discard selected file')} secondary disabled={busy} onPress={discardSelection}/></>}</>}
  <Button title={tr('Cancel')} secondary disabled={busy} onPress={()=>{discardSelection();setForm(null);}}/></Card>}

@@ -20,6 +20,7 @@ import { draftQuestionsText, EMPTY_FIELDS, LIMITS, move, nextPosition, prepProgr
 import { PrepUnavailable, prepService } from './prep-service';
 import { ReminderCard } from './reminder-card';
 import { tr, trValue } from '@/i18n';
+import { DateField, TimeField } from '@/design/date-picker';
 
 const QUICK_ITEMS = ['ID card', 'Insurance card', 'List of current medicines'] as const;
 type Phase = 'loading' | 'ready' | 'unavailable' | 'missing' | 'error';
@@ -254,14 +255,14 @@ export function AfterCard({ appointment, fields, setFields, busy, followUpId, on
     <View style={s.checkRow}><Icon name={MEDICATION_ICON} size={16} /><Text style={[ui.body, s.strong]}>{tr('Medications')}</Text></View>
     <FormField label={tr('Medications mentioned')} value={fields.medications_noted} maxLength={LIMITS.medications} multiline editable={!busy}
       onChangeText={v => setFields({ ...fields, medications_noted: v })} placeholder={tr('As written on your prescription')} style={{ minHeight: 70 }} />
-    <FormField label={tr('Follow-up date (YYYY-MM-DD, optional)')} value={fields.follow_up_on ?? ''} maxLength={10} editable={!busy} autoCapitalize="none"
-      onChangeText={v => setFields({ ...fields, follow_up_on: v.trim() ? v.trim() : null })} />
+    <DateField label={tr('Follow-up date (optional)')} value={fields.follow_up_on} optional disabled={busy}
+      minYear={new Date().getFullYear()} maxYear={new Date().getFullYear() + 5} onChange={v => setFields({ ...fields, follow_up_on: v })} />
     <Button title={tr('Save conclusion')} icon="check" loading={busy} onPress={onSave} />
     {!!fields.follow_up_on && !followUpId && (!confirm
       ? <Button title={tr('Create a follow-up appointment')} icon={FEATURE_ICONS.appointments} secondary disabled={busy} onPress={() => setConfirm(true)} />
       : <View style={s.preview}>
         <Text style={ui.body}>{tr('Add an appointment with {provider} on {date}? This only adds it to your own list; it does not book anything.', { provider: appointment.provider, date: formatDate(fields.follow_up_on) })}</Text>
-        <FormField label={tr('Time (HH:MM, 24-hour)')} value={time} onChangeText={setTime} maxLength={5} editable={!busy} autoCapitalize="none" />
+        <TimeField label={tr('Time')} value={time} onChange={v => setTime(v ?? '')} disabled={busy} />
         <View style={s.row}><Button title={tr('Add follow-up')} icon="plus" loading={busy} onPress={() => void onFollowUp(time).then(() => setConfirm(false))} />
           <Button title={tr('Cancel')} secondary disabled={busy} onPress={() => setConfirm(false)} /></View>
       </View>)}

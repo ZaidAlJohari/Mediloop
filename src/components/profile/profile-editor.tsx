@@ -19,8 +19,9 @@ import { BLOOD_TYPE_OPTIONS } from '@/features/profile/profile-validation';
 import { useProfile } from '@/features/profile/use-profile';
 import { FEATURE_ICONS } from '@/design/ux-model';
 import { tr, trValue } from '@/i18n';
+import { DateField } from '@/design/date-picker';
 
-function ChoiceField({ label, value, options, onChange, disabled, error }: {
+export function ChoiceField({ label, value, options, onChange, disabled, error }: {
   label: string; value: string; options: readonly { value: string; label: string }[];
   onChange: (value: string) => void; disabled: boolean; error?: string;
 }) {
@@ -121,10 +122,8 @@ export function ProfileEditor() {
         <FormField label={tr('Full name')} value={draft.full_name} onChangeText={(value) => edit('full_name', value)}
           editable={!locked} autoComplete="name" autoCapitalize="words" autoCorrect={false} returnKeyType="done" onSubmitEditing={Keyboard.dismiss} />
         {!!errors.full_name && <Feedback message={errors.full_name} error />}
-        <FormField label={tr('Date of birth')} value={draft.date_of_birth}
-          onChangeText={(value) => edit('date_of_birth', value)} editable={!locked}
-          placeholder={tr('YYYY-MM-DD')} accessibilityHint={tr('Year, month, day, separated by hyphens')}
-          autoCapitalize="none" autoCorrect={false} maxLength={10} returnKeyType="done" onSubmitEditing={Keyboard.dismiss} />
+        <DateField label={tr('Date of birth')} value={draft.date_of_birth} onChange={(value) => edit('date_of_birth', value ?? '')} disabled={locked}
+          optional minYear={1900} maxYear={new Date().getFullYear()} initial="1995-01-01" />
         {!!errors.date_of_birth && <Feedback message={errors.date_of_birth} error />}
         <ChoiceField label={tr('Sex')} value={draft.sex} options={PROFILE_SEX_OPTIONS}
           onChange={(value) => edit('sex', value)} disabled={locked} error={errors.sex} />

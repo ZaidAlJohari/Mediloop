@@ -8,6 +8,7 @@ import { ActionButton, Feedback, FormField, useAuthStyles } from '@/components/a
 import { inputHint, measurementToDraft, validateMeasurement, type MeasurementDraft, type MeasurementErrors } from '@/features/health/measurement-validation';
 import { HEALTH_METRICS, metricLabel, type HealthMeasurement, type HealthMetricType } from '@/types/health-measurement';
 import { tr } from '@/i18n';
+import { DateField, TimeField } from '@/design/date-picker';
 
 export function MeasurementForm({ original, initialMetric, busy, error, onSave, onCancel }: {
   original?: HealthMeasurement;
@@ -65,11 +66,10 @@ export function MeasurementForm({ original, initialMetric, busy, error, onSave, 
         {!!errors.value && <Feedback error message={errors.value} />}
       </>}
       <Text style={styles.subtitle}>{tr('Input limits only; these are not medical reference ranges.')}</Text>
-      <FormField label={tr('Recorded date (YYYY-MM-DD)')} value={draft.date}
-        onChangeText={(value) => edit('date', value)} autoCapitalize="none" autoCorrect={false} editable={!busy} />
+      <DateField label={tr('Recorded date')} value={draft.date} onChange={(value) => edit('date', value ?? '')} disabled={busy}
+        minYear={new Date().getFullYear() - 10} maxYear={new Date().getFullYear()} />
       {!!errors.date && <Feedback error message={errors.date} />}
-      <FormField label={tr('Recorded time (24-hour HH:mm:ss)')} value={draft.time}
-        onChangeText={(value) => edit('time', value)} autoCapitalize="none" autoCorrect={false} editable={!busy} />
+      <TimeField label={tr('Recorded time')} value={draft.time} onChange={(value) => edit('time', value ?? '')} disabled={busy} seconds />
       <Text style={styles.subtitle}>{tr('Use your device’s local time. Future dates and times are not accepted.')}</Text>
       {!!errors.time && <Feedback error message={errors.time} />}
       {error ? <Feedback error message={error} /> : null}

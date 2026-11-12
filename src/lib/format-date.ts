@@ -10,6 +10,8 @@ const MONTHS_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'ما
 const WEEKDAYS_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'] as const;
 const ar = () => getLanguage() === 'ar';
 const month = (i: number) => (ar() ? MONTHS_AR : MONTHS_EN)[i];
+/** Month name (0–11) in the UI language, as used by the date picker. */
+export function monthName(i: number) { return month(i); }
 type Input = string | number | Date;
 type Options = { utc?: boolean };
 
