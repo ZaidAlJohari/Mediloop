@@ -52,3 +52,18 @@ test('Web map loads a pinned Leaflet with integrity hashes and credits OpenStree
   assert.match(sql, /force row level security/); assert.match(sql, /grant select on public\.volunteer_campaigns to authenticated;/);
   assert.doesNotMatch(sql, /grant (insert|update|delete)/i); assert.match(sql, /source_url ~ '\^https:\/\//);
 });
+
+test('Volunteer places: excluded OSM ids and joke/unrelated names are dropped unless clearly a blood bank, Red Crescent office or hospital', async () => {
+  const { trustworthy, EXCLUDED_OSM_IDS } = await import('../scripts/build-volunteer-places.mjs');
+  const place = (tags, id = 1, type = 'node') => [type, id, 25, 55, tags];
+  assert.equal(trustworthy(place({ amenity: 'pharmacy', name: 'Royal Spa near blood bank monkey cookies' }, 4329926793)), false, 'excluded by id');
+  assert.ok(EXCLUDED_OSM_IDS.has('node/4329926793'));
+  for (const name of ['City Spa blood donation', 'Blood bank salon', 'Test blood bank', 'Monkey volunteer office', 'Cookies Red Crescent'])
+    assert.equal(trustworthy(place({ amenity: 'pharmacy', name })), false, name);
+  assert.equal(trustworthy(place({ healthcare: 'blood_donation', name: 'Blood Donation Test Centre' })), true, 'tags clearly mark a blood bank');
+  assert.equal(trustworthy(place({ amenity: 'hospital', name: 'Spa Road Hospital blood bank' })), true, 'a hospital');
+  assert.equal(trustworthy(place({ office: 'ngo', name: 'Emirates Red Crescent – Spa Street office' })), true, 'a Red Crescent office');
+  assert.equal(trustworthy(place({ healthcare: 'blood_donation', name: 'Abu Dhabi Blood Bank' })), true);
+  assert.equal(trustworthy(place({ office: 'ngo', name: 'Emirates Red Crescent' })), true);
+  assert.equal(trustworthy(place({ office: 'ngo', name: 'Spatial volunteers' })), true, 'whole words only (Spatial is not spa)');
+});

@@ -6,6 +6,7 @@
 //
 // Keeps real, permanent places where people can volunteer or donate: blood donation centres and
 // blood banks, Red Crescent offices/centres, and volunteering centres. Nothing is invented.
+// Suspicious entries (exclusion list by OSM id, joke/unrelated names) are dropped; see trustworthy().
 // Output: src/features/community/data/uae-volunteer-places.json
 // Data © OpenStreetMap contributors, ODbL 1.0 (a derived database: keep attribution and licence).
 import { mkdirSync, statSync, writeFileSync } from 'node:fs';
@@ -26,6 +27,23 @@ export function volunteerRelevant(t) {
   if (VOLUNTEER.test(n) && (t.office || t.amenity === 'community_centre' || t.amenity === 'social_facility')) return true;
   return false;
 }
+// Vandalised or joke OpenStreetMap entries, dropped by id ("type/id"). Add more here when found.
+export const EXCLUDED_OSM_IDS = new Map([
+  ['node/4329926793', 'Royal Spa near blood bank monkey cookies (tagged as a pharmacy; not a blood bank)'],
+]);
+// Names that do not belong on a volunteering map. Kept only if the tags clearly say what it is.
+const SUSPICIOUS_NAME = /\b(spa|salon|cookies?|test|monkey|massage|beauty|nails?|barber)\b/i;
+function clearlyMarked(t) {
+  if (t.healthcare === 'blood_donation' || t.amenity === 'blood_donation' || t['healthcare:speciality'] === 'blood_bank') return true;
+  if (t.amenity === 'hospital' || t.healthcare === 'hospital') return true;
+  return CRESCENT.test(names(t)) && !!t.office;
+}
+/** Second pass on built places: drop excluded ids and suspicious names that are not clearly marked. */
+export function trustworthy([type, id, , , t]) {
+  if (EXCLUDED_OSM_IDS.has(`${type}/${id}`)) return false;
+  if (SUSPICIOUS_NAME.test(names(t)) && !clearlyMarked(t)) return false;
+  return true;
+}
 const KEEP = new Set(['amenity', 'healthcare', 'healthcare:speciality', 'office', 'social_facility', 'operator', 'brand', 'name', 'name:en', 'name:ar',
   'addr:full', 'addr:street', 'addr:suburb', 'addr:city', 'phone', 'contact:phone', 'website', 'contact:website', 'opening_hours', 'disused', 'abandoned']);
 
@@ -34,7 +52,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (!input) { console.error('Usage: node scripts/build-volunteer-places.mjs <path-to.osm.pbf>'); process.exit(1); }
   const { dataDate, places } = build(input, volunteerRelevant, KEEP);
   if (!dataDate) { console.error('PBF header has no replication timestamp; refusing to publish an undated snapshot.'); process.exit(1); }
-  const live = places.filter(p => !p[4].disused && !p[4].abandoned);
+  const open = places.filter(p => !p[4].disused && !p[4].abandoned);
+  const live = open.filter(trustworthy);
+  for (const p of open.filter(p => !trustworthy(p))) console.error(`dropped ${p[0]}/${p[1]}: ${p[4].name ?? p[4]['name:en'] ?? '(no name)'}`);
   const out = resolve(dirname(fileURLToPath(import.meta.url)), '../src/features/community/data/uae-volunteer-places.json');
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, JSON.stringify({ format: 1, dataDate, coverage: UAE_OUTLINE, attribution: '© OpenStreetMap contributors', license: 'ODbL-1.0',
