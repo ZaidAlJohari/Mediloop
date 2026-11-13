@@ -2,6 +2,7 @@
 // public release (see docs/m8-report.md). Keys are the English source text; TypeScript rejects any
 // tr() call whose key is missing here. Placeholders like {name} must appear in both (tested).
 export const AR = {
+  "Medi AI only sees what you type here. Your MediLoop records stay private.": "لا يرى Medi AI إلا ما تكتبه هنا، وتبقى سجلاتك في MediLoop خاصة.",
   "Open {title}, {when}": "فتح {title}، {when}",
   "History": "السجل",
   "New chat": "محادثة جديدة",

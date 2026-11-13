@@ -3,7 +3,7 @@
 // pinned to the bottom. Past chats live in the History panel.
 import { router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentRef } from 'react';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Text, TextInput, View, type TextInputKeyPressEvent } from 'react-native';
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, RefreshControl, Text, TextInput, View, type TextInputKeyPressEvent } from 'react-native';
 import { LoopLoader } from '@/design/loop';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Icon, IconButton, useUI } from '@/design/primitives';
@@ -12,16 +12,19 @@ import { createChat, MAX_MESSAGE, PENDING_ID, validMessage, type Message } from 
 import { createChatService } from './chat-service';
 import { MotionPressable, useMotion, useSuccessFeedback } from '@/design/motion';
 import { AIProcessing, MessageBubble } from './message-bubble';
-import { FOLLOW_UPS, STARTER_PROMPTS, starterText } from './chat-presentation';
+import { ANSWER_FOOTER, FOLLOW_UPS, STARTER_PROMPTS, starterText } from './chat-presentation';
 import { composerHeight, composerKeyAction, COMPOSER, COMPOSER_MAX, COMPOSER_MIN } from './chat-ui-model';
 import { HistoryPanel } from './history-panel';
 import { takeHandedOffDraft } from './draft-handoff';
 import { useVoiceInput } from './voice-button';
 import { appendTranscript } from './voice-model';
-import { tr, trValue } from '@/i18n';
+import { tr } from '@/i18n';
 
 export const PRIVACY_NOTICE = 'Medi AI uses what you type in this conversation. Your connected MediLoop health measurements and records are not shared with Medi AI.' as const;
-export const SAFETY_NOTICE = 'General health information, not a diagnosis' as const;
+/** Header subtitle: the same words as under every reply; one line on a 320–375 px phone. */
+export const SAFETY_NOTICE = ANSWER_FOOTER;
+/** Short privacy note in the empty state (the full notice stays behind the info button). */
+export const EMPTY_PRIVACY_NOTE = 'Medi AI only sees what you type here. Your MediLoop records stay private.' as const;
 export const GREETING = 'Ask about a term, a result, or how to prepare for a visit' as const;
 // Web only (not in React Native's style types): the pill's border shows focus instead.
 const WEB_NO_OUTLINE = (Platform.OS === 'web' ? { outlineStyle: 'none' } : null) as object | null;
@@ -43,6 +46,7 @@ export function ChatScreen({ userId, conversationId, starter, onNewChat, onOpenC
   const [history, setHistory] = useState(false);
   const [inputHeight, setInputHeight] = useState(COMPOSER_MIN);
   const [focused, setFocused] = useState(false);
+  const [pulling, setPulling] = useState(false);
   const list = useRef<FlatList<Message>>(null);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const nearBottom = useRef(true);
@@ -111,7 +115,6 @@ export function ChatScreen({ userId, conversationId, starter, onNewChat, onOpenC
   const data = state.pending ? [...state.messages, state.pending] : state.messages;
   const composerText = state.pending ? '' : state.draft;
   const canSend = !blocked && !state.recovery && validMessage(state.draft);
-  const title = state.conversation?.title ? trValue(state.conversation.title) : null;
   // All edges in both modes: inside a native tab, SafeAreaView's bottom inset includes the tab bar,
   // so the composer sits above it (and the keyboard avoids from there).
   return <SafeAreaView style={s.safe}>
@@ -119,16 +122,14 @@ export function ChatScreen({ userId, conversationId, starter, onNewChat, onOpenC
       <View style={s.shell}>
         <View style={s.header}>
           {!embedded && <IconButton label={tr('Back')} icon="arrow-left" onPress={back} disabled={state.busy} quiet />}
-          <View style={s.identity}>
-            <Text accessibilityRole="header" numberOfLines={1} style={s.brand}>Medi AI</Text>
-            <Text numberOfLines={2} style={ui.caption}>{title ?? tr(SAFETY_NOTICE)}</Text>
-          </View>
+          <Text accessibilityRole="header" numberOfLines={1} style={s.brand}>Medi AI</Text>
           <IconButton label={tr('About Medi AI and privacy')} icon="info" onPress={() => setInfo(value => !value)} quiet />
           <IconButton label={tr('History')} icon="clock" onPress={() => setHistory(true)} quiet />
           <IconButton label={tr('New chat')} icon="edit" onPress={newChat} disabled={state.busy} quiet />
         </View>
-        {!!info && <View style={s.notice}><Text style={ui.body}>{tr(PRIVACY_NOTICE)}</Text>
-          {!!title && <Text style={ui.caption}>{tr(SAFETY_NOTICE)}</Text>}</View>}
+        {/* Full width under the icons, so it stays on one line even on a 320 px phone. */}
+        <Text numberOfLines={1} style={[ui.caption, s.subtitle]}>{tr(SAFETY_NOTICE)}</Text>
+        {!!info && <View style={s.notice}><Text style={ui.body}>{tr(PRIVACY_NOTICE)}</Text></View>}
         <FlatList ref={list} style={s.flex} contentContainerStyle={s.messages} data={data}
           keyExtractor={item => item.id} keyboardShouldPersistTaps="handled"
           maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
@@ -145,13 +146,12 @@ export function ChatScreen({ userId, conversationId, starter, onNewChat, onOpenC
             if (nearBottom.current) list.current?.scrollToEnd({ animated: animate && (state.arrivingIds.length > 0 || !!state.pending) });
             else setNewMessages(true);
           }}
-          ListHeaderComponent={state.next || state.conversation ? <View style={s.listActions}>
-            {!!state.next && <Button title={tr('Load earlier messages')} secondary disabled={blocked}
-              onPress={() => { addingOlder.current = true; nearBottom.current = false; void chat.refresh(true); }} />}
-            {!!state.conversation && <MotionPressable accessibilityRole="button" accessibilityLabel={state.loading ? tr('Refreshing…') : tr('Refresh messages')}
-              disabled={blocked} onPress={() => void chat.refresh()} style={({ pressed }) => [s.refresh, (pressed || blocked) && { opacity: 0.6 }]}>
-              <Icon name="refresh-cw" size={13} color={t.color.muted} /><Text style={ui.caption}>{state.loading ? tr('Refreshing…') : tr('Refresh messages')}</Text>
-            </MotionPressable>}
+          // Quiet refresh: when the chat opens (above) and on pull-to-refresh; no button.
+          refreshControl={state.conversation ? <RefreshControl refreshing={pulling} tintColor={t.color.accent}
+            onRefresh={() => { setPulling(true); void chat.refresh().finally(() => setPulling(false)); }} /> : undefined}
+          ListHeaderComponent={state.next ? <View style={s.listActions}>
+            <Button title={tr('Load earlier messages')} secondary disabled={blocked}
+              onPress={() => { addingOlder.current = true; nearBottom.current = false; void chat.refresh(true); }} />
           </View> : undefined}
           ListEmptyComponent={state.loading ? <LoopLoader size={40} label={tr('Loading messages')} style={{ paddingVertical: 24 }} />
             : <View style={s.empty}>
@@ -161,7 +161,7 @@ export function ChatScreen({ userId, conversationId, starter, onNewChat, onOpenC
                   accessibilityState={{ disabled: blocked || state.recovery }} onPress={() => { chat.draft(tr(prompt.text)); input.current?.focus(); }} style={({ pressed }) => [s.prompt, pressed && { opacity: 0.7 }]}>
                   <Text style={s.promptText}>{tr(prompt.label)}</Text>
                 </MotionPressable>)}</View>}
-              <Text style={[ui.caption, s.center]}>{tr(PRIVACY_NOTICE)}</Text>
+              <Text style={[ui.caption, s.center]}>{tr(EMPTY_PRIVACY_NOTE)}</Text>
             </View>}
           renderItem={({ item }) => <MessageBubble message={item} pending={item.id === PENDING_ID}
             // Your message animates in once (when it is sent); a reply is revealed block by block.
@@ -198,7 +198,7 @@ export function ChatScreen({ userId, conversationId, starter, onNewChat, onOpenC
             <MotionPressable accessibilityRole="button" accessibilityLabel={state.busy ? tr('Sending message') : tr('Send message')}
               accessibilityState={{ disabled: !canSend, busy: state.busy }} disabled={!canSend} onPress={() => void send()}
               style={({ pressed }) => [s.send, !canSend && s.sendOff, pressed && { opacity: 0.8 }]}>
-              {state.busy ? <ActivityIndicator color={t.color.accent} /> : <Icon name="arrow-up" size={20} color={canSend ? t.color.onAccent : t.color.muted} />}
+              <Icon name="arrow-up" size={20} color={canSend ? t.color.onAccent : t.color.muted} />
             </MotionPressable>
           </View>
           {count > 30000 && <Text style={[ui.caption, count > MAX_MESSAGE && s.errorText]}>
@@ -215,12 +215,11 @@ const useSStyles = makeStyles(t => ({
   flex: { flex: 1 }, safe: { flex: 1, backgroundColor: t.color.background },
   shell: { flex: 1, width: '100%', maxWidth: 820, alignSelf: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8 },
-  identity: { flex: 1, minWidth: 0, gap: 1, paddingHorizontal: 4 },
-  brand: { color: t.color.text, fontSize: 18, lineHeight: 24, fontWeight: '700' },
+  brand: { flex: 1, minWidth: 0, paddingHorizontal: 4, color: t.color.text, fontSize: 18, lineHeight: 24, fontWeight: '700' },
+  subtitle: { paddingHorizontal: 16, marginTop: -4, paddingBottom: 6 },
   notice: { marginHorizontal: 16, marginBottom: 8, padding: 14, gap: 6, borderRadius: 14, backgroundColor: t.color.surface, borderWidth: 1, borderColor: t.color.border },
   messages: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 16, gap: 18, flexGrow: 1 },
   listActions: { gap: 8, alignItems: 'center', marginBottom: 4 },
-  refresh: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 10 },
   empty: { flex: 1, justifyContent: 'center', gap: 18, paddingVertical: 32, paddingHorizontal: 8 },
   greeting: { color: t.color.text, fontSize: 20, lineHeight: 28, fontWeight: '600', textAlign: 'center' },
   prompts: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },

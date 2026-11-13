@@ -114,7 +114,8 @@ test('The Medi AI tab opens straight into a chat (resume or fresh), never a list
 });
 test('Header: Medi AI + status line, with History, New chat and privacy; the /ai-chat route keeps Back', () => {
   assert.match(screen, /<Text accessibilityRole="header" numberOfLines=\{1\} style=\{s\.brand\}>Medi AI<\/Text>/);
-  assert.match(screen, /\{title \?\? tr\(SAFETY_NOTICE\)\}/); assert.match(screen, /SAFETY_NOTICE = 'General health information, not a diagnosis'/);
+  assert.match(screen, /<Text numberOfLines=\{1\} style=\{\[ui\.caption, s\.subtitle\]\}>\{tr\(SAFETY_NOTICE\)\}<\/Text>/);
+  assert.match(screen, /export const SAFETY_NOTICE = ANSWER_FOOTER;/);
   assert.match(screen, /<IconButton label=\{tr\('History'\)\} icon="clock" onPress=\{\(\) => setHistory\(true\)\} quiet \/>/);
   assert.match(screen, /<IconButton label=\{tr\('New chat'\)\} icon="edit" onPress=\{newChat\} disabled=\{state\.busy\} quiet \/>/);
   assert.match(screen, /\{!embedded && <IconButton label=\{tr\('Back'\)\}/);
@@ -165,4 +166,19 @@ test('Replies are full-width text (no card); your messages are compact end-align
   assert.match(bubble, /accessibilityActions=\{\[\{ name: 'copy', label: tr\('Copy response'\) \}\]\}/);
   assert.match(bubble, /fontVariant: \['tabular-nums'\]/);
   for (const f of [screen, bubble, panel]) assert.doesNotMatch(f, /violet|purple|sparkle|✨|wand|glow|shadow(Color|Radius)/i);
+});
+
+test('v2 polish: no Refresh link (pull-to-refresh + refresh on open), one-line subtitle, short empty note, quiet sending button', () => {
+  assert.doesNotMatch(screen, /Refresh messages|refresh-cw/, 'no refresh link at the top');
+  assert.match(screen, /refreshControl=\{state\.conversation \? <RefreshControl refreshing=\{pulling\}/);
+  assert.match(screen, /onRefresh=\{\(\) => \{ setPulling\(true\); void chat\.refresh\(\)\.finally\(\(\) => setPulling\(false\)\); \}\}/);
+  assert.match(screen, /useEffect\(\(\) => \{ chat\.activate\(\); void chat\.refresh\(\); return chat\.dispose; \}, \[chat\]\);/, 'refreshes when a chat opens');
+  assert.match(screen, /!!state\.next && |state\.next \? <View style=\{s\.listActions\}>/, 'Load earlier messages kept');
+  const text = read('src/features/medi-ai/chat-presentation.ts');
+  assert.match(text, /ANSWER_FOOTER = 'General information, not a diagnosis\.'/);
+  assert.match(screen, /EMPTY_PRIVACY_NOTE = 'Medi AI only sees what you type here\. Your MediLoop records stay private\.'/);
+  assert.match(screen, /<Text style=\{\[ui\.caption, s\.center\]\}>\{tr\(EMPTY_PRIVACY_NOTE\)\}<\/Text>/);
+  const sendButton = screen.slice(screen.indexOf("accessibilityLabel={state.busy ? tr('Sending message')"), screen.indexOf('</MotionPressable>', screen.indexOf("tr('Sending message')")));
+  assert.doesNotMatch(sendButton, /ActivityIndicator/, 'no generic spinner on Send');
+  assert.match(sendButton, /disabled=\{!canSend\}/); assert.match(sendButton, /color=\{canSend \? t\.color\.onAccent : t\.color\.muted\}/);
 });
