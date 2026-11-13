@@ -5,7 +5,8 @@
 //   node scripts/build-volunteer-places.mjs /tmp/osm/gcc-states.osm.pbf
 //
 // Keeps real, permanent places where people can volunteer or donate: blood donation centres and
-// blood banks, Red Crescent offices/centres, and volunteering centres. Nothing is invented.
+// blood banks, Red Crescent offices/centres, volunteering centres, and reviewed donation drop-offs
+// (INCLUDED_OSM_IDS). Nothing is invented.
 // Suspicious entries (exclusion list by OSM id, joke/unrelated names) are dropped; see trustworthy().
 // Each row is [osmType, osmId, lat, lon, tags, emirate]: the emirate comes from the real OSM emirate
 // boundaries (scripts/uae-emirates.mjs), not from the nearest city centre (that put Al Ain in Fujairah).
@@ -21,7 +22,12 @@ const BLOOD = /\bblood\s*(bank|donation|donor|transfusion)|بنك\s*الدم|ا�
 const CRESCENT = /red\s*crescent|الهلال\s*الأحمر/i;
 const VOLUNTEER = /volunteer|تطوع/i;
 const names = t => [t.name, t['name:en'], t['name:ar'], t.operator, t.brand].filter(Boolean).join(' ');
-export function volunteerRelevant(t) {
+// Places added one by one after review, by id ("type/id"), with what they are shown as. Add more only after checking.
+export const INCLUDED_OSM_IDS = new Map([
+  ['node/13897979001', 'Emirates Red Crescent Warehouse, Abu Dhabi (shop=charity): shown as a donation drop-off, not a volunteering office'],
+]);
+export function volunteerRelevant(t, key) {
+  if (key && INCLUDED_OSM_IDS.has(key)) return true;
   if (t.healthcare === 'blood_donation' || t.amenity === 'blood_donation' || t['healthcare:speciality'] === 'blood_bank') return true;
   const n = names(t);
   if (BLOOD.test(n) && (t.healthcare || t.amenity || t.office || t.building)) return true;
@@ -47,7 +53,7 @@ export function trustworthy([type, id, , , t]) {
   if (SUSPICIOUS_NAME.test(names(t)) && !clearlyMarked(t)) return false;
   return true;
 }
-const KEEP = new Set(['amenity', 'healthcare', 'healthcare:speciality', 'office', 'social_facility', 'operator', 'brand', 'name', 'name:en', 'name:ar',
+const KEEP = new Set(['amenity', 'shop', 'healthcare', 'healthcare:speciality', 'office', 'social_facility', 'operator', 'brand', 'name', 'name:en', 'name:ar',
   'addr:full', 'addr:street', 'addr:suburb', 'addr:city', 'phone', 'contact:phone', 'website', 'contact:website', 'opening_hours', 'disused', 'abandoned']);
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

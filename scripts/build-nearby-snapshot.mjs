@@ -172,7 +172,7 @@ export function scan(file, visit) {
 const pickWith = keep => tags => Object.fromEntries(Object.entries(tags).filter(([k]) => keep.has(k)));
 const round = v => Math.round(v * 1e6) / 1e6;
 
-/** `match`/`keep` let other snapshots (e.g. volunteering places) reuse the same reader. */
+/** `match(tags, "type/id")`/`keep` let other snapshots (e.g. volunteering places) reuse the same reader. */
 export function build(file, match = relevant, keep = KEEP) {
   const pick = pickWith(keep);
   const places = [];                         // [type, id, lat, lon, tags]
@@ -180,9 +180,9 @@ export function build(file, match = relevant, keep = KEEP) {
   const relationWays = new Set();
   // Pass 1: tagged objects of interest.
   const timestamp = scan(file, {
-    node(id, la, lo, tags, has) { if (!has) return; const t = tags(); if (match(t) && inOutline([lo, la])) places.push(['node', id, round(la), round(lo), pick(t)]); },
-    way(id, tags, refs) { const t = tags(); if (match(t)) ways.set(id, { tags: pick(t), refs }); },
-    relation(id, tags, members) { const t = tags(); if (!match(t)) return;
+    node(id, la, lo, tags, has) { if (!has) return; const t = tags(); if (match(t, `node/${id}`) && inOutline([lo, la])) places.push(['node', id, round(la), round(lo), pick(t)]); },
+    way(id, tags, refs) { const t = tags(); if (match(t, `way/${id}`)) ways.set(id, { tags: pick(t), refs }); },
+    relation(id, tags, members) { const t = tags(); if (!match(t, `relation/${id}`)) return;
       const w = members.filter(([type]) => type === 1).map(([, m]) => m); w.forEach(m => relationWays.add(m)); relations.set(id, { tags: pick(t), ways: w }); },
   });
   // Pass 2: member ways of relations (for relation centers).

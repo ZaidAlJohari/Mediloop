@@ -93,3 +93,23 @@ test('Volunteer places: excluded OSM ids and joke/unrelated names are dropped un
   assert.equal(trustworthy(place({ office: 'ngo', name: 'Emirates Red Crescent' })), true);
   assert.equal(trustworthy(place({ office: 'ngo', name: 'Spatial volunteers' })), true, 'whole words only (Spatial is not spa)');
 });
+test('Emirates Red Crescent Warehouse is added by id only, as a donation drop-off (not a volunteering office)', async () => {
+  const { volunteerRelevant, INCLUDED_OSM_IDS } = await import('../scripts/build-volunteer-places.mjs');
+  const warehouse = { name: 'Emirates Red Crescent Warehouse', shop: 'charity', opening_hours: 'Mo-Th 07:30-15:30; Fr 07:30-12:00', website: 'https://www.emiratesrc.ae/' };
+  assert.deepEqual([...INCLUDED_OSM_IDS.keys()], ['node/13897979001']);
+  assert.equal(volunteerRelevant(warehouse, 'node/13897979001'), true);
+  // Same tags under another id, and the other Red Crescent entries the review left out, stay out.
+  assert.equal(volunteerRelevant(warehouse, 'node/1'), false);
+  for (const t of [{ name: 'Emirates Red Crescent', amenity: 'recycling' }, { name: 'Red Crescent', building: 'yes' },
+    { name: 'Red Crescent', emergency: 'ambulance_station', building: 'yes' }, { name: 'Red Crescent', shop: 'beauty' }])
+    assert.equal(volunteerRelevant(t, 'node/2'), false, JSON.stringify(t));
+  const o = m.placeFromSnapshot(['node', 13897979001, 24.4, 54.4, warehouse, 'abu_dhabi']);
+  assert.equal(o.type, 'donation_dropoff'); assert.equal(m.TYPE_LABELS.donation_dropoff, 'Donation drop-off');
+  assert.equal(o.openingHours, 'Mo-Th 07:30-15:30; Fr 07:30-12:00'); assert.equal(o.sourceUrl, 'https://www.emiratesrc.ae/');
+  const snap = JSON.parse(read('src/features/community/data/uae-volunteer-places.json'));
+  assert.deepEqual(snap.places.filter(r => r[4].shop).map(r => `${r[0]}/${r[1]}`), ['node/13897979001']);
+  assert.equal(snap.places.find(r => r[1] === 13897979001)[5], 'abu_dhabi');
+  const screen = read('src/features/community/volunteer-screen.tsx');
+  assert.match(screen, /o\.type === 'donation_dropoff' && <Text[^>]*>\{tr\(DROPOFF_NOTE\)\}/);
+  assert.match(screen, /not a volunteering office/);
+});

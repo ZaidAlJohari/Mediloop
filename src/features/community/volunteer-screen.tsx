@@ -6,7 +6,7 @@ import { LoopLoader } from '@/design/loop';
 import { makeStyles, useTheme } from '@/design/theme';
 import { FEATURE_ICONS } from '@/design/ux-model';
 import { formatDate } from '@/lib/format-date';
-import { getLanguage, tr, trValue } from '@/i18n';
+import { getLanguage, ltr, tr, trValue } from '@/i18n';
 import { locateNearby } from '@/features/nearby/nearby-location';
 import { ChoiceChips } from './choice-chips';
 import { FeaturePage } from './feature-page';
@@ -23,6 +23,7 @@ const NEAR_ME = 'Near me';
 const SHOW = { closest: 'Closest to me', all: 'Show all opportunities' } as const;
 const SORTS: Record<string, SortKey> = { Distance: 'distance', Type: 'type', Date: 'date' };
 const ALL_TYPES = 'All types';
+export const DROPOFF_NOTE = 'A drop-off point for donated goods, not a volunteering office. Check with the organisation what they accept before you go.';
 const todayUAE = () => new Date(Date.now() + 4 * 3600_000).toISOString().slice(0, 10);
 
 export function VolunteerScreen() {
@@ -65,7 +66,7 @@ export function VolunteerScreen() {
     <ChoiceChips label={tr('Show')} options={[SHOW.closest, SHOW.all]} value={show} onChange={v => { setShow(v); setSelected(null); }} />
     <VolunteerMap origin={origin} items={items} selected={selected} onSelect={onSelect} />
     <View style={s.legend}>
-      {(['blood_donation', 'red_crescent', 'volunteer_centre'] as const).map(k => <View key={k} style={s.legendItem}>
+      {(['blood_donation', 'red_crescent', 'donation_dropoff', 'volunteer_centre'] as const).map(k => <View key={k} style={s.legendItem}>
         <View style={[s.dot, { backgroundColor: pinColor(t, { kind: 'place', type: k } as Listed, false) }]} /><Text style={ui.caption}>{trValue(TYPE_LABELS[k])}</Text></View>)}
       <View style={s.legendItem}><View style={[s.dot, { backgroundColor: t.color.mintInk }]} /><Text style={ui.caption}>{tr('Campaign')}</Text></View>
     </View>
@@ -88,6 +89,8 @@ export function VolunteerScreen() {
       {!!o.startsOn && <Text style={ui.body}>{o.startsOn === o.endsOn ? formatDate(o.startsOn) : `${formatDate(o.startsOn)} – ${formatDate(o.endsOn!)}`}</Text>}
       {!!o.address && <Text style={ui.caption}>{o.address}</Text>}
       {!!o.emirate && <Text style={ui.caption}>{trValue(EMIRATES.find(e => e.id === o.emirate)!.label)}</Text>}
+      {o.type === 'donation_dropoff' && <Text style={ui.body}>{tr(DROPOFF_NOTE)}</Text>}
+      {!!o.openingHours && <Text style={ui.caption}>{tr('Listed hours: {hours}', { hours: ltr(o.openingHours) })}{'\n'}{tr('Check with the facility; current opening is not verified.')}</Text>}
       {o.id === selected && <View style={s.actions}>
         {!!directionsUrl(o) && <Button title={tr('Directions')} icon="navigation" secondary onPress={() => open(directionsUrl(o))} />}
         {!!o.sourceUrl && <Button title={o.kind === 'campaign' ? tr('Official page') : tr('Website')} icon="external-link" secondary onPress={() => open(o.sourceUrl)} />}

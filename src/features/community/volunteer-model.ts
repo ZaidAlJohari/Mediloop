@@ -17,11 +17,11 @@ export const EMIRATES: readonly { id: EmirateId; label: string; latitude: number
   { id: 'ras_al_khaimah', label: 'Ras Al Khaimah', latitude: 25.7895, longitude: 55.9432 },
   { id: 'fujairah', label: 'Fujairah', latitude: 25.1288, longitude: 56.3265 },
 ];
-export const OPPORTUNITY_TYPES = ['blood_donation', 'red_crescent', 'volunteer_centre', 'community', 'environment', 'education',
+export const OPPORTUNITY_TYPES = ['blood_donation', 'red_crescent', 'donation_dropoff', 'volunteer_centre', 'community', 'environment', 'education',
   'health_awareness', 'elderly', 'emergency_official', 'other'] as const;
 export type OpportunityType = typeof OPPORTUNITY_TYPES[number];
 export const TYPE_LABELS: Record<OpportunityType, string> = {
-  blood_donation: 'Blood donation', red_crescent: 'Red Crescent', volunteer_centre: 'Volunteering centre', community: 'Community',
+  blood_donation: 'Blood donation', red_crescent: 'Red Crescent', donation_dropoff: 'Donation drop-off', volunteer_centre: 'Volunteering centre', community: 'Community',
   environment: 'Environment', education: 'Education', health_awareness: 'Health awareness', elderly: 'Elderly care',
   emergency_official: 'Official emergency response', other: 'Other',
 };
@@ -33,6 +33,7 @@ export type Opportunity = {
   id: string; kind: 'place' | 'campaign'; type: OpportunityType; title: string; organisation: string | null;
   emirate: EmirateId | null; latitude: number | null; longitude: number | null;
   startsOn: string | null; endsOn: string | null; sourceUrl: string | null; address: string | null; phone: string | null;
+  openingHours: string | null;
 };
 export type Listed = Opportunity & { distanceKm: number | null };
 
@@ -53,6 +54,8 @@ const CRESCENT = /red\s*crescent|الهلال\s*الأحمر/i;
 export function placeType(tags: Tags): OpportunityType {
   const names = [tags.name, tags['name:en'], tags['name:ar'], tags.operator, tags.brand].filter(Boolean).join(' ');
   if (tags.healthcare === 'blood_donation' || tags.amenity === 'blood_donation' || tags['healthcare:speciality'] === 'blood_bank' || BLOOD.test(names)) return 'blood_donation';
+  // A charity shop/warehouse (only reviewed ones are in the snapshot) is a place to drop off donated goods.
+  if (tags.shop === 'charity') return 'donation_dropoff';
   if (CRESCENT.test(names)) return 'red_crescent';
   return 'volunteer_centre';
 }
@@ -70,7 +73,8 @@ export function placeFromSnapshot(row: unknown, language: 'en' | 'ar' = 'en'): O
   const address = text(tags['addr:full']) ?? ([tags['addr:street'], tags['addr:suburb'], tags['addr:city']].filter(Boolean).join(', ') || null);
   return { id: `osm:${String(osmType)}:${String(id)}`, kind: 'place', type: placeType(tags), title: title ?? '', organisation: text(tags.operator),
     emirate: isEmirate(emirate) ? emirate : null, latitude, longitude, startsOn: null, endsOn: null,
-    sourceUrl: safeHttps(tags.website ?? tags['contact:website']), address, phone: text(tags.phone ?? tags['contact:phone'], 40) };
+    sourceUrl: safeHttps(tags.website ?? tags['contact:website']), address, phone: text(tags.phone ?? tags['contact:phone'], 40),
+    openingHours: text(tags.opening_hours, 120) };
 }
 export type CampaignRow = { id: string; title: string; organisation: string; category: string; emirate: string; venue: string | null;
   latitude: number | null; longitude: number | null; starts_on: string; ends_on: string; source_url: string };
@@ -82,7 +86,7 @@ export function campaignFromRow(row: CampaignRow): Opportunity | null {
   const hasPoint = typeof row.latitude === 'number' && typeof row.longitude === 'number';
   return { id: `campaign:${row.id}`, kind: 'campaign', type, title: text(row.title)!, organisation: text(row.organisation), emirate,
     latitude: hasPoint ? row.latitude : null, longitude: hasPoint ? row.longitude : null, startsOn: row.starts_on, endsOn: row.ends_on,
-    sourceUrl, address: text(row.venue), phone: null };
+    sourceUrl, address: text(row.venue), phone: null, openingHours: null };
 }
 
 export type SortKey = 'distance' | 'type' | 'date';

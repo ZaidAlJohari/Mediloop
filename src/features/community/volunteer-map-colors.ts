@@ -4,5 +4,6 @@ import type { Listed } from './volunteer-model';
 export function pinColor(t: Theme, o: Listed, selected: boolean) {
   if (selected) return t.color.ink;
   if (o.kind === 'campaign') return t.color.mintInk;
-  return o.type === 'blood_donation' ? t.color.error : o.type === 'red_crescent' ? t.metric.body_temperature.accent : t.color.accent;
+  return o.type === 'blood_donation' ? t.color.error : o.type === 'red_crescent' ? t.metric.body_temperature.accent
+    : o.type === 'donation_dropoff' ? t.metric.blood_glucose.accent : t.color.accent;
 }
