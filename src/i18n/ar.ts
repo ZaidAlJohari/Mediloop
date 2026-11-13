@@ -2,6 +2,7 @@
 // public release (see docs/m8-report.md). Keys are the English source text; TypeScript rejects any
 // tr() call whose key is missing here. Placeholders like {name} must appear in both (tested).
 export const AR = {
+  "Check your inbox for a confirmation email. Confirm your address, then return to MediLoop to log in. If you already have an account, log in instead.": "تحقّق من بريدك الوارد بحثاً عن رسالة التأكيد. أكّد عنوانك ثم عُد إلى MediLoop لتسجيل الدخول. إذا كان لديك حساب بالفعل، فسجّل الدخول بدلاً من ذلك.",
   "Saved.": "تم الحفظ.",
   "Medi AI only sees what you type here. Your MediLoop records stay private.": "لا يرى Medi AI إلا ما تكتبه هنا، وتبقى سجلاتك في MediLoop خاصة.",
   "Open {title}, {when}": "فتح {title}، {when}",

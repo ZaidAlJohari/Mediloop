@@ -37,7 +37,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         const { data, error: authError } = await supabase.auth.signUp(credentials);
         if (authError) throw authError;
         if (!data.session) {
-          setNotice('Check your inbox for a confirmation email. Confirm your address, then return to MediLoop to log in. If you already have an account, log in instead.');
+          setNotice(tr('Check your inbox for a confirmation email. Confirm your address, then return to MediLoop to log in. If you already have an account, log in instead.'));
           setPassword('');
           setConfirmation('');
         }

@@ -140,3 +140,14 @@ test('Arabic name for the Health Passport is "الجواز الصحي" everywher
   assert.doesNotMatch(values, /جواز السفر|جواز سفر|جوازات السفر/);
   assert.equal(AR['Health Passport'], 'الجواز الصحي'); assert.match(AR['Shared Health Passport'], /جواز صحي/);
 });
+
+test('QA: messages put into state are translated before they are shown (sign-up confirmation, Prep "Saved.")', () => {
+  // These reached the screen as raw English in Arabic: they bypassed tr() in a setState / default parameter.
+  const form = read('src/components/auth/auth-form.tsx');
+  assert.match(form, /setNotice\(tr\('Check your inbox for a confirmation email\./);
+  assert.ok(Object.hasOwn(AR, 'Check your inbox for a confirmation email. Confirm your address, then return to MediLoop to log in. If you already have an account, log in instead.'));
+  assert.ok(Object.hasOwn(AR, 'Saved.'));
+  const offenders = execSync(`grep -rnE "set[A-Z][A-Za-z]*\\\\('[A-Z][a-z][^']{6,}'\\\\)" src || true`, { encoding: 'utf8' })
+    .split('\n').filter(l => l && !/set(Filter|Phase|Status|Mode|Tab|Step|View)\(/.test(l));
+  assert.deepEqual(offenders, [], 'no English sentence set straight into state');
+});
