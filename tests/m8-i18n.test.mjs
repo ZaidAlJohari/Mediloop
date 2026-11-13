@@ -64,6 +64,8 @@ test('Every value shown from a constant table has an Arabic entry', async () => 
   const chat = await load('src/features/medi-ai/chat-presentation.ts');
   for (const p of [...chat.STARTER_PROMPTS, ...chat.FOLLOW_UPS]) want.push(p.label, p.text);
   want.push(chat.ANSWER_FOOTER);
+  const v2 = await load('src/features/medi-ai/chat-ui-model.ts');
+  want.push(...v2.WAITING_STATUSES, v2.REPLYING_ANNOUNCEMENT, ...Object.values(v2.HISTORY_GROUP_LABELS));
   const model = await load('src/features/medi-ai/chat-model.ts'); want.push(...Object.values(model.LIMIT_MESSAGES), model.NO_REPLY_MESSAGE);
   const nearby = await load('src/features/nearby/nearby-data.ts'); want.push(...Object.values(nearby.CATEGORY_LABELS));
   const nstate = await load('src/features/nearby/nearby-state.ts'); for (const e of Object.values(nstate.NEARBY_ERRORS)) want.push(e.title, e.detail);

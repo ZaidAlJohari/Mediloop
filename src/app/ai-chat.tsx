@@ -17,5 +17,6 @@ export default function AIChatScreen() {
     <EmptyState title={tr('Conversation unavailable')} detail={tr('Open a conversation from your Medi AI history.')} icon={FEATURE_ICONS.mediAI} />
     <Button title={tr('Back to Medi AI')} onPress={() => router.replace('/ai')} />
   </SafeAreaView>;
-  return <ChatScreen key={session.user.id + (id || 'draft')} userId={session.user.id} conversationId={id} starter={typeof starter === 'string' ? starter : undefined} />;
+  // Entry points outside the tab (Home starter, appointment prep hand-off): focus the composer at once.
+  return <ChatScreen key={session.user.id + (id || 'draft')} userId={session.user.id} conversationId={id} starter={typeof starter === 'string' ? starter : undefined} focus />;
 }

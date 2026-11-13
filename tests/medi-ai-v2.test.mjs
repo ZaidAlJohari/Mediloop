@@ -97,3 +97,72 @@ test('History groups into Today / Yesterday / Earlier and searches titles (accen
   assert.deepEqual(ui.historyGroups(rows, 'zzz', 'New conversation', now), []);
   assert.deepEqual(Object.values(ui.HISTORY_GROUP_LABELS), ['Today', 'Yesterday', 'Earlier']);
 });
+
+// ── UI wiring (source checks; behaviour is covered above and in the browser run) ─────────────────
+import { readFileSync, existsSync } from 'node:fs';
+const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
+const screen = read('src/features/medi-ai/chat-screen.tsx'), bubble = read('src/features/medi-ai/message-bubble.tsx');
+const panel = read('src/features/medi-ai/history-panel.tsx'), tab = read('src/app/(tabs)/ai.tsx');
+
+test('The Medi AI tab opens straight into a chat (resume or fresh), never a list of past chats', () => {
+  assert.equal(existsSync(new URL('../src/features/medi-ai/conversations-screen.tsx', import.meta.url)), false, 'the full-screen list is gone');
+  assert.doesNotMatch(tab, /ConversationsScreen/);
+  assert.match(tab, /<ChatScreen key=\{\(open\.id \?\? 'new'\) \+ ':' \+ open\.nonce\} userId=\{userId\} conversationId=\{open\.id \?\? undefined\}/);
+  assert.match(tab, /\{ id: conversationToResume\(page\.rows\), nonce: 0, focus: false \}/, 'latest chat if active in the last 12 hours');
+  assert.match(tab, /\.catch\(\(\) => \{ if \(active\) setOpen\(current => current \?\? \{ id: null, nonce: 0, focus: false \}\); \}\)/, 'offline: a fresh chat');
+  assert.match(tab, /onNewChat=\{\(\) => setOpen\(current => \(\{ id: null, nonce: \(current\?\.nonce \?\? 0\) \+ 1, focus: true \}\)\)\}/);
+});
+test('Header: Medi AI + status line, with History, New chat and privacy; the /ai-chat route keeps Back', () => {
+  assert.match(screen, /<Text accessibilityRole="header" numberOfLines=\{1\} style=\{s\.brand\}>Medi AI<\/Text>/);
+  assert.match(screen, /\{title \?\? tr\(SAFETY_NOTICE\)\}/); assert.match(screen, /SAFETY_NOTICE = 'General health information, not a diagnosis'/);
+  assert.match(screen, /<IconButton label=\{tr\('History'\)\} icon="clock" onPress=\{\(\) => setHistory\(true\)\} quiet \/>/);
+  assert.match(screen, /<IconButton label=\{tr\('New chat'\)\} icon="edit" onPress=\{newChat\} disabled=\{state\.busy\} quiet \/>/);
+  assert.match(screen, /\{!embedded && <IconButton label=\{tr\('Back'\)\}/);
+  assert.match(screen, /tr\(PRIVACY_NOTICE\)/, 'privacy notes kept');
+});
+test('History panel: opens from the header, selecting switches chats, delete needs a confirmation', () => {
+  assert.match(screen, /<HistoryPanel userId=\{userId\} visible=\{history\} onClose=\{\(\) => setHistory\(false\)\}/);
+  assert.match(panel, /onOpen=\{\(\) => \{ onSelect\(item\.row\.id\); close\(\); \}\}/);
+  assert.match(panel, /onRequestClose=\{close\} onShow=\{\(\) => void load\(\)\}/, 'fresh list each time it opens');
+  assert.match(panel, /<IconButton label=\{tr\('More options for \{title\}', \{ title \}\)\} icon="more-horizontal" onPress=\{onMenu\} quiet \/>/);
+  assert.match(panel, /tr\('Delete this chat and all its messages\?'\)/);
+  assert.match(panel, /await service\.remove\(id\);\s*setRows\(previous => previous\.filter\(row => row\.id !== id\)\); setMenu\(null\);\s*if \(id === currentId\) onDeletedCurrent\(\);/);
+  assert.match(panel, /deleteBlocked=\{item\.row\.id === currentId && currentBusy\}/, 'the open chat cannot be deleted mid-reply');
+  assert.match(panel, /const side = Platform\.OS === 'web' && width >= WIDE_WEB;/, 'side panel on wide web, sheet elsewhere');
+  assert.match(panel, /historyGroups\(/); assert.match(panel, /tr\(HISTORY_GROUP_LABELS\[item\.key\]\)/);
+  assert.match(panel, /!!next && <Button title=\{loading \? tr\('Loading…'\) : tr\('Load more conversations'\)\}/, 'pagination kept');
+});
+test('Composer: Enter sends on web (IME and in-flight guarded); phones send from the return key', () => {
+  assert.match(screen, /if \(Platform\.OS !== 'web'\) return;/);
+  assert.match(screen, /const action = composerKeyAction\(/);
+  assert.match(screen, /state\.busy \|\| state\.loading \|\| state\.recovery\);\s*if \(action === 'send' \|\| action === 'ignore'\) e\.preventDefault\?\.\(\);\s*if \(action === 'send'\) void send\(\);/);
+  assert.match(screen, /submitBehavior=\{Platform\.OS === 'web' \? undefined : 'submit'\} returnKeyType=\{Platform\.OS === 'web' \? undefined : 'send'\}/);
+  assert.match(screen, /onSubmitEditing=\{Platform\.OS === 'web' \? undefined : \(\) => void send\(\)\}/);
+  assert.match(screen, /async function send\(\) \{\s*if \(state\.busy \|\| state\.loading \|\| state\.recovery \|\| !validMessage\(state\.draft\)\) return;/, 'duplicate-send guard kept');
+  assert.match(screen, /disabled=\{!canSend\}/); assert.match(screen, /const canSend = !blocked && !state\.recovery && validMessage\(state\.draft\);/);
+  assert.match(screen, /onContentSizeChange=\{event => setInputHeight\(composerHeight\(event\.nativeEvent\.contentSize\.height\)\)\}/);
+});
+test('Optimistic UI: the pending message is listed and the composer clears; replies keep the block reveal', () => {
+  assert.match(screen, /const data = state\.pending \? \[\.\.\.state\.messages, state\.pending\] : state\.messages;/);
+  assert.match(screen, /const composerText = state\.pending \? '' : state\.draft;/);
+  assert.match(screen, /arriving=\{item\.id === PENDING_ID \|\| \(item\.role === 'assistant' && state\.arrivingIds\.includes\(item\.id\)\)\}/);
+  assert.match(screen, /if \(nearBottom\.current\) list\.current\?\.scrollToEnd\(\{ animated: animate && /, 'auto-scroll only near the bottom, smooth unless Reduce Motion');
+});
+test('Waiting status: rotating words hidden from screen readers, one fixed announcement, Still working after 15 s', () => {
+  assert.match(bubble, /const status = useWaitingStatus\(reduced\);/);
+  assert.match(bubble, /<Text style=\{s\.status\} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">\{tr\(status\)\}<\/Text>/);
+  assert.match(bubble, /<Text accessibilityLiveRegion="polite" style=\{ui\.caption\}>\{tr\(REPLYING_ANNOUNCEMENT\)\}<\/Text>/);
+  assert.match(bubble, /if \(Platform\.OS === 'ios'\) AccessibilityInfo\.announceForAccessibility\(tr\(REPLYING_ANNOUNCEMENT\)\);/);
+  assert.doesNotMatch(bubble, /Preparing a reply/);
+  const hook = read('src/features/medi-ai/waiting-status.ts');
+  assert.match(hook, /if \(reduced\) return;/); assert.match(hook, /return \(\) => clearTimeout\(timer\);/); assert.doesNotMatch(hook, /setInterval/);
+});
+test('Replies are full-width text (no card); your messages are compact end-aligned bubbles; Copy on long-press/hover', () => {
+  assert.match(bubble, /assistant: \{ alignSelf: 'stretch', gap: 10, paddingVertical: 4 \}/);
+  assert.doesNotMatch(bubble.match(/assistant: \{[^}]*\}/)[0], /backgroundColor|borderWidth/, 'no card around replies');
+  assert.match(bubble, /userWrap: \{ alignSelf: 'flex-end', maxWidth: '86%'/);
+  assert.match(bubble, /onLongPress=\{\(\) => reveal\(\)\}/); assert.match(bubble, /onHoverIn=/);
+  assert.match(bubble, /accessibilityActions=\{\[\{ name: 'copy', label: tr\('Copy response'\) \}\]\}/);
+  assert.match(bubble, /fontVariant: \['tabular-nums'\]/);
+  for (const f of [screen, bubble, panel]) assert.doesNotMatch(f, /violet|purple|sparkle|✨|wand|glow|shadow(Color|Radius)/i);
+});

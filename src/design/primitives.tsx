@@ -41,12 +41,13 @@ export function Button({ title, onPress, icon, secondary = false, disabled = fal
     <Text style={[s.buttonText, secondary && { color: t.color.text }, destructive && { color: t.color.error }]}>{title}</Text>
   </MotionPressable>;
 }
-export function IconButton({ label, icon, onPress, disabled = false, loading = false }: {
-  label: string; icon: IconName; onPress: () => void; disabled?: boolean; loading?: boolean;
+/** `quiet`: no fill or border (toolbars, list rows); still a 44 pt target. */
+export function IconButton({ label, icon, onPress, disabled = false, loading = false, quiet = false }: {
+  label: string; icon: IconName; onPress: () => void; disabled?: boolean; loading?: boolean; quiet?: boolean;
 }) {
   const t = useTheme(), s = useS();
   return <MotionPressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: disabled || loading, busy: loading }}
-    disabled={disabled || loading} onPress={onPress} style={({ pressed }) => [s.iconButton, (pressed || disabled) && s.pressed]}>
+    disabled={disabled || loading} onPress={onPress} style={({ pressed, hovered }) => [s.iconButton, quiet && s.quiet, quiet && (pressed || hovered) && s.quietActive, (pressed || disabled) && s.pressed]}>
     <>{loading ? <ActivityIndicator color={t.color.accent} /> : <Icon name={icon} color={t.color.text} />}</>
   </MotionPressable>;
 }
@@ -145,6 +146,8 @@ const useS = makeStyles(t => ({
   secondary: { backgroundColor: t.color.surface, borderColor: t.color.border, borderWidth: 1 },
   buttonText: { color: t.color.onAccent, fontSize: 15, fontWeight: '600', flexShrink: 1 },
   iconButton: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: t.color.surface, borderWidth: 1, borderColor: t.color.border },
+  quiet: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'transparent', borderColor: 'transparent' },
+  quietActive: { backgroundColor: t.color.elevated },
   pressed: { opacity: 0.72 },
   chip: { paddingVertical: 5, paddingHorizontal: 10, borderRadius: t.radius.pill, backgroundColor: t.color.elevated, alignSelf: 'flex-start' },
   chipText: { fontSize: 10, fontWeight: '700', letterSpacing: 0.7, color: t.color.muted, flexShrink: 1 },

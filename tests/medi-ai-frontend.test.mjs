@@ -152,7 +152,7 @@ test('loading older messages merges without duplicates in chronological order', 
 });
 test('production integration has no health queries, dev controls, or sensitive logging', () => {
   const root = new URL('../', import.meta.url);
-  const sources = ['chat-model.ts', 'chat-service.ts', 'chat-screen.tsx', 'conversations-screen.tsx']
+  const sources = ['chat-model.ts', 'chat-service.ts', 'chat-screen.tsx', 'history-panel.tsx']
     .map(file => readFileSync(new URL('src/features/medi-ai/' + file, root), 'utf8')).join('\n');
   assert.doesNotMatch(sources, /from\(['"](?:health_measurements|profiles)['"]\)|console\.(?:log|warn|error)|GEMINI_API_KEY|Test Medi AI Backend|Test Conversation Memory/);
   assert.equal(existsSync(new URL('src/features/medi-ai/dev-backend-test.tsx', root)), false);
