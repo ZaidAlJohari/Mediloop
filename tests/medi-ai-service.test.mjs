@@ -29,7 +29,7 @@ function fixture(results = [], options = {}) {
   const exports = {};
   vm.runInNewContext(source, { exports, AbortController, setTimeout, clearTimeout, require(name) {
     if (name === 'expo-crypto') return { randomUUID };
-    if (name === '@/lib/supabase') return { getSupabase: () => client };
+    if (name === '@/lib/supabase') return { getSupabase: () => client, getDataClient: () => client };
     if (name === './chat-model') return model;
     if (name === '@/i18n') return i18n;
     throw Error('Unexpected dependency');

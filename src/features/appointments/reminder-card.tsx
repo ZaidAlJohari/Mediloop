@@ -9,6 +9,7 @@ import { makeStyles } from '@/design/theme';
 import { REMINDER_ICON } from '@/design/ux-model';
 import { FormField } from '@/components/auth/auth-ui';
 import { tr } from '@/i18n';
+import { requireAccount } from '@/lib/guest-mode';
 import { formatDateTime } from '@/lib/format-date';
 import { CUSTOM_LIMITS, minutesBefore, OFF, prepTriggerAt, triggerAt, type ReminderChoice, type ReminderSetting } from './reminder-model';
 import { applyReminder, loadReminders, permission, remindersSupported, requestPermission } from './reminder-service';
@@ -37,6 +38,7 @@ export function ReminderCard({ userId, appointment }: { userId: string; appointm
   </Card>;
   const upcoming = appointment.status === 'upcoming' && Date.parse(appointment.starts_at) > now.getTime();
   async function save(next: ReminderSetting, provider = showProvider) {
+    if (!requireAccount()) return;
     setBusy(true); setMessage('');
     try {
       const wantsNotification = next.choice !== 'off' || next.prep;

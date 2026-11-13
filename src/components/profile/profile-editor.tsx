@@ -1,4 +1,5 @@
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
+import { startAccountCreation } from '@/features/auth/guest-actions';
 import { EmergencyContacts } from '@/components/safety/emergency-contacts';
 import { useEffect, useRef, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
@@ -78,7 +79,8 @@ function LanguageSetting() {
 
 export function ProfileEditor() {
   const styles = useAuthStyles(), local = useLocalStyles(), ui = useUI();
-  const { session, signOut } = useAuth();
+  const { session, signOut, guest, exitGuest } = useAuth();
+  const pathname = usePathname();
   const { state, draft, errors, edit, save, retryLoad } = useProfile();
   const [signingOut, setSigningOut] = useState(false);
   const signingOutRef = useRef(false);
@@ -112,10 +114,16 @@ export function ProfileEditor() {
       <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'} contentContainerStyle={local.scroll}>
       <View style={local.content}>
       <PageHeader title={tr('Profile')} subtitle={tr('Your details and preferences')} icon={FEATURE_ICONS.profile} />
-      {state.status === 'loading' && <><LoopLoader size={40} /><Text style={styles.subtitle}>{tr('Loading your profile...')}</Text></>}
-      {state.status === 'error' && <Feedback message={state.message} error />}
-      {!!loadFailed && <ActionButton title={tr('Retry loading profile')} disabled={signingOut} onPress={retryLoad} />}
-      {state.status !== 'loading' && !loadFailed && <>
+      {!!guest && <Card style={{ gap: 12 }}>
+        <SectionHeader title={tr('Guest preview')} icon="eye" />
+        <Text style={ui.body}>{tr('You are looking around without an account. Nothing you see here is saved, and nothing is sent to MediLoop. Language and appearance are kept on this device.')}</Text>
+        <ActionButton title={tr('Create account')} icon="user-plus" onPress={() => void startAccountCreation(pathname)} />
+        <ActionButton title={tr('Exit guest mode')} icon="log-out" secondary onPress={() => void exitGuest()} />
+      </Card>}
+      {!guest && state.status === 'loading' && <><LoopLoader size={40} /><Text style={styles.subtitle}>{tr('Loading your profile...')}</Text></>}
+      {!guest && state.status === 'error' && <Feedback message={state.message} error />}
+      {!guest && !!loadFailed && <ActionButton title={tr('Retry loading profile')} disabled={signingOut} onPress={retryLoad} />}
+      {!guest && state.status !== 'loading' && !loadFailed && <>
         <Text style={ui.caption}>{tr('All fields are optional.')}</Text>
         <View style={local.section}>
         <SectionHeader title={tr('Personal')} icon="user" />
@@ -167,12 +175,12 @@ export function ProfileEditor() {
       <ActionButton title={tr('Appointments')} icon={FEATURE_ICONS.appointments} secondary onPress={()=>router.navigate('/appointments')} />
       <ActionButton title={tr('Volunteer Map')} icon={FEATURE_ICONS.volunteer} secondary onPress={()=>router.navigate('/volunteer')} /></View>
       <View style={local.section}><SectionHeader title={tr('Safety & Emergency')} icon={FEATURE_ICONS.emergency} /><EmergencyContacts /></View>
-      <Card style={{ gap: 12 }}><SectionHeader title={tr('Privacy / Account')} icon={FEATURE_ICONS.privacy} /><Text style={ui.body}>{tr('Medi AI uses the text in your conversations. Your connected health records are not shared with Medi AI.')}</Text>
+      {!guest && <Card style={{ gap: 12 }}><SectionHeader title={tr('Privacy / Account')} icon={FEATURE_ICONS.privacy} /><Text style={ui.body}>{tr('Medi AI uses the text in your conversations. Your connected health records are not shared with Medi AI.')}</Text>
       <Text style={styles.subtitle}>{session?.user.email}</Text>
       {!!signOutError && <Feedback message={signOutError} error />}
       <ActionButton title={tr('Sign Out')} icon="log-out" secondary onPress={handleSignOut} loading={signingOut} disabled={saving} />
       <DeleteAccountSection disabled={saving || signingOut} />
-      </Card>
+      </Card>}
       <LegalLinks />
     </View></ScrollView></KeyboardAvoidingView></SafeAreaView>
   );

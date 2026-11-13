@@ -48,7 +48,7 @@ test('profile service saves all fields under verified identity and reloads serve
   const exports = {};
   const code = ts.transpileModule(read('src/features/profile/profile-service.ts'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   vm.runInNewContext(code, { exports, require: name => {
-    if (name === '@/lib/supabase') return { getSupabase: () => client };
+    if (name === '@/lib/supabase') return { getSupabase: () => client, getDataClient: () => client };
     if (name === './profile-validation') return validation;
     if (name === './profile-errors') return errors;
     if (name === '@/i18n') return i18n;

@@ -7,6 +7,7 @@ import { randomUUID } from 'expo-crypto';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { useAuth } from '@/features/auth/auth-provider';
+import { GuestLocked } from '@/features/auth/guest-ui';
 import { Button, Card, useUI } from '@/design/primitives';
 import { FormField } from '@/components/auth/auth-ui';
 import { FeaturePage } from '@/features/community/feature-page';
@@ -17,7 +18,7 @@ import { formatDate } from '@/lib/format-date';
 import { FEATURE_ICONS } from '@/design/ux-model';
 import { tr, trValue } from '@/i18n';
 import { DateField } from '@/design/date-picker';
-export function VaultScreen(){const{session}=useAuth();return session?<VaultContent key={session.user.id} userId={session.user.id}/>:null;}
+export function VaultScreen(){const{session,guest}=useAuth();if(guest)return <GuestLocked title={tr('Medical Vault')} icon={FEATURE_ICONS.vault} detail={tr('The Vault keeps your medical documents private behind a PIN. It needs an account so your files are stored safely and only you can open them.')}/>;return session?<VaultContent key={session.user.id} userId={session.user.id}/>:null;}
 type DocumentForm={id:string;existing:MedicalDocument|null;title:string;category:string;date:string};
 function VaultContent({userId}:{userId:string}){
  const ui=useUI();const service=useMemo(()=>vaultService(userId),[userId]),{signOut}=useAuth();

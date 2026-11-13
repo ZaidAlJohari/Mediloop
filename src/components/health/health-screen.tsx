@@ -16,6 +16,7 @@ import { useHealth } from '@/features/health/use-health';
 import { HEALTH_METRICS, metricLabel, type HealthMeasurement, type HealthMetricType } from '@/types/health-measurement';
 import { formatDateTime } from '@/lib/format-date';
 import { tr } from '@/i18n';
+import { requireAccount } from '@/lib/guest-mode';
 
 function Reading({ row }: { row: HealthMeasurement }) {
   const styles = useStylesStyles(), common = useAuthStyles();
@@ -59,6 +60,7 @@ export function HealthScreenContent({ userId }: { userId: string }) {
   useFocusEffect(useCallback(() => {
     if (typeof params.add !== 'string' || consumed.current === params.add) return;
     consumed.current = params.add;
+    if (!requireAccount()) { router.setParams({ add: undefined, metric: undefined }); return; }
     const metric = typeof params.metric === 'string' && Object.hasOwn(HEALTH_METRICS, params.metric)
       ? params.metric as HealthMetricType : 'weight';
     setDeleting(null);
@@ -67,6 +69,7 @@ export function HealthScreenContent({ userId }: { userId: string }) {
     router.setParams({ add: undefined, metric: undefined });
   }, [params.add, params.metric]));
   function openForm(original?: HealthMeasurement) {
+    if (!requireAccount()) return;
     setDeleting(null);
     setForm({ original });
     scroll.current?.scrollTo({ y: 0, animated: animate });

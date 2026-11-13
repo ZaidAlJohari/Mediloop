@@ -9,6 +9,7 @@ import { formatDate } from '@/lib/format-date';
 import { getLanguage, ltr, tr, trValue } from '@/i18n';
 import { locateNearby } from '@/features/nearby/nearby-location';
 import { ChoiceChips } from './choice-chips';
+import { useGuestMode } from '@/lib/guest-mode';
 import { FeaturePage } from './feature-page';
 import VolunteerMap from './volunteer-map';
 import { pinColor } from './volunteer-map-colors';
@@ -30,6 +31,7 @@ const todayUAE = () => new Date(Date.now() + 4 * 3600_000).toISOString().slice(0
 
 export function VolunteerScreen() {
   const ui = useUI(), t = useTheme(), s = useS();
+  const guest = useGuestMode();
   const [where, setWhere] = useState<string>(EMIRATES[2].label); // Sharjah by default
   const [mine, setMine] = useState<Point | null>(null);
   const [locating, setLocating] = useState(false), [locError, setLocError] = useState<string | null>(null);
@@ -80,6 +82,7 @@ export function VolunteerScreen() {
     <ChoiceChips label={tr('Sort by')} options={Object.keys(SORTS)} value={sortLabel} onChange={setSortLabel} />
     <Text style={ui.caption}>{tr('{count} opportunities', { count: items.length })}</Text>
     {campaigns === null && <LoopLoader size={28} label={tr('Loading campaigns')} />}
+    {!!guest && <Text style={ui.caption}>{tr('Dated campaigns are shown once you have an account. Places on the map work without one.')}</Text>}
     {campaigns?.status === 'error' && <Text style={ui.caption}>{tr('Campaigns could not load. Places on the map are still shown.')}</Text>}
     {items.length === 0 && <Card style={s.card}><Text style={ui.heading}>{tr('Nothing here yet')}</Text>
       <Text style={ui.body}>{show === SHOW.closest ? tr('Nothing within 35 km. Try "Show all opportunities" or another emirate.') : tr('No opportunities match these filters.')}</Text></Card>}

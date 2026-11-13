@@ -1,5 +1,5 @@
 import { createSnapshotCache } from './snapshot-cache';
-import { getSupabase } from '@/lib/supabase';
+import { getDataClient } from '@/lib/supabase';
 import { HEALTH_METRICS, type HealthMeasurement, type HealthMetricType, type MeasurementHistoryCursor } from '@/types/health-measurement';
 
 import { historyFilter, validateMeasurement, type MeasurementDraft } from './measurement-validation';
@@ -15,7 +15,7 @@ async function withTimeout<T>(run: (signal: AbortSignal) => PromiseLike<T>): Pro
 }
 
 async function userClient(expectedUserId: string) {
-  const client = getSupabase();
+  const client = getDataClient();
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const result = await Promise.race([
@@ -45,7 +45,7 @@ async function readHealth(userId: string) {
   return { latest: latest.filter((row): row is HealthMeasurement => row !== null), ...page };
 }
 
-async function queryHistory(client: ReturnType<typeof getSupabase>, userId: string, cursor?: MeasurementHistoryCursor) {
+async function queryHistory(client: ReturnType<typeof getDataClient>, userId: string, cursor?: MeasurementHistoryCursor) {
   let query = client.from('health_measurements').select('*').eq('user_id', userId)
     .order('recorded_at', { ascending: false }).order('id', { ascending: false })
     .limit(HISTORY_PAGE_SIZE + 1);

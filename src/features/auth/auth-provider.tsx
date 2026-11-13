@@ -4,6 +4,9 @@ import { createContext, useContext, useEffect, useState, type PropsWithChildren 
 import { AppState, Platform } from 'react-native';
 
 import { authErrorMessage } from './validation';
+import { readGuestFlag, takeReturnTo, writeGuestFlag } from './guest-storage';
+import { setGuestMode } from '@/lib/guest-mode';
+import { GUEST_USER_ID } from '@/lib/guest-client';
 
 import { getSupabase } from '@/lib/supabase';
 import { tr } from '@/i18n';
@@ -16,6 +19,10 @@ type AuthState =
 type AuthContextValue = AuthState & {
   retry: () => void;
   signOut: () => Promise<string | null>;
+  /** Guest preview: a local flag only, never a Supabase account. Always false once signed in. */
+  guest: boolean;
+  enterGuest: () => Promise<void>;
+  exitGuest: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -23,6 +30,10 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: PropsWithChildren) {
   const [state, setState] = useState<AuthState>({ status: 'loading', session: null, error: null });
   const [attempt, setAttempt] = useState(0);
+  const [guestFlag, setGuestFlag] = useState(false);
+  // A signed-in session always wins over the guest flag.
+  const guest = guestFlag && !state.session;
+  setGuestMode(guest);
 
   useEffect(() => {
     let active = true;
@@ -48,6 +59,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
           } else if (!restoring) {
             setState({ status: 'ready', session, error: null });
           }
+          if (session && event === 'SIGNED_IN') { setGuestFlag(false); void writeGuestFlag(false); }
         });
         unsubscribe = () => listener.subscription.unsubscribe();
 
@@ -85,7 +97,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
             session = { ...session, user: verified.user };
           }
         }
-        if (active && !timedOut && !signedOut) setState({ status: 'ready', session, error: null });
+        const storedGuest = session ? false : await readGuestFlag();
+        if (session) void writeGuestFlag(false);
+        if (active && !timedOut && !signedOut) { setGuestFlag(storedGuest); setState({ status: 'ready', session, error: null }); }
       } catch (error) {
         if (active && !timedOut && !signedOut) {
           setState({ status: 'error', session: null, error: authErrorMessage(error, 'session') });
@@ -123,7 +137,23 @@ export function AuthProvider({ children }: PropsWithChildren) {
     }
   }
 
-  return <AuthContext.Provider value={{ ...state, retry, signOut }}>{children}</AuthContext.Provider>;
+  async function enterGuest() {
+    await writeGuestFlag(true);
+    setGuestFlag(true);
+  }
+  async function exitGuest() {
+    await takeReturnTo();   // forget the screen remembered for "Create account"
+    await writeGuestFlag(false);
+    setGuestFlag(false);
+  }
+
+  return <AuthContext.Provider value={{ ...state, retry, signOut, guest, enterGuest, exitGuest }}>{children}</AuthContext.Provider>;
+}
+
+/** The id the data screens load with: the signed-in user, or the internal guest id in guest preview. */
+export function useDataUserId() {
+  const { session, guest } = useAuth();
+  return session?.user.id ?? (guest ? GUEST_USER_ID : null);
 }
 
 export function useAuth() {

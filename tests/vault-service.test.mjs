@@ -6,7 +6,7 @@ import { typeScriptUri } from './load-typescript.mjs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const uri=s=>'data:text/javascript;base64,'+Buffer.from(ts.transpileModule(s,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText).toString('base64');
 const model=await typeScriptUri(new URL('../src/features/vault/vault-model.ts',import.meta.url));
-const serviceSource=read('src/features/vault/vault-service.ts').replace("import { getSupabase } from '@/lib/supabase';",'const getSupabase=()=>globalThis.__vaultDb;').replace("from './vault-model'",`from '${model}'`);
+const serviceSource=read('src/features/vault/vault-service.ts').replace("import { getDataClient } from '@/lib/supabase';",'const getDataClient=()=>globalThis.__vaultDb;').replace("from './vault-model'",`from '${model}'`);
 const {vaultService}=await import(uri(serviceSource));
 const calls=[];let responses=[];
 function chain(root){const c={then(resolve,reject){return Promise.resolve(responses.shift()??{data:[],error:null}).then(resolve,reject);}};for(const k of ['select','insert','update','delete','eq','neq','order','limit','single'])c[k]=(...args)=>{calls.push([root+'.'+k,...args]);return c;};return c;}

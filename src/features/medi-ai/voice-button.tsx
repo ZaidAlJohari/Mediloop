@@ -9,6 +9,7 @@ import { Button, IconButton, useUI } from '@/design/primitives';
 import { makeStyles } from '@/design/theme';
 import { VOICE_ICON } from '@/design/ux-model';
 import { getLanguage, tr } from '@/i18n';
+import { requireAccount } from '@/lib/guest-mode';
 import { recognitionLang, shouldRetryOnServer, VOICE_CONSENT_KEY } from './voice-model';
 
 // The package calls requireNativeModule at import time, which throws where its native module is missing
@@ -51,6 +52,7 @@ export function useVoiceInput({ disabled, onTranscript }: { disabled: boolean; o
     setListening(true);
   }
   async function start() {
+    if (!requireAccount()) return;
     setMessage('');
     if (consent !== 'yes') {
       let stored: string | null = null;

@@ -8,7 +8,7 @@ import { randomUUID } from 'expo-crypto';
 import { Linking,Text,View } from 'react-native';
 import { Button, Card, Chip, useUI } from '@/design/primitives';
 import { FormField } from '@/components/auth/auth-ui';
-import { useAuth } from '@/features/auth/auth-provider';
+import { useDataUserId } from '@/features/auth/auth-provider';
 import { FeaturePage } from '@/features/community/feature-page';
 import { safePhone } from '@/features/nearby/nearby-data';
 import { appointmentService } from './appointment-service';
@@ -16,8 +16,9 @@ import { EMPTY_APPOINTMENT,STATUSES,appointmentDraft,isUpcoming,type Appointment
 import { formatDateTime } from '@/lib/format-date';
 import { FEATURE_ICONS } from '@/design/ux-model';
 import { tr, trValue } from '@/i18n';
+import { requireAccount } from '@/lib/guest-mode';
 import { DateField, TimeField } from '@/design/date-picker';
-export function AppointmentsScreen(){const{session}=useAuth();return session?<AppointmentContent key={session.user.id} userId={session.user.id}/>:null;}
+export function AppointmentsScreen(){const userId=useDataUserId();return userId?<AppointmentContent key={userId} userId={userId}/>:null;}
 function AppointmentContent({userId}:{userId:string}){
  const ui=useUI(),t=useTheme();const service=useMemo(()=>appointmentService(userId),[userId]);const[rows,setRows]=useState<Appointment[]>([]),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[filter,setFilter]=useState('Upcoming');
  const[cancelSave,setCancelSave]=useState(false);
@@ -35,7 +36,7 @@ function AppointmentContent({userId}:{userId:string}){
  {(['provider','specialty','facility','date','time','address','phone','notes'] as const).map(key=>key==='date'?<DateField key={key} label={tr('Date')} value={form.draft.date} onChange={v=>edit('date',v??'')} disabled={busy} minYear={new Date().getFullYear()-10} maxYear={new Date().getFullYear()+5}/>:key==='time'?<TimeField key={key} label={tr('Time')} value={form.draft.time} onChange={v=>edit('time',v??'')} disabled={busy}/>:<FormField key={key} label={{provider:tr('Doctor / provider'),specialty:tr('Specialty (optional)'),facility:tr('Facility (optional)'),date:tr('Date (YYYY-MM-DD)'),time:tr('Time (HH:MM, local)'),address:tr('Address (optional)'),phone:tr('Phone (optional)'),notes:tr('Notes (optional)')}[key]} value={form.draft[key]} onChangeText={v=>edit(key,v)} editable={!busy} multiline={key==='notes'} keyboardType={key==='phone'?'phone-pad':'default'} maxLength={key==='notes'?2000:key==='address'?300:key==='phone'?40:key==='facility'?160:120}/>) }
  <Text style={ui.caption}>{tr('Date and time use the current device time zone.')}</Text><View style={{gap:8}}>{STATUSES.map(status=><Button key={status} title={trValue(status[0].toUpperCase()+status.slice(1))} secondary={form.draft.status!==status} disabled={busy} onPress={()=>edit('status',status)}/>)}</View>
  <Button title={tr('Save appointment')} loading={busy} onPress={()=>{if(form.draft.status==='cancelled'){setCancelSave(true);return;}void run(()=>form.existing?service.update(form.id,form.draft):service.save(form.draft,form.id));}}/>
- {cancelSave&&form.draft.status==='cancelled'&&<><Text accessibilityRole="alert" style={ui.body}>{tr('Save this record as cancelled? This does not cancel with the provider.')}</Text><Button title={tr('Confirm cancelled status')} destructive disabled={busy} onPress={()=>void run(()=>form.existing?service.update(form.id,form.draft):service.save(form.draft,form.id))}/><Button title={tr('Keep editing')} secondary onPress={()=>setCancelSave(false)}/></>}<Button title={tr('Discard changes')} secondary disabled={busy} onPress={()=>setForm(null)}/></Card>:<Button title={tr('Add Appointment')} icon="plus" disabled={busy} onPress={()=>setForm({id:randomUUID(),existing:false,draft:{...EMPTY_APPOINTMENT}})}/>}
+ {cancelSave&&form.draft.status==='cancelled'&&<><Text accessibilityRole="alert" style={ui.body}>{tr('Save this record as cancelled? This does not cancel with the provider.')}</Text><Button title={tr('Confirm cancelled status')} destructive disabled={busy} onPress={()=>void run(()=>form.existing?service.update(form.id,form.draft):service.save(form.draft,form.id))}/><Button title={tr('Keep editing')} secondary onPress={()=>setCancelSave(false)}/></>}<Button title={tr('Discard changes')} secondary disabled={busy} onPress={()=>setForm(null)}/></Card>:<Button title={tr('Add Appointment')} icon="plus" disabled={busy} onPress={()=>{if(!requireAccount())return;setForm({id:randomUUID(),existing:false,draft:{...EMPTY_APPOINTMENT}});}}/>}
  <View style={{flexDirection:'row',gap:8}}>{(['Upcoming','Past / closed'] as const).map(f=><Button key={f} title={tr(f)} secondary={filter!==f} onPress={()=>setFilter(f)}/>)}</View>
  <Button title={loading?tr('Loading appointments'):tr('Refresh')} secondary disabled={loading||busy} onPress={()=>void load()}/>
  {!loading&&!error&&!visible.length&&<Card><Text style={ui.body}>{filter==='Upcoming'?tr('No upcoming appointments.'):tr('No past or closed appointments.')}</Text></Card>}

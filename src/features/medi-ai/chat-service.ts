@@ -1,5 +1,5 @@
 import { randomUUID } from 'expo-crypto';
-import { getSupabase } from '@/lib/supabase';
+import { getDataClient } from '@/lib/supabase';
 import { getLanguage } from '@/i18n';
 import { ChatFailure, confirmedResponse, cursorFilter, INVOKE_TIMEOUT_MS, readFailure, validId,
   type ChatIO, type Conversation, type Cursor, type Message, type Page } from './chat-model';
@@ -19,7 +19,7 @@ async function bounded<T>(run: (signal: AbortSignal) => PromiseLike<T>): Promise
 export function createChatService(userId: string): ChatIO & {
   conversations: (cursor?: Cursor) => Promise<Page<Conversation>>;
 } {
-  const client = getSupabase();
+  const client = getDataClient();
   async function authenticate() {
     // Local session check prevents a stale screen from writing under a switched account.
     // Supabase validates the JWT and ownership through RLS; the function also calls getUser.

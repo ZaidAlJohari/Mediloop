@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { LoopLoader } from '@/design/loop';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '@/design/theme';
-import { useAuth } from '@/features/auth/auth-provider';
+import { useDataUserId } from '@/features/auth/auth-provider';
 import { ChatScreen } from '@/features/medi-ai/chat-screen';
 import { createChatService } from '@/features/medi-ai/chat-service';
 import { conversationToResume } from '@/features/medi-ai/chat-ui-model';
@@ -14,8 +14,8 @@ import { tr } from '@/i18n';
 type Open = { id: string | null; nonce: number; focus: boolean };
 
 export default function AIScreen() {
-  const { session } = useAuth();
-  return session ? <MediAITab key={session.user.id} userId={session.user.id} /> : null;
+  const userId = useDataUserId();
+  return userId ? <MediAITab key={userId} userId={userId} /> : null;
 }
 
 function MediAITab({ userId }: { userId: string }) {

@@ -7,7 +7,7 @@ import { fetchRecent } from '@/features/health/health-service';
 import { RefreshControl, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, Card, EmptyState, Icon, IconButton, LoadingCards, MediLoopHeader, PressableCard, SectionHeader, SourceBadge, useUI, type IconName } from '@/design/primitives';
+import { Button, Card, EmptyState, GuestBanner, Icon, IconButton, LoadingCards, MediLoopHeader, PressableCard, SectionHeader, SourceBadge, useUI, type IconName } from '@/design/primitives';
 import { LoopLoader } from '@/design/loop';
 import { FEATURE_ICONS, METRIC_ICONS as metricIcons } from '@/design/ux-model';
 import { makeStyles, useTheme } from '@/design/theme';
@@ -16,8 +16,10 @@ import { useDashboard } from '@/features/home/use-dashboard';
 import { HEALTH_METRICS, metricLabel, type HealthMeasurement, type HealthMetricType } from '@/types/health-measurement';
 import { formatDateTime, formatDayMonth } from '@/lib/format-date';
 import { tr } from '@/i18n';
+import { requireAccount } from '@/lib/guest-mode';
 
 function addReading(metric?: HealthMetricType) {
+  if (!requireAccount()) return;
   router.navigate({ pathname: '/health', params: { add: String(Date.now()), ...(metric ? { metric } : {}) } });
 }
 function MetricCard({ metric, row, recent }: { metric: HealthMetricType; row?: HealthMeasurement; recent?: readonly HealthMeasurement[] }) {
@@ -96,6 +98,7 @@ export function DashboardView({ data, appointments: supplied, recent }: { data: 
       onRefresh={data.refresh} tintColor={t.brand.sky} colors={[t.brand.sky, t.brand.mint]} />} showsVerticalScrollIndicator={false}>
       <View style={s.content}>
         <MediLoopHeader trailing={<IconButton label={tr('Open your profile')} icon={FEATURE_ICONS.profile} onPress={() => router.navigate('/profile')} />} />
+        <GuestBanner />
         <View style={s.masthead}>
           <Text style={ui.eyebrow}>{formatDayMonth(data.now).toUpperCase()}</Text>
           <Text accessibilityRole="header" style={s.greeting}>{greeting(data.profile?.full_name, data.now)}.</Text>

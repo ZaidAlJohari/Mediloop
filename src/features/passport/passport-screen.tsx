@@ -21,6 +21,7 @@ import { PassportUnavailable, passportService } from './passport-service';
 import type { ShareSection } from './share-model';
 import { ShareManager } from './share-manager';
 import { tr } from '@/i18n';
+import { requireAccount } from '@/lib/guest-mode';
 
 type Phase = 'loading' | 'ready' | 'unavailable' | 'error';
 const SUPPORT_LABELS = { blood_group: 'Blood group', allergies: 'Allergies', medications: 'Medications', conditions: 'Conditions', general: 'General' } as const satisfies Record<Supports, string>;
@@ -61,7 +62,7 @@ export function PassportScreen({ userId }: { userId: string }) {
         onDone={(next, at) => { if (next) { setSaved(next); setUpdatedAt(at); } setEditing(false); }} onUnavailable={() => setPhase('unavailable')} />
       : <>
         <PassportCard passport={saved} documents={documents} owner={owner} updatedAt={updatedAt} />
-        <Button title={isEmpty(saved) ? tr('Fill in your Health Passport') : tr('Edit Health Passport')} icon="edit-3" onPress={() => setEditing(true)} />
+        <Button title={isEmpty(saved) ? tr('Fill in your Health Passport') : tr('Edit Health Passport')} icon="edit-3" onPress={() => { if (requireAccount()) setEditing(true); }} />
         {!isEmpty(saved) && <ShareManager userId={userId} />}
       </>)}
   </FeaturePage>;

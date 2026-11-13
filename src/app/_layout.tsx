@@ -9,6 +9,8 @@ import { LanguageProvider } from '@/i18n/provider';
 import { ActionButton, AuthPage, Feedback, SessionLoading } from '@/components/auth/auth-ui';
 import { AuthProvider, useAuth } from '@/features/auth/auth-provider';
 import { SetupGate } from '@/features/profile/setup-gate';
+import { AccountSheet } from '@/features/auth/guest-ui';
+import { ReturnToGate } from '@/features/auth/return-to-gate';
 import { tr } from '@/i18n';
 
 // Keep the native splash up until the opening animation has drawn its identical first frame.
@@ -26,7 +28,8 @@ function RootNavigator() {
     <Stack screenOptions={{ headerShown: false, animation: reduced ? 'none' : 'fade', animationDuration: 180, contentStyle: { backgroundColor: t.color.background } }}>
       {/* expo-router 58 sends a guarded route to redirectTo (else the navigator's initial route or the first unguarded
           route in file order, which would be /p). State both destinations explicitly. */}
-      <Stack.Protected guard={!!auth.session} redirectTo="/welcome">
+      {/* Signed in, or looking around as a guest (local flag; guests are blocked from saving anything). */}
+      <Stack.Protected guard={!!auth.session || auth.guest} redirectTo="/welcome">
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="setup" options={{ gestureEnabled: false }} />
         <Stack.Screen name="volunteer" />
@@ -44,10 +47,12 @@ function RootNavigator() {
       </Stack.Protected>
       {/* Public, read-only share links: available signed in or out, never a redirect target. */}
       <Stack.Screen name="p" />
+      {/* E-mail confirmation links land here signed out, then continue into the app. */}
+      <Stack.Screen name="auth/callback" options={{ gestureEnabled: false }} />
     </Stack>
   );
 }
 
 export default function RootLayout() {
-  return <ThemeProvider><MotionProvider><LanguageProvider><AuthProvider><RootNavigator /><SetupGate /><NotificationRouter /></AuthProvider><OpeningIntro /></LanguageProvider></MotionProvider></ThemeProvider>;
+  return <ThemeProvider><MotionProvider><LanguageProvider><AuthProvider><RootNavigator /><SetupGate /><ReturnToGate /><NotificationRouter /><AccountSheet /></AuthProvider><OpeningIntro /></LanguageProvider></MotionProvider></ThemeProvider>;
 }

@@ -1,8 +1,8 @@
-import { getSupabase } from '@/lib/supabase';
+import { getDataClient } from '@/lib/supabase';
 import { documentFields,objectPath,validateFile,type MedicalDocument } from './vault-model';
 type CleanupDocument=Pick<MedicalDocument,'id'|'object_path'>;
 export function vaultService(userId:string){
- const db=getSupabase(),bucket=db.storage.from('medical-vault');
+ const db=getDataClient(),bucket=db.storage.from('medical-vault');
  async function transition(id:string,action:string){const{data,error}=await db.rpc('vault_document_transition',{document_id:id,action});if(error)throw new Error('Vault cleanup could not complete. Unlock and refresh to retry.');return data;}
  async function remove(d:CleanupDocument){
   const state=await transition(d.id,'delete');

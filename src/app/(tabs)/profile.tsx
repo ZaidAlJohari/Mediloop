@@ -1,9 +1,9 @@
 import { ProfileEditor } from '@/components/profile/profile-editor';
-import { useAuth } from '@/features/auth/auth-provider';
+import { useDataUserId } from '@/features/auth/auth-provider';
 
 export default function ProfileScreen() {
-  const { session } = useAuth();
+  const userId = useDataUserId();
   // Remount all form/request state when identity changes so one account's draft
   // can never appear in another account's editor.
-  return session ? <ProfileEditor key={session.user.id} /> : null;
+  return userId ? <ProfileEditor key={userId} /> : null;
 }

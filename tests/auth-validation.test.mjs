@@ -23,7 +23,7 @@ test('password whitespace is not silently removed', () => {
 });
 test('maps expected backend failures without exposing backend messages', () => {
   assert.equal(authErrorMessage({code:'invalid_credentials'}, 'login'), 'The email or password is incorrect.');
-  assert.match(authErrorMessage({code:'email_not_confirmed'}, 'login'), /Confirm your email/);
+  assert.match(authErrorMessage({code:'email_not_confirmed'}, 'login'), /not confirmed yet/);
   assert.match(authErrorMessage({status:429}, 'register'), /Too many attempts/);
   assert.match(authErrorMessage({name:'AuthRetryableFetchError'}, 'login'), /internet connection/);
   assert.match(authErrorMessage({code:'signup_disabled'}, 'register'), /unavailable/);

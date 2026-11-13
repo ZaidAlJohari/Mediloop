@@ -8,9 +8,10 @@ import { Button, Card, Icon, useUI } from '@/design/primitives';
 import { MotionPressable } from '@/design/motion';
 import { makeStyles } from '@/design/theme';
 import { SHARE_ICON } from '@/design/ux-model';
-import { getSupabase } from '@/lib/supabase';
+import { getDataClient } from '@/lib/supabase';
 import { formatDateTime } from '@/lib/format-date';
 import { ltr, tr } from '@/i18n';
+import { requireAccount } from '@/lib/guest-mode';
 import { createShareService, SharingUnavailable } from './share-api';
 import { DEFAULT_SECTIONS, EXPIRY_HOURS, EXPIRY_LABELS, isActive, SECTION_LABELS, SHARE_SECTIONS, shareOrigin, shareUrl, type ExpiryHours, type Share, type ShareSection } from './share-model';
 
@@ -19,7 +20,7 @@ const currentOrigin = () => Platform.OS === 'web' && typeof window !== 'undefine
 
 export function ShareManager({ userId }: { userId: string }) {
   const ui = useUI(), s = useStyles();
-  const service = useMemo(() => createShareService(userId, getSupabase()), [userId]);
+  const service = useMemo(() => createShareService(userId, getDataClient()), [userId]);
   const [shares, setShares] = useState<Share[] | null>(null);
   const [unavailable, setUnavailable] = useState(false);
   const [composing, setComposing] = useState(false);
@@ -62,7 +63,7 @@ export function ShareManager({ userId }: { userId: string }) {
         <Button title={tr('Share link')} icon={SHARE_ICON} secondary onPress={() => void NativeShare.share({ message: created.url }).catch(() => {})} />
         <Button title={tr('Done')} onPress={() => { setCreated(null); setComposing(false); }} />
       </View>
-    </View> : !composing ? <Button title={tr('Create share link')} icon={SHARE_ICON} disabled={busy} onPress={() => setComposing(true)} /> : <View style={s.compose}>
+    </View> : !composing ? <Button title={tr('Create share link')} icon={SHARE_ICON} disabled={busy} onPress={() => { if (requireAccount()) setComposing(true); }} /> : <View style={s.compose}>
       <Text style={ui.heading}>{tr('What to include')}</Text>
       {SHARE_SECTIONS.map(k => { const on = sections.includes(k);
         return <MotionPressable key={k} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={tr(SECTION_LABELS[k])}

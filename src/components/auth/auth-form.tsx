@@ -1,4 +1,4 @@
-import { Link } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -7,7 +7,9 @@ import { BrandMark } from '@/design/loop';
 import { Entrance } from '@/design/motion';
 import { makeStyles } from '@/design/theme';
 
-import { authErrorMessage, validateCredentials, type AuthMode } from '@/features/auth/validation';
+import { authErrorMessage, isUnconfirmedEmail, validateCredentials, type AuthMode } from '@/features/auth/validation';
+import { emailRedirectTo } from '@/features/auth/auth-redirect';
+import { CheckInbox, ResendEmail } from './resend-email';
 import { getSupabase } from '@/lib/supabase';
 import { tr } from '@/i18n';
 
@@ -20,11 +22,12 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const [busy, setBusy] = useState(false);
   const submitting = useRef(false);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [inbox, setInbox] = useState<{ email: string; sentAt: number } | null>(null);
+  const [unconfirmed, setUnconfirmed] = useState(false);
 
   async function submit() {
     if (submitting.current) return;
-    setNotice(null);
+    setUnconfirmed(false);
     const validation = validateCredentials(mode, email, password, confirmation);
     setError(validation);
     if (validation) return;
@@ -34,10 +37,11 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       const supabase = getSupabase();
       const credentials = { email: email.trim(), password };
       if (register) {
-        const { data, error: authError } = await supabase.auth.signUp(credentials);
+        // The link in the e-mail comes back to /auth/callback (web) or mediloop://auth/callback (app).
+        const { data, error: authError } = await supabase.auth.signUp({ ...credentials, options: { emailRedirectTo: emailRedirectTo() } });
         if (authError) throw authError;
         if (!data.session) {
-          setNotice(tr('Check your inbox for a confirmation email. Confirm your address, then return to MediLoop to log in. If you already have an account, log in instead.'));
+          setInbox({ email: credentials.email, sentAt: Date.now() });
           setPassword('');
           setConfirmation('');
         }
@@ -48,6 +52,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       // Auth state changes switch the protected route group automatically.
     } catch (failure) {
       setError(authErrorMessage(failure, mode));
+      if (!register && isUnconfirmedEmail(failure)) setUnconfirmed(true);
     } finally {
       submitting.current = false;
       setBusy(false);
@@ -60,6 +65,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         <BrandMark width={72} />
         <Text accessibilityRole="header" style={[styles.title, local.center]}>{register ? tr('Create your account') : tr('Welcome back')}</Text>
       </Entrance>
+      {inbox ? <CheckInbox email={inbox.email} sentAt={inbox.sentAt} onBack={() => router.replace('/login')} /> : <>
       <FormField label={tr('Email')} value={email} onChangeText={setEmail} editable={!busy}
         autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" />
       <FormField label={tr('Password')} value={password} onChangeText={setPassword} editable={!busy}
@@ -70,14 +76,16 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         autoComplete="new-password" returnKeyType="go" onSubmitEditing={submit} />}
       {!!register && <Text style={local.hint}>{tr('At least 8 characters.')}</Text>}
       {!!error && <Feedback message={error} error />}
-      {!!notice && <Feedback message={notice} />}
+      {!!unconfirmed && <ResendEmail email={email} sentAt={null} label={tr('Resend confirmation email')} />}
       <ActionButton title={register ? tr('Create Account') : tr('Log In')} loading={busy} onPress={submit} />
       {!!register && <LegalLinks prefix={tr('By creating an account you agree to the')} />}
-      {!busy && <View style={local.links}>
+      </>}
+      {!busy && !inbox && <View style={local.links}>
         <Link href={register ? '/login' : '/register'} replace style={styles.link}>
           {register ? tr('Already registered? Log In') : tr('Create an account')}
         </Link>
-        <Link href="/welcome" replace style={local.back}>{tr('Back')}</Link>
+        {/* A guest came here from a screen in the app: Back returns there. */}
+        <Text accessibilityRole="link" style={local.back} onPress={() => router.canGoBack() ? router.back() : router.replace('/welcome')}>{tr('Back')}</Text>
       </View>}
     </AuthPage>
   );

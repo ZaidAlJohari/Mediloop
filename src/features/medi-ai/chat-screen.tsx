@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type Compon
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, RefreshControl, Text, TextInput, View, type TextInputKeyPressEvent } from 'react-native';
 import { LoopLoader } from '@/design/loop';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button, Icon, IconButton, useUI } from '@/design/primitives';
+import { Button, GuestBanner, Icon, IconButton, useUI } from '@/design/primitives';
 import { makeStyles, useTheme } from '@/design/theme';
 import { createChat, MAX_MESSAGE, PENDING_ID, validMessage, type Message } from './chat-model';
 import { createChatService } from './chat-service';
@@ -19,6 +19,7 @@ import { takeHandedOffDraft } from './draft-handoff';
 import { useVoiceInput } from './voice-button';
 import { appendTranscript } from './voice-model';
 import { tr } from '@/i18n';
+import { requireAccount } from '@/lib/guest-mode';
 
 export const PRIVACY_NOTICE = 'Medi AI uses what you type in this conversation. Your connected MediLoop health measurements and records are not shared with Medi AI.' as const;
 /** Header subtitle: the same words as under every reply; one line on a 320–375 px phone. */
@@ -88,6 +89,8 @@ export function ChatScreen({ userId, conversationId, starter, onNewChat, onOpenC
   function bottom() { nearBottom.current = true; setNewMessages(false); list.current?.scrollToEnd({ animated: animate }); }
   async function send() {
     if (state.busy || state.loading || state.recovery || !validMessage(state.draft)) return;
+    // Guests keep their typed text; the sheet explains that Medi AI needs an account.
+    if (!requireAccount()) return;
     nearBottom.current = true; setNewMessages(false);
     await chat.send();
     if (chat.snapshot().arrivingIds.length && !chat.snapshot().error) feedback();
@@ -129,6 +132,7 @@ export function ChatScreen({ userId, conversationId, starter, onNewChat, onOpenC
         </View>
         {/* Full width under the icons, so it stays on one line even on a 320 px phone. */}
         <Text numberOfLines={1} style={[ui.caption, s.subtitle]}>{tr(SAFETY_NOTICE)}</Text>
+        <GuestBanner />
         {!!info && <View style={s.notice}><Text style={ui.body}>{tr(PRIVACY_NOTICE)}</Text></View>}
         <FlatList ref={list} style={s.flex} contentContainerStyle={s.messages} data={data}
           keyExtractor={item => item.id} keyboardShouldPersistTaps="handled"

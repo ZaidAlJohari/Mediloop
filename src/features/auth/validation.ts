@@ -21,7 +21,7 @@ export function validateCredentials(
   return null;
 }
 
-export function authErrorMessage(error: unknown, mode: AuthMode | 'session' | 'signout'): string {
+export function authErrorMessage(error: unknown, mode: AuthMode | 'session' | 'signout' | 'resend'): string {
   const details = typeof error === 'object' && error !== null ? error : {};
   const code = 'code' in details ? details.code : undefined;
   const status = 'status' in details ? details.status : undefined;
@@ -37,13 +37,19 @@ export function authErrorMessage(error: unknown, mode: AuthMode | 'session' | 's
     return tr('Too many attempts. Please wait a little before trying again.');
   }
   if (code === 'email_not_confirmed') {
-    return tr('Confirm your email using the message in your inbox, then log in.');
+    return tr('Your email is not confirmed yet. Open the link we sent you, or send a new one below.');
   }
   if (code === 'invalid_credentials') return tr('The email or password is incorrect.');
   if (code === 'weak_password') return tr('Choose a stronger password and try again.');
   if (code === 'signup_disabled') return tr('Account registration is currently unavailable.');
   if (mode === 'register') return tr('We could not create your account. Try again or log in if you already registered.');
+  if (mode === 'resend') return tr('The email could not be sent. Check your connection and try again.');
   if (mode === 'signout') return tr('We could not sign you out. Check your connection and try again.');
   if (mode === 'session') return tr('We could not verify your session. Check your connection and retry.');
   return tr('We could not log you in. Check your details and try again.');
+}
+
+/** Log-in failed because the address was never confirmed (offer to resend the e-mail). */
+export function isUnconfirmedEmail(error: unknown) {
+  return typeof error === 'object' && error !== null && 'code' in error && (error as { code?: unknown }).code === 'email_not_confirmed';
 }

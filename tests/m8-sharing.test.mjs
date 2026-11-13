@@ -74,7 +74,9 @@ function rootScreens(layout) {
   }
   return screens;
 }
-const allowed = (guard, signedIn) => guard === null ? true : guard === '!!auth.session' ? signedIn : guard === '!auth.session' ? !signedIn : assert.fail('unknown guard ' + guard);
+// Guests (local preview flag) count as "in the app" for the app group but stay signed out for the auth group.
+const allowed = (guard, signedIn, guest = false) => guard === null ? true : guard === '!!auth.session' ? signedIn
+  : guard === '!!auth.session || auth.guest' ? signedIn || guest : guard === '!auth.session' ? !signedIn : assert.fail('unknown guard ' + guard);
 /** Where a guarded screen sends you: expo-router 58 uses the group's redirectTo (else the anchor or the
  *  first unguarded route in FILE order, which is /p). "/" is the (tabs) index. */
 const routeOf = href => href === '/' ? '(tabs)' : href.replace(/^\//, '');

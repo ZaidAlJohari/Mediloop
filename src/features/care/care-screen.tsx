@@ -14,14 +14,14 @@ import { FormField } from '@/components/auth/auth-ui';
 import { FeaturePage } from '@/features/community/feature-page';
 import { PassportCard } from '@/features/passport/passport-screen';
 import { EMPTY_PASSPORT, type PassportFields } from '@/features/passport/passport-model';
-import { getSupabase } from '@/lib/supabase';
+import { getDataClient } from '@/lib/supabase';
 import { formatDateTime } from '@/lib/format-date';
 import { ltr, tr } from '@/i18n';
 import { CARE_SCOPES, CareUnavailable, createCareService, SCOPE_LABELS, type CareAppointment, type CareScope, type Member, type SharedWithMe } from './care-api';
 
 export function CareCircleScreen() {
   const ui = useUI(), s = useStyles();
-  const service = useMemo(() => createCareService(getSupabase()), []);
+  const service = useMemo(() => createCareService(getDataClient()), []);
   const params = useLocalSearchParams<{ code?: string }>();
   const [members, setMembers] = useState<Member[] | null>(null);
   const [shared, setShared] = useState<SharedWithMe[] | null>(null);

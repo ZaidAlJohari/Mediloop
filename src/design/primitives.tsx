@@ -2,7 +2,9 @@ import Feather from '@expo/vector-icons/Feather';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { ComponentProps, PropsWithChildren } from 'react';
 import { ActivityIndicator, Text, View, type StyleProp, type TextProps, type ViewStyle } from 'react-native';
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
+import { useGuestMode } from '@/lib/guest-mode';
+import { startAccountCreation } from '@/features/auth/guest-actions';
 
 import { sourceLabel } from '@/features/home/dashboard-model';
 import { makeStyles, useTheme } from './theme';
@@ -98,6 +100,22 @@ export function PageHeader({ title, subtitle, icon }: { title: string; subtitle:
     <View style={s.eyebrowRow}><Icon name={icon} size={15} color={t.color.accent} /><View style={s.loopRule} /></View>
     <Text accessibilityRole="header" style={ui.title}>{title}</Text>
     <Text style={ui.body}>{subtitle}</Text>
+    <GuestBanner />
+  </View>;
+}
+export const GUEST_BANNER_TEXT = 'Guest preview. Create an account to save your data.';
+/** Small notice under every page title while looking around as a guest. */
+export function GuestBanner() {
+  const guest = useGuestMode(), pathname = usePathname();
+  const t = useTheme(), s = useS();
+  if (!guest) return null;
+  return <View style={s.guest} accessibilityRole="summary">
+    <Icon name="eye" size={16} color={t.color.accent} />
+    <Text style={s.guestText}>{tr(GUEST_BANNER_TEXT)}</Text>
+    <MotionPressable accessibilityRole="button" accessibilityLabel={tr('Create account')} onPress={() => void startAccountCreation(pathname)}
+      style={({ pressed }) => [s.guestAction, pressed && s.pressed]}>
+      <Text style={s.guestActionText}>{tr('Create account')}</Text>
+    </MotionPressable>
   </View>;
 }
 export function LoadingCards() {
@@ -160,6 +178,11 @@ const useS = makeStyles(t => ({
   skeleton: { height: 120, backgroundColor: t.color.surface, borderRadius: t.radius.card, borderWidth: 1, borderColor: t.color.border },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 },
   masthead: { gap: 8 },
+  guest: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 4, paddingVertical: 8, paddingHorizontal: 12,
+    borderRadius: t.radius.sm, borderWidth: 1, borderColor: t.color.accentBorder, backgroundColor: t.color.accentSurface },
+  guestText: { flex: 1, minWidth: 180, color: t.color.text, fontSize: t.type.caption, lineHeight: 18 },
+  guestAction: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 4 },
+  guestActionText: { color: t.color.accent, fontSize: t.type.caption, fontWeight: '700' },
   eyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   loopRule: { flex: 1, height: 1, backgroundColor: t.color.border },
 }));

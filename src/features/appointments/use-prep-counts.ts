@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useAuth } from '@/features/auth/auth-provider';
+import { useDataUserId } from '@/features/auth/auth-provider';
 import type { PrepCounts } from './prep-model';
 import { prepService } from './prep-service';
 
@@ -8,8 +8,7 @@ import { prepService } from './prep-service';
  * undefined = loading or failed quietly; null = not available on this database yet.
  */
 export function usePrepCounts(appointmentIds: readonly string[]): Record<string, PrepCounts> | null | undefined {
-  const { session } = useAuth();
-  const userId = session?.user.id;
+  const userId = useDataUserId();
   const key = useMemo(() => [...appointmentIds].sort().join(','), [appointmentIds]);
   const [state, setState] = useState<{ key: string; value: Record<string, PrepCounts> | null } | null>(null);
   useEffect(() => {

@@ -1,8 +1,8 @@
 import { useCallback,useMemo,useState } from 'react';
 import { router,useFocusEffect } from 'expo-router';
 import { ScrollView,Text,View } from 'react-native';
-import { useAuth } from '@/features/auth/auth-provider';
-import { getSupabase } from '@/lib/supabase';
+import { useDataUserId } from '@/features/auth/auth-provider';
+import { getDataClient } from '@/lib/supabase';
 import { Button, Card, Icon, useUI } from '@/design/primitives';
 import { MotionPressable } from '@/design/motion';
 import { prepProgress, type PrepCounts } from './prep-model';
@@ -14,8 +14,8 @@ import { formatDateTime } from '@/lib/format-date';
 import { tr } from '@/i18n';
 export type UpcomingState={rows:Appointment[];phase:'loading'|'ready'|'error'};
 // Caller-owned, real upcoming records only. Reloads on focus; cleared on blur.
-export function useUpcomingAppointments(now:Date):UpcomingState{const {session}=useAuth();const userId=session?.user.id;const[rows,setRows]=useState<Appointment[]>([]),[phase,setPhase]=useState<UpcomingState['phase']>('loading');
- useFocusEffect(useCallback(()=>{let active=true;setRows([]);setPhase('loading');if(!userId)return;void getSupabase().from('appointments').select('*').eq('user_id',userId).eq('status','upcoming').gte('starts_at',new Date().toISOString()).order('starts_at').limit(30).then(({data,error})=>{if(active){setRows(error?[]:data);setPhase(error?'error':'ready');}});return()=>{active=false;setRows([]);};},[userId]));
+export function useUpcomingAppointments(now:Date):UpcomingState{const userId=useDataUserId();const[rows,setRows]=useState<Appointment[]>([]),[phase,setPhase]=useState<UpcomingState['phase']>('loading');
+ useFocusEffect(useCallback(()=>{let active=true;setRows([]);setPhase('loading');if(!userId)return;void getDataClient().from('appointments').select('*').eq('user_id',userId).eq('status','upcoming').gte('starts_at',new Date().toISOString()).order('starts_at').limit(30).then(({data,error})=>{if(active){setRows(error?[]:data);setPhase(error?'error':'ready');}});return()=>{active=false;setRows([]);};},[userId]));
  const currentRows=useMemo(()=>rows.filter(row=>isUpcoming(row,now)),[rows,now]);
  return {rows:currentRows,phase};
 }

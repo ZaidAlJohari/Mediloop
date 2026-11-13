@@ -65,8 +65,8 @@ test('Home describes working Medi AI and does not claim a connected calendar', (
 });
 test('Nearby uses authenticated screen state without sample facilities', () => {
   const source = read('src/app/(tabs)/nearby.tsx');
-  assert.match(source, /session.*NearbyContent/);
-  assert.match(source, /key=\{session.user.id\}/);
+  assert.match(source, /useDataUserId\(\)[\s\S]*NearbyContent/);
+  assert.match(source, /key=\{userId\}/);
 });
 
 test('processing loop stops on blur/unmount and reduced motion; haptics are not attached to every press', () => {
