@@ -30,9 +30,17 @@ export function isIncompleteProfile(profile: Profile | null) {
   return !profile || Object.values(profileToDraft(profile)).some((value) => value === '');
 }
 
+/**
+ * Today's calendar date on this device ("YYYY-MM-DD"). Not toISOString(): that is the UTC date, which
+ * in the UAE (UTC+4) is still yesterday between 00:00 and 04:00.
+ */
+export function localToday(now = new Date()) {
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
 export function validateProfile(
   draft: ProfileDraft,
-  today = new Date().toISOString().slice(0, 10),
+  today = localToday(),
 ): { valid: true; fields: ProfileFields } | { valid: false; errors: ProfileErrors } {
   const errors: ProfileErrors = {};
   const fullName = draft.full_name.trim();

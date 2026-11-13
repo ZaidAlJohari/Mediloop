@@ -77,3 +77,19 @@ test('UI errors and development metadata never reveal backend contents', () => {
   assert.ok(logged.includes('42501'));
   assert.ok(!logged.includes('PRIVATE'));
 });
+
+test('QA: "today" for the date of birth is the local calendar date, not the UTC date (UAE 00:00–04:00)', async () => {
+  const previous = process.env.TZ;
+  process.env.TZ = 'Asia/Dubai';
+  try {
+    const m = await import('./load-typescript.mjs').then(l => l.loadTypeScript(new URL('../src/features/profile/profile-validation.ts', import.meta.url)));
+    const earlyMorning = new Date('2026-11-13T21:30:00Z'); // 01:30 on 14 Nov in Dubai; UTC is still 13 Nov
+    assert.equal(m.localToday(earlyMorning), '2026-11-14');
+    assert.notEqual(earlyMorning.toISOString().slice(0, 10), '2026-11-14', 'the old UTC rule gave the previous day');
+    const draft = { ...m.profileToDraft(null), date_of_birth: '2026-11-14' };
+    assert.equal(m.validateProfile(draft, m.localToday(earlyMorning)).valid, true, 'born "today" (local) is not in the future');
+    assert.equal(m.validateProfile({ ...draft, date_of_birth: '2026-11-15' }, m.localToday(earlyMorning)).valid, false);
+    const { readFileSync } = await import('node:fs');
+    assert.match(readFileSync(new URL('../src/features/profile/profile-validation.ts', import.meta.url), 'utf8'), /today = localToday\(\),/);
+  } finally { if (previous === undefined) delete process.env.TZ; else process.env.TZ = previous; }
+});
