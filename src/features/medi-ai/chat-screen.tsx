@@ -23,6 +23,8 @@ import { tr, trValue } from '@/i18n';
 export const PRIVACY_NOTICE = 'Medi AI uses what you type in this conversation. Your connected MediLoop health measurements and records are not shared with Medi AI.' as const;
 export const SAFETY_NOTICE = 'General health information, not a diagnosis' as const;
 export const GREETING = 'Ask about a term, a result, or how to prepare for a visit' as const;
+// Web only (not in React Native's style types): the pill's border shows focus instead.
+const WEB_NO_OUTLINE = (Platform.OS === 'web' ? { outlineStyle: 'none' } : null) as object | null;
 
 type Props = {
   userId: string; conversationId?: string; starter?: string;
@@ -40,6 +42,7 @@ export function ChatScreen({ userId, conversationId, starter, onNewChat, onOpenC
   const [info, setInfo] = useState(false);
   const [history, setHistory] = useState(false);
   const [inputHeight, setInputHeight] = useState(COMPOSER_MIN);
+  const [focused, setFocused] = useState(false);
   const list = useRef<FlatList<Message>>(null);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const nearBottom = useRef(true);
@@ -118,7 +121,7 @@ export function ChatScreen({ userId, conversationId, starter, onNewChat, onOpenC
           {!embedded && <IconButton label={tr('Back')} icon="arrow-left" onPress={back} disabled={state.busy} quiet />}
           <View style={s.identity}>
             <Text accessibilityRole="header" numberOfLines={1} style={s.brand}>Medi AI</Text>
-            <Text numberOfLines={1} style={ui.caption}>{title ?? tr(SAFETY_NOTICE)}</Text>
+            <Text numberOfLines={2} style={ui.caption}>{title ?? tr(SAFETY_NOTICE)}</Text>
           </View>
           <IconButton label={tr('About Medi AI and privacy')} icon="info" onPress={() => setInfo(value => !value)} quiet />
           <IconButton label={tr('History')} icon="clock" onPress={() => setHistory(true)} quiet />
@@ -181,9 +184,11 @@ export function ChatScreen({ userId, conversationId, starter, onNewChat, onOpenC
         </View>}
         <View style={s.composer}>
           {voice.panel}
-          <View style={s.composeRow}>
+          {/* The focus ring is the pill's border (the browser's own outline is drawn inside it). */}
+          <View style={[s.composeRow, focused && s.composeFocused]}>
             <TextInput ref={input} accessibilityLabel={tr('Message Medi AI')} multiline value={composerText} onChangeText={chat.draft}
-              placeholder={tr('Message Medi AI…')} placeholderTextColor={t.color.muted} style={[s.input, { height: Platform.OS === 'web' ? inputHeight : undefined }]}
+              placeholder={tr('Message Medi AI…')} placeholderTextColor={t.color.muted} style={[s.input, WEB_NO_OUTLINE, { height: Platform.OS === 'web' ? (composerText ? inputHeight : COMPOSER_MIN) : undefined }]}
+              onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
               editable={!blocked && !state.recovery} maxLength={MAX_MESSAGE * 2} textAlignVertical="top"
               // Phones: the return key says Send and sends. Web: see onKeyPress.
               submitBehavior={Platform.OS === 'web' ? undefined : 'submit'} returnKeyType={Platform.OS === 'web' ? undefined : 'send'}
@@ -193,7 +198,7 @@ export function ChatScreen({ userId, conversationId, starter, onNewChat, onOpenC
             <MotionPressable accessibilityRole="button" accessibilityLabel={state.busy ? tr('Sending message') : tr('Send message')}
               accessibilityState={{ disabled: !canSend, busy: state.busy }} disabled={!canSend} onPress={() => void send()}
               style={({ pressed }) => [s.send, !canSend && s.sendOff, pressed && { opacity: 0.8 }]}>
-              {state.busy ? <ActivityIndicator color={t.color.onAccent} /> : <Icon name="arrow-up" size={20} color={canSend ? t.color.onAccent : t.color.muted} />}
+              {state.busy ? <ActivityIndicator color={t.color.accent} /> : <Icon name="arrow-up" size={20} color={canSend ? t.color.onAccent : t.color.muted} />}
             </MotionPressable>
           </View>
           {count > 30000 && <Text style={[ui.caption, count > MAX_MESSAGE && s.errorText]}>
@@ -230,6 +235,7 @@ const useSStyles = makeStyles(t => ({
   composer: { paddingHorizontal: 12, paddingTop: 6, paddingBottom: 10, gap: 6 },
   composeRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, padding: 5, borderRadius: 26, borderWidth: 1,
     borderColor: t.color.border, backgroundColor: t.color.surface },
+  composeFocused: { borderColor: t.color.accent, borderWidth: 2, padding: 4 },
   input: { flex: 1, minHeight: COMPOSER_MIN, maxHeight: COMPOSER_MAX, color: t.color.text, paddingHorizontal: 12,
     paddingVertical: COMPOSER.paddingVertical, fontSize: 16, lineHeight: COMPOSER.lineHeight },
   send: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: t.color.ink },
