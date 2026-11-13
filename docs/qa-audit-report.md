@@ -60,19 +60,12 @@ the web build). None of them is iPhone-accepted or deployed.
   (FeaturePage, Health, Profile, auth pages, Medi AI) or uses a dialog that avoids the keyboard.
 
 ## Found but not fixed, and why
-1. **Unused Expo template files** are imported nowhere:
-   - components: `themed-text`, `themed-view`, `ui/collapsible`, `animated-icon*`, `external-link`,
-     `hint-row`, `web-badge`;
-   - `src/hooks/*` and `src/constants/theme.ts`.
-
-   CLAUDE.md requires asking before deleting files, so I left them. Safe to delete together with the
-   test allow-lists that mention them.
-2. **`src/features/community/data/uae-volunteer-places.json` changed on disk during the night (06:04),
-   and not by this session.** It was regenerated with a real OpenStreetMap snapshot dated 11 Nov
-   (`scripts/build-volunteer-places.mjs`).
-   - I left it **uncommitted** so you can decide.
-   - One entry looks like vandalised OSM data: *"Royal Spa near blood bank monkey cookies"*, tagged as
-     a pharmacy. Filter or review it before committing.
+1. **Unused Expo template files: resolved later (13 Nov).** They were deleted after approval, together with
+   the unused template images and the test allow-lists that mentioned them.
+2. **Volunteer places snapshot: resolved later (13 Nov).**
+   - The vandalised entry is dropped, by id and by a name filter.
+   - Emirates now come from the real OSM emirate boundaries. The old nearest-city-centre rule labelled the
+     Al Ain Red Crescent office as Dubai.
 3. **Reminder text keeps the language it was scheduled in.** If you switch EN↔AR, existing reminders
    stay in the old language until they are rescheduled. Low impact; fixing it would mean rescheduling on
    every language change.

@@ -46,7 +46,7 @@ test('Theme preference: System by default, Light/Dark persisted on device, token
   // No component may import a static palette: everything goes through useTheme()/makeStyles().
   const files = execSync("grep -rlE \"from '(@/design|\\.)/tokens'\" src || true", { encoding: 'utf8' }).split('\n').filter(f => f && f !== 'src/design/theme.tsx');
   for (const f of files) assert.doesNotMatch(read(f), /import \{[^}]*\b(theme|themes)\b[^}]*\} from '(@\/design|\.)\/tokens'/, f + ' imports a static palette');
-  assert.doesNotMatch(execSync('grep -rn "StyleSheet.create" src || true', { encoding: 'utf8' }).replace(/.*src\/(design\/theme|components\/(themed-|ui\/|hint-row|web-badge|animated-icon)).*\n?/g, ''), /StyleSheet\.create\(\{[^)]*t\.color/);
+  assert.doesNotMatch(execSync('grep -rn "StyleSheet.create" src || true', { encoding: 'utf8' }).replace(/.*src\/design\/theme.*\n?/g, ''), /StyleSheet\.create\(\{[^)]*t\.color/);
 });
 test('Your day uses only saved records, says plainly when data is missing, and never repeats values', () => {
   const now = new Date(2026, 10, 12, 9, 0);

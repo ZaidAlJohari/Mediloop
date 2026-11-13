@@ -10,8 +10,8 @@ const { AR } = await loadTypeScript(new URL('../src/i18n/ar.ts', import.meta.url
 const lang = await loadTypeScript(new URL('../src/i18n/language-model.ts', import.meta.url));
 const FSI = '⁨', LRI = '⁦', PDI = '⁩';
 
-// Unused Expo template leftovers (not imported by any screen) are excluded; checked below.
-const TEMPLATE = /src\/components\/(themed-|ui\/|hint-row|web-badge|animated-icon|external-link)|src\/app\/\+html|src\/hooks\/|src\/constants\//;
+// The web HTML shell is not app UI; it is excluded.
+const TEMPLATE = /src\/app\/\+html/;
 const files = ext => execSync(`git ls-files -co --exclude-standard "src/**/*.${ext}"`, { encoding: 'utf8' }).split('\n').filter(f => f && !TEMPLATE.test(f));
 const PROPS = new Set(['title', 'label', 'accessibilityLabel', 'accessibilityHint', 'placeholder', 'subtitle', 'detail', 'action', 'message', 'addLabel', 'note', 'description']);
 const ALLOWED = new Set(['MediLoop', 'Medi', 'Loop', 'Medi AI', 'MEDI AI', 'OpenStreetMap', 'OSM', 'ODbL', 'English']);
@@ -40,10 +40,6 @@ test('No hard-coded UI text: every JSX text, user-facing prop and rendered liter
     visit(src);
   }
   assert.deepEqual(found, [], 'wrap these in tr()');
-  for (const f of execSync('git ls-files "src/components/themed-*" "src/components/hint-row.tsx" "src/components/web-badge.tsx" "src/components/animated-icon*" "src/components/external-link.tsx" "src/components/ui/*"', { encoding: 'utf8' }).split('\n').filter(Boolean)) {
-    const name = f.replace(/^src\//, '@/').replace(/(\.web)?\.tsx?$/, '');
-    assert.equal(execSync(`grep -rl "${name}'" src || true`, { encoding: 'utf8' }).split('\n').filter(x => x && !TEMPLATE.test(x)).length, 0, `${f} is used by the app, so it must be translated`);
-  }
 });
 test('Arabic dictionary: complete, non-empty, placeholders match, and Arabic where it should be', () => {
   const latinOnly = new Set(['English', 'WHOOP', 'Apple Health', 'Health Connect', 'Medi AI', 'MEDI AI', 'Volunteers.ae', 'AB+', 'AB-', 'YYYY-MM-DD', '{metric} ({unit})', '{field}: {option}', '{service}: {number}', '{count} / {max} characters']);
