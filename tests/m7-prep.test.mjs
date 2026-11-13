@@ -117,3 +117,14 @@ test('Vault links: only ids are saved, titles appear only after a PIN unlock her
   assert.doesNotMatch(read('src/features/appointments/prep-api.ts'), /title/);
   assert.doesNotMatch(picker, /AsyncStorage|localStorage|medi-ai|functions\.invoke/);
 });
+
+test('QA: Prep only clears typed text / closes the follow-up form when the save succeeded; "Saved." is translated', () => {
+  const screen = read('src/features/appointments/prep-screen.tsx');
+  assert.match(screen, /async function run\(action: \(\) => Promise<void>, done\?: string\): Promise<boolean> \{/);
+  assert.match(screen, /try \{ await action\(\); if \(done\) setNotice\(done\); return true; \}/);
+  assert.match(screen, /return false; \}\s*finally \{ setBusy\(false\); \}/, 'a failed save resolves false');
+  assert.match(screen, /void add\(\{ label: text \}\)\.then\(ok => \{ if \(ok\) setText\(''\); \}\)/, 'the typed item survives a failed save');
+  assert.match(screen, /void onFollowUp\(time\)\.then\(ok => \{ if \(ok\) setConfirm\(false\); \}\)/, 'the follow-up form stays open after a failure');
+  assert.doesNotMatch(screen, /\.then\(\(\) => set(Text|Confirm)/);
+  assert.match(screen, /done = tr\('Saved\.'\)/); assert.doesNotMatch(screen, /done = 'Saved\.'/);
+});

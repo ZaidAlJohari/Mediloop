@@ -15,7 +15,7 @@ import { vaultService } from './vault-service';
 import { tr, trValue } from '@/i18n';
 
 export function VaultPicker({ userId, linkedIds, onPick, onTitles, onClose, disabled = false, note }: {
-  userId: string; linkedIds: readonly string[]; onPick: (doc: MedicalDocument) => Promise<void> | void;
+  userId: string; linkedIds: readonly string[]; onPick: (doc: MedicalDocument) => Promise<unknown> | void;
   onTitles?: (titles: Record<string, string>) => void; onClose: () => void; disabled?: boolean; note?: string;
 }) {
   const ui = useUI(), s = useStyles();

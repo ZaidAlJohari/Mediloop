@@ -69,14 +69,15 @@ export function AppointmentPrepScreen({ userId, appointmentId }: { userId: strin
   }, [appointmentId, service, userId]);
   useFocusEffect(useCallback(() => { void load(); return () => { epoch.current++; }; }, [load]));
 
-  async function run(action: () => Promise<void>, done?: string) {
-    if (busy) return;
+  /** Resolves true only when the action succeeded, so callers clear inputs or close forms only then. */
+  async function run(action: () => Promise<void>, done?: string): Promise<boolean> {
+    if (busy) return false;
     setBusy(true); setError(''); setNotice('');
-    try { await action(); if (done) setNotice(done); }
-    catch (e) { if (e instanceof PrepUnavailable) setPhase('unavailable'); else setError(e instanceof Error ? e.message : tr('That did not save. Try again.')); }
+    try { await action(); if (done) setNotice(done); return true; }
+    catch (e) { if (e instanceof PrepUnavailable) setPhase('unavailable'); else setError(e instanceof Error ? e.message : tr('That did not save. Try again.')); return false; }
     finally { setBusy(false); }
   }
-  const saveFields = (next = fields, done = 'Saved.') => run(async () => { await service.savePrep(appointmentId, next); }, done);
+  const saveFields = (next = fields, done = tr('Saved.')) => run(async () => { await service.savePrep(appointmentId, next); }, done);
 
   const counts = { questions: questions.length, documents: items.length, packed: items.filter(i => i.packed).length, symptoms: fields.symptoms.length };
   const progress = prepProgress(counts);
@@ -119,7 +120,7 @@ export function AppointmentPrepScreen({ userId, appointmentId }: { userId: strin
   </FeaturePage>;
 }
 
-type Run = (action: () => Promise<void>, done?: string) => Promise<void>;
+type Run = (action: () => Promise<void>, done?: string) => Promise<boolean>;
 type Service = ReturnType<typeof prepService>;
 
 export function SymptomsCard({ fields, setFields, busy, onSave }: { fields: PrepFields; setFields: (f: PrepFields) => void; busy: boolean; onSave: () => void }) {
@@ -229,7 +230,7 @@ export function BringCard({ userId, items, busy, run, appointmentId, setItems, s
         <Icon name="plus" size={13} /><Text style={s.chipText}>{trValue(q)}</Text></MotionPressable>)}</View>
     <View style={s.addRow}>
       <View style={s.flex}><FormField label={tr('Add something else')} value={text} onChangeText={setText} maxLength={LIMITS.item} editable={!busy} /></View>
-      <Button title={tr('Add')} icon="plus" disabled={busy || !text.trim()} onPress={() => void add({ label: text }).then(() => setText(''))} />
+      <Button title={tr('Add')} icon="plus" disabled={busy || !text.trim()} onPress={() => void add({ label: text }).then(ok => { if (ok) setText(''); })} />
     </View>
     {!picking ? <Button title={tr('Add from Medical Vault')} icon={FEATURE_ICONS.vault} secondary disabled={busy} onPress={() => setPicking(true)} />
       : <VaultPicker userId={userId} linkedIds={items.flatMap(i => i.document_id ? [i.document_id] : [])} disabled={busy} note={tr('Only a link is saved to this appointment. The document stays in your Vault and is never sent to Medi AI.')}
@@ -239,7 +240,7 @@ export function BringCard({ userId, items, busy, run, appointmentId, setItems, s
 
 export function AfterCard({ appointment, fields, setFields, busy, followUpId, onSave, onFollowUp }: {
   appointment: Appointment; fields: PrepFields; setFields: (f: PrepFields) => void; busy: boolean; followUpId: string | null;
-  onSave: () => void; onFollowUp: (time: string) => Promise<void>;
+  onSave: () => void; onFollowUp: (time: string) => Promise<boolean>;
 }) {
   const ui = useUI(), s = useStyles();
   const original = new Date(appointment.starts_at);
@@ -263,7 +264,7 @@ export function AfterCard({ appointment, fields, setFields, busy, followUpId, on
       : <View style={s.preview}>
         <Text style={ui.body}>{tr('Add an appointment with {provider} on {date}? This only adds it to your own list; it does not book anything.', { provider: appointment.provider, date: formatDate(fields.follow_up_on) })}</Text>
         <TimeField label={tr('Time')} value={time} onChange={v => setTime(v ?? '')} disabled={busy} />
-        <View style={s.row}><Button title={tr('Add follow-up')} icon="plus" loading={busy} onPress={() => void onFollowUp(time).then(() => setConfirm(false))} />
+        <View style={s.row}><Button title={tr('Add follow-up')} icon="plus" loading={busy} onPress={() => void onFollowUp(time).then(ok => { if (ok) setConfirm(false); })} />
           <Button title={tr('Cancel')} secondary disabled={busy} onPress={() => setConfirm(false)} /></View>
       </View>)}
     {!!followUpId && <View style={s.checkRow}><Icon name="check" size={16} /><Text style={[ui.body, s.flex]}>{tr('Follow-up appointment saved in Appointments.')}</Text></View>}
