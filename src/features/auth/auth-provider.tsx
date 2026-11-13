@@ -59,7 +59,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
           } else if (!restoring) {
             setState({ status: 'ready', session, error: null });
           }
-          if (session && event === 'SIGNED_IN') { setGuestFlag(false); void writeGuestFlag(false); }
+          if (session && (event === 'SIGNED_IN' || event === 'PASSWORD_RECOVERY')) { setGuestFlag(false); void writeGuestFlag(false); }
         });
         unsubscribe = () => listener.subscription.unsubscribe();
 

@@ -68,7 +68,7 @@ test('Guest mode is a local flag only: no Supabase account, cleared on sign-in, 
   const provider = read('src/features/auth/auth-provider.tsx'), storage = read('src/features/auth/guest-storage.ts');
   assert.doesNotMatch(provider + storage, /signInAnonymously|signUp\(/, 'no anonymous or real account is created');
   assert.match(provider, /const guest = guestFlag && !state\.session;/);
-  assert.match(provider, /if \(session && event === 'SIGNED_IN'\) \{ setGuestFlag\(false\); void writeGuestFlag\(false\); \}/);
+  assert.match(provider, /if \(session && \(event === 'SIGNED_IN' \|\| event === 'PASSWORD_RECOVERY'\)\) \{ setGuestFlag\(false\); void writeGuestFlag\(false\); \}/);
   assert.match(storage, /AsyncStorage\.setItem\(GUEST_KEY, '1'\)/);
   const layout = read('src/app/_layout.tsx');
   assert.match(layout, /<Stack\.Protected guard=\{!!auth\.session \|\| auth\.guest\} redirectTo="\/welcome">/);

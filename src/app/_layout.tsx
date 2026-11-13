@@ -44,11 +44,14 @@ function RootNavigator() {
         <Stack.Screen name="welcome" />
         <Stack.Screen name="login" />
         <Stack.Screen name="register" />
+        <Stack.Screen name="forgot-password" />
       </Stack.Protected>
       {/* Public, read-only share links: available signed in or out, never a redirect target. */}
       <Stack.Screen name="p" />
       {/* E-mail confirmation links land here signed out, then continue into the app. */}
       <Stack.Screen name="auth/callback" options={{ gestureEnabled: false }} />
+      {/* After a password-reset link (briefly signed in); shows its own "expired" state otherwise. */}
+      <Stack.Screen name="reset-password" options={{ gestureEnabled: false }} />
     </Stack>
   );
 }

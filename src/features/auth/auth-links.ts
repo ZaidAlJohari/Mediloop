@@ -13,10 +13,10 @@ const OTP_TYPES: readonly string[] = ['signup', 'email', 'magiclink', 'recovery'
 export type CallbackAction =
   | { kind: 'code'; code: string; flowId: string | null }
   | { kind: 'token_hash'; tokenHash: string; type: OtpType }
-  | { kind: 'tokens'; accessToken: string; refreshToken: string }
+  | { kind: 'tokens'; accessToken: string; refreshToken: string; recovery: boolean }
   | { kind: 'error'; reason: CallbackProblem }
   | { kind: 'missing' };
-export type CallbackProblem = 'expired' | 'invalid' | 'other_device' | 'offline';
+export type CallbackProblem = 'expired' | 'invalid' | 'other_device' | 'offline' | 'server';
 
 /** Query and fragment parameters of a URL (fragment wins: Supabase puts implicit-flow tokens and errors there). */
 export function urlParams(url: string | null | undefined): Record<string, string> {
@@ -39,14 +39,16 @@ export function readCallback(params: Record<string, unknown>): CallbackAction {
   const tokenHash = one(params.token_hash), type = one(params.type);
   if (tokenHash) return OTP_TYPES.includes(type) ? { kind: 'token_hash', tokenHash, type: type as OtpType } : { kind: 'error', reason: 'invalid' };
   const accessToken = one(params.access_token), refreshToken = one(params.refresh_token);
-  if (accessToken && refreshToken) return { kind: 'tokens', accessToken, refreshToken };
+  if (accessToken && refreshToken) return { kind: 'tokens', accessToken, refreshToken, recovery: type === 'recovery' };
   return { kind: 'missing' };
 }
 
 /** Why exchanging the link failed, from a Supabase auth error. */
 export function callbackProblem(error: unknown): CallbackProblem {
   const e = (error && typeof error === 'object' ? error : {}) as { code?: unknown; name?: unknown; status?: unknown };
-  if (e.name === 'AuthRetryableFetchError' || e.name === 'TypeError' || e.name === 'AbortError') return 'offline';
+  // Only a request that never got an answer is "offline"; supabase-js also uses AuthRetryableFetchError for 5xx.
+  if ((e.name === 'AuthRetryableFetchError' && (e.status === 0 || e.status === undefined)) || e.name === 'TypeError' || e.name === 'AbortError') return 'offline';
+  if (typeof e.status === 'number' && e.status >= 500) return 'server';
   if (e.code === 'pkce_code_verifier_not_found' || e.name === 'AuthPKCECodeVerifierMissingError') return 'other_device';
   if (e.code === 'otp_expired' || e.code === 'flow_state_expired') return 'expired';
   return 'invalid';

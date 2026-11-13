@@ -31,7 +31,7 @@ test('Callback links: PKCE code (+ flow id), token hash, implicit tokens, provid
   assert.deepEqual(L.readCallback({ code: ['abc', 'zzz'] }), { kind: 'code', code: 'abc', flowId: null });   // router array param
   assert.deepEqual(L.readCallback({ token_hash: 'h', type: 'signup' }), { kind: 'token_hash', tokenHash: 'h', type: 'signup' });
   assert.deepEqual(L.readCallback({ token_hash: 'h', type: 'hack' }), { kind: 'error', reason: 'invalid' });
-  assert.deepEqual(L.readCallback(L.urlParams('https://x/auth/callback#access_token=a&refresh_token=r&type=signup')), { kind: 'tokens', accessToken: 'a', refreshToken: 'r' });
+  assert.deepEqual(L.readCallback(L.urlParams('https://x/auth/callback#access_token=a&refresh_token=r&type=signup')), { kind: 'tokens', accessToken: 'a', refreshToken: 'r', recovery: false });
   // Supabase reports an expired or used link in the query (PKCE) or the fragment (implicit).
   assert.deepEqual(L.readCallback(L.urlParams('https://x/auth/callback?error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired')), { kind: 'error', reason: 'expired' });
   assert.deepEqual(L.readCallback(L.urlParams('https://x/auth/callback#error=server_error&error_code=unexpected_failure')), { kind: 'error', reason: 'invalid' });
