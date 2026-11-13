@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Text, View } from 'react-native';
+import { Text } from 'react-native';
 import { BrandMark, Wordmark } from '@/design/loop';
 import { Entrance } from '@/design/motion';
 import { makeStyles } from '@/design/theme';

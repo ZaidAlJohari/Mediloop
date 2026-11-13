@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Linking, Text, View } from 'react-native';
-import { Button, Card, Icon, useUI } from '@/design/primitives';
+import { Button, Card, useUI } from '@/design/primitives';
 import { MotionPressable } from '@/design/motion';
 import { LoopLoader } from '@/design/loop';
 import { makeStyles, useTheme } from '@/design/theme';
@@ -16,7 +16,7 @@ import { fetchCampaigns, type CampaignResult } from './volunteer-service';
 import snapshot from './data/uae-volunteer-places.json';
 import {
   directionsUrl, EMIRATES, listOpportunities, OPPORTUNITY_TYPES, placeFromSnapshot, TYPE_LABELS, VOLUNTEERS_AE_URL,
-  type EmirateId, type Listed, type Opportunity, type OpportunityType, type Point, type SortKey,
+  type Listed, type Opportunity, type OpportunityType, type Point, type SortKey,
 } from './volunteer-model';
 
 const NEAR_ME = 'Near me';

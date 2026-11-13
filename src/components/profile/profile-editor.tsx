@@ -10,14 +10,13 @@ import { PROFILE_SEX_OPTIONS, hasLegacySex } from '@/features/profile/profile-pr
 import { makeStyles, useThemePreference, type ThemePreference } from '@/design/theme';
 import { useLanguage } from '@/i18n/provider';
 import type { LanguagePreference } from '@/i18n/language-model';
-import { LANGUAGE_ICON } from '@/design/ux-model';
 import { Card, PageHeader, SectionHeader, useUI } from '@/design/primitives';
 import { HealthSources } from '@/design/health-sources';
 import { ActionButton, Feedback, FormField, useAuthStyles, LegalLinks } from '@/components/auth/auth-ui';
 import { useAuth } from '@/features/auth/auth-provider';
 import { BLOOD_TYPE_OPTIONS } from '@/features/profile/profile-validation';
 import { useProfile } from '@/features/profile/use-profile';
-import { FEATURE_ICONS } from '@/design/ux-model';
+import { FEATURE_ICONS, LANGUAGE_ICON } from '@/design/ux-model';
 import { tr, trValue } from '@/i18n';
 import { DateField } from '@/design/date-picker';
 import { DeleteAccountSection } from '@/features/account/delete-account-section';

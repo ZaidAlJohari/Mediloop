@@ -8,7 +8,6 @@ import { tr } from '@/i18n';
 import type { VolunteerMapProps } from './volunteer-map-types';
 import { pinColor } from './volunteer-map-colors';
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 let loading: Promise<any> | null = null;
 function loadLeaflet(): Promise<any> {
   const w = window as any;

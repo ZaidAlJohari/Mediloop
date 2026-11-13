@@ -41,7 +41,9 @@ export function TrendChart({ userId, metric, sample }: { userId: string; metric:
   const [width, setWidth] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const loaded = useSeries(sample ? '' : userId, metric, range);
-  const data = sample ? { key: '', rows: sample, truncated: false, error: false } : loaded.data, retry = loaded.retry;
+  // Memoised so the chart points are not recomputed on every render when a sample is shown.
+  const sampleData = useMemo(() => sample ? { key: '', rows: sample, truncated: false, error: false } : null, [sample]);
+  const data = sampleData ?? loaded.data, retry = loaded.retry;
   const rtl = isRTL();
   const points = useMemo(() => data ? chartPoints(metric, data.rows, range, new Date()) : [], [data, metric, range]);
   const layout = { width, height: HEIGHT, padL: rtl ? 12 : 44, padR: rtl ? 44 : 12, top: 12, bottom: 10, rtl };
