@@ -87,6 +87,7 @@ export const AR = {
   "Education": "التعليم",
   "Volunteering centre": "مركز تطوع",
   "Donation drop-off": "نقطة استلام التبرعات",
+  "Source: {site}, checked {date}": "المصدر: {site}، تم التحقق في {date}",
   "A drop-off point for donated goods, not a volunteering office. Check with the organisation what they accept before you go.": "نقطة لتسليم التبرعات العينية، وليست مكتباً للتطوع. تحقّق مع الجهة مما تقبله قبل الذهاب.",
   "Red Crescent": "الهلال الأحمر",
   "Blood donation": "التبرع بالدم",

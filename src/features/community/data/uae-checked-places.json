@@ -1,0 +1,5 @@
+{
+  "format": 1,
+  "about": "Places checked by hand against an official source. Every entry needs a source_url and checked_on. Rules: src/features/community/checked-places.ts",
+  "places": []
+}

@@ -14,6 +14,8 @@ import VolunteerMap from './volunteer-map';
 import { pinColor } from './volunteer-map-colors';
 import { fetchCampaigns, type CampaignResult } from './volunteer-service';
 import snapshot from './data/uae-volunteer-places.json';
+import checkedList from './data/uae-checked-places.json';
+import { sourceSite, validCheckedPlaces, withCheckedPlaces } from './checked-places';
 import {
   directionsUrl, EMIRATES, listOpportunities, OPPORTUNITY_TYPES, placeFromSnapshot, TYPE_LABELS, VOLUNTEERS_AE_URL,
   type Listed, type Opportunity, type OpportunityType, type Point, type SortKey,
@@ -39,7 +41,11 @@ export function VolunteerScreen() {
   const [openError, setOpenError] = useState(false);
 
   useEffect(() => { let alive = true; void fetchCampaigns().then(r => { if (alive) setCampaigns(r); }); return () => { alive = false; }; }, []);
-  const places = useMemo(() => (snapshot.places as unknown[]).map(r => placeFromSnapshot(r, getLanguage())).filter((o): o is Opportunity => !!o), []);
+  // Checked places (official source + check date) come first and replace the same OSM place; entries
+  // without a valid source are never shown.
+  const places = useMemo(() => withCheckedPlaces(
+    (snapshot.places as unknown[]).map(r => placeFromSnapshot(r, getLanguage())).filter((o): o is Opportunity => !!o),
+    validCheckedPlaces(checkedList.places, todayUAE()), getLanguage()), []);
   const emirate = EMIRATES.find(e => e.label === where) ?? null;
   const origin: Point = where === NEAR_ME && mine ? mine : emirate ?? EMIRATES[2];
   const type = (Object.entries(TYPE_LABELS).find(([, l]) => l === typeLabel)?.[0] ?? 'all') as OpportunityType | 'all';
@@ -90,10 +96,11 @@ export function VolunteerScreen() {
       {!!o.address && <Text style={ui.caption}>{o.address}</Text>}
       {!!o.emirate && <Text style={ui.caption}>{trValue(EMIRATES.find(e => e.id === o.emirate)!.label)}</Text>}
       {o.type === 'donation_dropoff' && <Text style={ui.body}>{tr(DROPOFF_NOTE)}</Text>}
+      {o.kind === 'checked' && !!o.sourceUrl && <Text style={ui.caption}>{tr('Source: {site}, checked {date}', { site: ltr(sourceSite(o.sourceUrl) ?? o.sourceUrl), date: formatDate(o.checkedOn!) })}</Text>}
       {!!o.openingHours && <Text style={ui.caption}>{tr('Listed hours: {hours}', { hours: ltr(o.openingHours) })}{'\n'}{tr('Check with the facility; current opening is not verified.')}</Text>}
       {o.id === selected && <View style={s.actions}>
         {!!directionsUrl(o) && <Button title={tr('Directions')} icon="navigation" secondary onPress={() => open(directionsUrl(o))} />}
-        {!!o.sourceUrl && <Button title={o.kind === 'campaign' ? tr('Official page') : tr('Website')} icon="external-link" secondary onPress={() => open(o.sourceUrl)} />}
+        {!!o.sourceUrl && <Button title={o.kind === 'place' ? tr('Website') : tr('Official page')} icon="external-link" secondary onPress={() => open(o.sourceUrl)} />}
       </View>}
     </MotionPressable>)}
     {!!openError && <Text accessibilityRole="alert" style={ui.body}>{tr('Could not open the link.')}</Text>}

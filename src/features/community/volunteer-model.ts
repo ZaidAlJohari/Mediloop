@@ -1,7 +1,9 @@
 // Volunteer map logic (pure, unit-tested in tests/volunteer-map.test.mjs).
-// Two real sources only:
+// Three real sources only:
 //  * places: permanent blood donation centres / blood banks, Red Crescent and volunteering centres
 //    from the OpenStreetMap snapshot (scripts/build-volunteer-places.mjs);
+//  * checked places: entered by hand from an official source, with the link and check date
+//    (checked-places.ts, data/uae-checked-places.json);
 //  * campaigns: dated campaigns entered by the MediLoop team from official announcements, each with
 //    a source link; the database hides them automatically after their end date.
 // Nothing is invented. Distances are straight-line from the chosen emirate or a one-time location.
@@ -30,10 +32,11 @@ export const VOLUNTEERS_AE_URL = 'https://www.volunteers.ae/en/search';
 export const CLOSEST_RADIUS_KM = 35, CLOSEST_LIMIT = 25;
 
 export type Opportunity = {
-  id: string; kind: 'place' | 'campaign'; type: OpportunityType; title: string; organisation: string | null;
+  id: string; kind: 'place' | 'campaign' | 'checked'; type: OpportunityType; title: string; organisation: string | null;
   emirate: EmirateId | null; latitude: number | null; longitude: number | null;
   startsOn: string | null; endsOn: string | null; sourceUrl: string | null; address: string | null; phone: string | null;
   openingHours: string | null;
+  checkedOn: string | null; // checked places only: when the official source was last checked
 };
 export type Listed = Opportunity & { distanceKm: number | null };
 
@@ -74,7 +77,7 @@ export function placeFromSnapshot(row: unknown, language: 'en' | 'ar' = 'en'): O
   return { id: `osm:${String(osmType)}:${String(id)}`, kind: 'place', type: placeType(tags), title: title ?? '', organisation: text(tags.operator),
     emirate: isEmirate(emirate) ? emirate : null, latitude, longitude, startsOn: null, endsOn: null,
     sourceUrl: safeHttps(tags.website ?? tags['contact:website']), address, phone: text(tags.phone ?? tags['contact:phone'], 40),
-    openingHours: text(tags.opening_hours, 120) };
+    openingHours: text(tags.opening_hours, 120), checkedOn: null };
 }
 export type CampaignRow = { id: string; title: string; organisation: string; category: string; emirate: string; venue: string | null;
   latitude: number | null; longitude: number | null; starts_on: string; ends_on: string; source_url: string };
@@ -86,7 +89,7 @@ export function campaignFromRow(row: CampaignRow): Opportunity | null {
   const hasPoint = typeof row.latitude === 'number' && typeof row.longitude === 'number';
   return { id: `campaign:${row.id}`, kind: 'campaign', type, title: text(row.title)!, organisation: text(row.organisation), emirate,
     latitude: hasPoint ? row.latitude : null, longitude: hasPoint ? row.longitude : null, startsOn: row.starts_on, endsOn: row.ends_on,
-    sourceUrl, address: text(row.venue), phone: null, openingHours: null };
+    sourceUrl, address: text(row.venue), phone: null, openingHours: null, checkedOn: null };
 }
 
 export type SortKey = 'distance' | 'type' | 'date';
