@@ -7,12 +7,15 @@
 // Keeps real, permanent places where people can volunteer or donate: blood donation centres and
 // blood banks, Red Crescent offices/centres, and volunteering centres. Nothing is invented.
 // Suspicious entries (exclusion list by OSM id, joke/unrelated names) are dropped; see trustworthy().
+// Each row is [osmType, osmId, lat, lon, tags, emirate]: the emirate comes from the real OSM emirate
+// boundaries (scripts/uae-emirates.mjs), not from the nearest city centre (that put Al Ain in Fujairah).
 // Output: src/features/community/data/uae-volunteer-places.json
 // Data © OpenStreetMap contributors, ODbL 1.0 (a derived database: keep attribution and licence).
 import { mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build, UAE_OUTLINE } from './build-nearby-snapshot.mjs';
+import { emirateAt, emirateBoundaries } from './uae-emirates.mjs';
 
 const BLOOD = /\bblood\s*(bank|donation|donor|transfusion)|بنك\s*الدم|التبرع\s*بالدم|نقل\s*الدم/i;
 const CRESCENT = /red\s*crescent|الهلال\s*الأحمر/i;
@@ -53,11 +56,13 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const { dataDate, places } = build(input, volunteerRelevant, KEEP);
   if (!dataDate) { console.error('PBF header has no replication timestamp; refusing to publish an undated snapshot.'); process.exit(1); }
   const open = places.filter(p => !p[4].disused && !p[4].abandoned);
-  const live = open.filter(trustworthy);
   for (const p of open.filter(p => !trustworthy(p))) console.error(`dropped ${p[0]}/${p[1]}: ${p[4].name ?? p[4]['name:en'] ?? '(no name)'}`);
+  const bounds = emirateBoundaries(input);
+  const live = open.filter(trustworthy).map(p => [...p, emirateAt(bounds, p[2], p[3])]);
+  for (const p of live.filter(p => !p[5])) console.error(`no emirate for ${p[0]}/${p[1]} (outside every boundary)`);
   const out = resolve(dirname(fileURLToPath(import.meta.url)), '../src/features/community/data/uae-volunteer-places.json');
   mkdirSync(dirname(out), { recursive: true });
-  writeFileSync(out, JSON.stringify({ format: 1, dataDate, coverage: UAE_OUTLINE, attribution: '© OpenStreetMap contributors', license: 'ODbL-1.0',
+  writeFileSync(out, JSON.stringify({ format: 2, dataDate, coverage: UAE_OUTLINE, attribution: '© OpenStreetMap contributors', license: 'ODbL-1.0',
     licenseUrl: 'https://www.openstreetmap.org/copyright', places: live }) + '\n');
   console.log(JSON.stringify({ out, dataDate, places: live.length, bytes: statSync(out).size }, null, 2));
 }

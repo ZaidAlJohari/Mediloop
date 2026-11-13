@@ -41,10 +41,6 @@ export function distanceKm(a: Point, b: Point) {
   const h = Math.sin(p / 2) ** 2 + Math.cos(a.latitude * r) * Math.cos(b.latitude * r) * Math.sin(l / 2) ** 2;
   return 6371 * 2 * Math.asin(Math.sqrt(Math.min(1, Math.max(0, h))));
 }
-/** The emirate whose city centre is nearest; a label for places, not a legal boundary. */
-export function nearestEmirate(point: Point): EmirateId {
-  return EMIRATES.reduce((best, e) => distanceKm(point, e) < distanceKm(point, best) ? e : best).id;
-}
 export function safeHttps(url: unknown): string | null {
   if (typeof url !== 'string' || url.length > 500) return null;
   try { const u = new URL(url.trim()); return u.protocol === 'https:' && !u.username && !u.password ? u.toString() : null; } catch { return null; }
@@ -60,16 +56,20 @@ export function placeType(tags: Tags): OpportunityType {
   if (CRESCENT.test(names)) return 'red_crescent';
   return 'volunteer_centre';
 }
-/** A snapshot row: [osmType, osmId, lat, lon, tags]. */
+const isEmirate = (v: unknown): v is EmirateId => EMIRATES.some(e => e.id === v);
+/**
+ * A snapshot row: [osmType, osmId, lat, lon, tags, emirate]. The emirate is worked out at build time from
+ * the real OSM emirate boundaries; it is never guessed here (the nearest city centre put Al Ain in Fujairah).
+ */
 export function placeFromSnapshot(row: unknown, language: 'en' | 'ar' = 'en'): Opportunity | null {
-  if (!Array.isArray(row) || row.length !== 5) return null;
-  const [osmType, id, latitude, longitude, raw] = row as [unknown, unknown, unknown, unknown, unknown];
+  if (!Array.isArray(row) || (row.length !== 5 && row.length !== 6)) return null;
+  const [osmType, id, latitude, longitude, raw, emirate] = row as [unknown, unknown, unknown, unknown, unknown, unknown];
   if (typeof latitude !== 'number' || typeof longitude !== 'number' || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
   const tags = (raw && typeof raw === 'object' ? raw : {}) as Tags;
   const title = text(language === 'ar' ? tags['name:ar'] ?? tags.name ?? tags['name:en'] : tags['name:en'] ?? tags.name ?? tags['name:ar']);
   const address = text(tags['addr:full']) ?? ([tags['addr:street'], tags['addr:suburb'], tags['addr:city']].filter(Boolean).join(', ') || null);
   return { id: `osm:${String(osmType)}:${String(id)}`, kind: 'place', type: placeType(tags), title: title ?? '', organisation: text(tags.operator),
-    emirate: nearestEmirate({ latitude, longitude }), latitude, longitude, startsOn: null, endsOn: null,
+    emirate: isEmirate(emirate) ? emirate : null, latitude, longitude, startsOn: null, endsOn: null,
     sourceUrl: safeHttps(tags.website ?? tags['contact:website']), address, phone: text(tags.phone ?? tags['contact:phone'], 40) };
 }
 export type CampaignRow = { id: string; title: string; organisation: string; category: string; emirate: string; venue: string | null;

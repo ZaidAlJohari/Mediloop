@@ -5,10 +5,10 @@ import { loadTypeScript } from './load-typescript.mjs';
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const m = await loadTypeScript(new URL('../src/features/community/volunteer-model.ts', import.meta.url));
 const sharjah = m.EMIRATES.find(e => e.id === 'sharjah');
-const place = (id, lat, lon, tags) => m.placeFromSnapshot(['node', id, lat, lon, tags]);
-const blood = place(1, 25.35, 55.42, { healthcare: 'blood_donation', name: 'Sharjah Blood Donation Centre' });
+const place = (id, lat, lon, tags, emirate = null) => m.placeFromSnapshot(['node', id, lat, lon, tags, emirate]);
+const blood = place(1, 25.35, 55.42, { healthcare: 'blood_donation', name: 'Sharjah Blood Donation Centre' }, 'sharjah');
 const crescent = place(2, 25.21, 55.27, { office: 'ngo', name: 'Emirates Red Crescent', 'name:ar': 'الهلال الأحمر' });
-const far = place(3, 24.45, 54.38, { amenity: 'blood_donation', name: 'Abu Dhabi Blood Bank' });
+const far = place(3, 24.45, 54.38, { amenity: 'blood_donation', name: 'Abu Dhabi Blood Bank' }, 'abu_dhabi');
 const campaign = m.campaignFromRow({ id: 'c1', title: 'Blood drive', organisation: 'DHA', category: 'blood_donation', emirate: 'sharjah', venue: 'Mall',
   latitude: null, longitude: null, starts_on: '2026-11-20', ends_on: '2026-11-21', source_url: 'https://example.ae/drive' });
 const ended = m.campaignFromRow({ id: 'c2', title: 'Old drive', organisation: 'DHA', category: 'community', emirate: 'sharjah', venue: null,
@@ -20,6 +20,32 @@ test('Places are classified from real OSM tags', () => {
   assert.equal(blood.type, 'blood_donation'); assert.equal(crescent.type, 'red_crescent'); assert.equal(far.type, 'blood_donation');
   assert.equal(blood.emirate, 'sharjah'); assert.equal(far.emirate, 'abu_dhabi');
   assert.equal(m.placeFromSnapshot(['node', 9, 'x', 1, {}]), null);
+});
+test('A place takes the emirate stored in the snapshot; nothing is guessed from coordinates', () => {
+  // Al Ain (Abu Dhabi emirate): the old nearest-city-centre rule called it Dubai/Fujairah.
+  assert.equal(place(4, 24.22227, 55.692637, { office: 'ngo', name: 'Emirates Red Crescent' }, 'abu_dhabi').emirate, 'abu_dhabi');
+  assert.equal(place(5, 24.22, 55.69, { office: 'ngo', name: 'Red Crescent' }).emirate, null);            // missing: no label
+  assert.equal(place(6, 24.22, 55.69, { office: 'ngo', name: 'Red Crescent' }, 'qatar').emirate, null);   // unknown id: no label
+  assert.equal(m.placeFromSnapshot(['node', 7, 24.22, 55.69, {}]).emirate, null);                        // old 5-field row
+  assert.equal(m.placeFromSnapshot(['node', 8, 24.22, 55.69, {}, 'dubai', 'extra']), null);
+});
+test('Snapshot emirates come from the real boundaries (Al Ain Red Crescent is in Abu Dhabi)', async () => {
+  const snap = JSON.parse(read('src/features/community/data/uae-volunteer-places.json'));
+  assert.equal(snap.format, 2);
+  for (const row of snap.places) assert.ok(m.EMIRATES.some(e => e.id === row[5]), `${row[0]}/${row[1]} has no emirate`);
+  assert.equal(snap.places.find(r => r[1] === 5407061321)[5], 'abu_dhabi');
+  const { emirateAt, joinRings, NEAR_BOUNDARY_KM } = await import('../scripts/uae-emirates.mjs');
+  // Even-odd over all rings: Fujairah has a hole where a Sharjah enclave sits; Sharjah also has an exclave.
+  const square = (x, y, size) => [[x, y], [x + size, y], [x + size, y + size], [x, y + size], [x, y]];
+  const bounds = { fujairah: [square(56, 25, 1), square(56.4, 25.4, 0.1)], sharjah: [square(56.4, 25.4, 0.1), square(57.5, 25, 0.1)] };
+  assert.equal(emirateAt(bounds, 25.45, 56.45), 'sharjah');   // enclave: inside Fujairah's outline, but in its hole
+  assert.equal(emirateAt(bounds, 25.7, 56.7), 'fujairah');
+  assert.equal(emirateAt(bounds, 25.05, 57.55), 'sharjah');   // exclave
+  assert.equal(emirateAt(bounds, 25.5, 57.03), 'fujairah');   // ~3 km outside an edge: nearest within NEAR_BOUNDARY_KM
+  assert.equal(emirateAt(bounds, 25.5, 57.3), null);           // ~30 km from everything: no label
+  assert.ok(NEAR_BOUNDARY_KM <= 10);
+  assert.deepEqual(joinRings([[1, 2, 3], [5, 1], [3, 4, 5]]), [[1, 2, 3, 4, 5, 1]]);
+  assert.throws(() => joinRings([[1, 2, 3]]), /does not close/);
 });
 test('Campaigns need a valid category, emirate and https source; others are rejected', () => {
   assert.equal(campaign.kind, 'campaign');

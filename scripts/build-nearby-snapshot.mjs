@@ -160,7 +160,7 @@ function block(data, visit) {
   }
 }
 
-function scan(file, visit) {
+export function scan(file, visit) {
   let timestamp = null;
   for (const { type, data } of blobs(file)) {
     if (type === 'OSMHeader') timestamp = headerTimestamp(data);
