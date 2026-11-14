@@ -30,7 +30,7 @@
 <li><strong>Sharing:</strong> share links you create (which sections, expiry, number of views) and Care Circle memberships.</li>
 <li><strong>Location:</strong> only when you tap "Use my location" or "Near me". It is used once to sort places by distance and is <strong>not stored</strong> by MediLoop.</li>
 <li><strong>On your device only:</strong> theme, language, reminder settings and similar preferences.</li>
-<li><strong>Health Readiness Check</strong> (on our website, <a href="https://mediloopuae.netlify.app/#check">mediloopuae.netlify.app</a>; no account needed): your name, email address, language, your answers to the six multiple-choice questions (for example whether you know your blood group), the resulting score, your consent to receive emails, and whether we have emailed you or you have unsubscribed.</li>
+<li><strong>Health Readiness Check</strong> (on our website, <a href="https://mediloopuae.netlify.app/#check">mediloopuae.netlify.app</a>; no account needed): your name, email address, language, your answers to the six multiple-choice questions (for example whether you know your blood group), the resulting score, your consent to receive emails, which of our emails we have sent you and when the next one is due, and whether you have unsubscribed.</li>
 </ul>
 <p>We do not collect contacts, photos (other than files you choose to upload), advertising identifiers or browsing history, and we do not use analytics or advertising trackers.</p>
 
@@ -39,7 +39,12 @@
 <li>To show your information back to you and keep it in sync across your devices.</li>
 <li>To run the features you use: reminders, charts, Medi AI, sharing and Care Circle.</li>
 <li>To keep the service secure and apply limits (for example Medi AI's daily allowance and share-link rate limits).</li>
-<li><strong>Health Readiness Check:</strong> only to email you your result with practical tips and information about MediLoop, because you ticked the consent box. We send one email, in the evening (UAE time), and only if your score is below 70%. We don't use your answers for anything else and don't add you to any other mailing list.</li>
+<li><strong>Health Readiness Check:</strong> only to send you the emails you agreed to when you ticked the consent box ("Email me my results, plus occasional health tips and MediLoop news"):
+<ul>
+<li>your <strong>result</strong> with a short analysis of your answers and practical tips, the evening after you take the check (UAE time);</li>
+<li>a short series of <strong>tips and MediLoop news</strong>: one email about 3 days later, one about 10 days later, then <strong>at most one email a month</strong> for up to 6 months.</li>
+</ul>
+Every email has an <strong>Unsubscribe</strong> link; once you use it, we send nothing more. We don't use your answers for anything else, don't share them, and don't add you to any other mailing list.</li>
 </ul>
 <p>MediLoop does not interpret, diagnose or score your health data. The Readiness Check only scores how organised your health information is; it is a readiness check, not a medical assessment.</p>
 
@@ -52,7 +57,7 @@
 <li><strong>Google (Gemini API)</strong>: Medi AI replies, as described above.</li>
 <li><strong>Expo (EAS Hosting)</strong>: serves the MediLoop web app.</li>
 <li><strong>Netlify</strong>: serves our marketing website, including the Health Readiness Check form. Your answers go straight from your browser to our Supabase database.</li>
-<li><strong>Google (Gmail)</strong>: sends Readiness Check emails from mediloopuae@gmail.com, so Google processes your name, email address and the email content.</li>
+<li><strong>Google (Gmail)</strong>: sends Readiness Check emails (results, tips and news) from mediloopuae@gmail.com, so Google processes your name, email address and the email content.</li>
 <li><strong>OpenStreetMap tile servers and unpkg</strong>: when you open the Volunteer map, your browser loads map images and the map library from them, which shares your IP address and the area you view. Place lists in Nearby and Volunteer come from a copy of OpenStreetMap data inside the app.</li>
 <li><strong>Apple or Google speech services</strong>: if you use voice input, your device's speech recognition may process your voice. MediLoop does not record or store audio.</li>
 </ul>
@@ -68,7 +73,7 @@
 <p>Data is encrypted in transit (HTTPS). Database access rules make your records available only to your account. Vault files are stored privately and opened through short-lived links. Because our database is hosted in Australia, the information you enter is stored and processed outside the UAE. By using MediLoop you ask us to store your own information there. No system is perfectly secure; please use a strong password.</p>
 
 <h2>8. How long we keep it</h2>
-<p><strong>Health Readiness Check:</strong> your answers are kept for <strong>12 months</strong> and then deleted automatically. To stop emails, use the <strong>Unsubscribe</strong> link at the bottom of any email; this takes effect immediately. To have your answers deleted sooner, email <a href="mailto:mediloopuae@gmail.com">mediloopuae@gmail.com</a> from the address you used and we'll delete them within 30 days.</p>
+<p><strong>Health Readiness Check:</strong> your answers are kept for <strong>12 months</strong> and then deleted automatically. To stop all Readiness Check emails (results, tips and news), use the <strong>Unsubscribe</strong> link at the bottom of any of them, or email us; it takes effect immediately. To have your answers deleted sooner, email <a href="mailto:mediloopuae@gmail.com">mediloopuae@gmail.com</a> from the address you used and we'll delete them within 30 days.</p>
 <p><strong>App data:</strong> until you delete it or delete your account. You can delete readings, appointments, documents, conversations, share links and Care Circle members in the app at any time. Ended share links and expired invites stop working automatically.</p>
 <p><strong>Deleting your account:</strong> in the app, go to <strong>Profile → Delete account</strong> and confirm by typing DELETE. This permanently deletes your account and all its data straight away: your profile, readings, appointments and preparation notes, Medi AI conversations, Health Passport and its share links, Care Circle connections, and every file in your Medical Vault. It cannot be undone. Appointment reminders stored on your device are removed when the app signs you out. Copies in our hosting provider's routine backups disappear when those backups expire.</p>
 
@@ -107,7 +112,7 @@
 <li><strong>المشاركة:</strong> روابط المشاركة التي تنشئها (الأقسام وتاريخ الانتهاء وعدد المشاهدات) وعضويات دائرة الرعاية.</li>
 <li><strong>الموقع:</strong> فقط عند الضغط على «استخدم موقعي» أو «بالقرب مني»، ويُستخدم مرة واحدة لترتيب الأماكن حسب المسافة، <strong>ولا يحفظه</strong> MediLoop.</li>
 <li><strong>على جهازك فقط:</strong> المظهر واللغة وإعدادات التذكير وما شابهها.</li>
-<li><strong>فحص الجاهزية الصحية</strong> (على موقعنا <a href="https://mediloopuae.netlify.app/#check">mediloopuae.netlify.app</a>، ولا يتطلب حساباً): اسمك وبريدك الإلكتروني واللغة وإجاباتك عن الأسئلة الستة متعددة الخيارات (مثل ما إذا كنت تعرف فصيلة دمك) والنتيجة وموافقتك على تلقي الرسائل، وما إذا كنا قد راسلناك أو ألغيت اشتراكك.</li>
+<li><strong>فحص الجاهزية الصحية</strong> (على موقعنا <a href="https://mediloopuae.netlify.app/#check">mediloopuae.netlify.app</a>، ولا يتطلب حساباً): اسمك وبريدك الإلكتروني واللغة وإجاباتك عن الأسئلة الستة متعددة الخيارات (مثل ما إذا كنت تعرف فصيلة دمك) والنتيجة وموافقتك على تلقي الرسائل، وأي رسائلنا أُرسلت إليك وموعد الرسالة التالية، وما إذا كنت قد ألغيت اشتراكك.</li>
 </ul>
 <p>لا نجمع جهات الاتصال أو الصور (عدا الملفات التي تختار رفعها) أو معرّفات الإعلانات أو سجل التصفح، ولا نستخدم أدوات تحليل أو إعلانات.</p>
 
@@ -116,7 +121,12 @@
 <li>لعرض معلوماتك لك ومزامنتها بين أجهزتك.</li>
 <li>لتشغيل الميزات التي تستخدمها: التذكيرات والرسوم البيانية وMedi AI والمشاركة ودائرة الرعاية.</li>
 <li>لحماية الخدمة وتطبيق الحدود (مثل الحد اليومي لـ Medi AI وحدود روابط المشاركة).</li>
-<li><strong>فحص الجاهزية الصحية:</strong> فقط لنرسل إليك نتيجتك مع نصائح عملية ومعلومات عن MediLoop، لأنك وافقت على ذلك. نرسل رسالة واحدة مساءً (بتوقيت الإمارات)، وفقط إذا كانت نتيجتك أقل من 70%. ولا نستخدم إجاباتك لأي غرض آخر ولا نضيفك إلى أي قائمة بريدية أخرى.</li>
+<li><strong>فحص الجاهزية الصحية:</strong> فقط لنرسل إليك الرسائل التي وافقت عليها عند وضع علامة في مربع الموافقة («أرسلوا لي نتيجتي، مع نصائح صحية وأخبار MediLoop من حين لآخر»):
+<ul>
+<li><strong>نتيجتك</strong> مع تحليل قصير لإجاباتك ونصائح عملية، في مساء يوم إجراء الفحص (بتوقيت الإمارات)؛</li>
+<li>سلسلة قصيرة من <strong>النصائح وأخبار MediLoop</strong>: رسالة بعد نحو 3 أيام، وأخرى بعد نحو 10 أيام، ثم <strong>رسالة واحدة في الشهر كحد أقصى</strong> لمدة تصل إلى 6 أشهر.</li>
+</ul>
+تحتوي كل رسالة على رابط <strong>إلغاء الاشتراك</strong>، وبعد استخدامه لا نرسل شيئاً آخر. ولا نستخدم إجاباتك لأي غرض آخر، ولا نشاركها، ولا نضيفك إلى أي قائمة بريدية أخرى.</li>
 </ul>
 <p>لا يفسّر MediLoop بياناتك الصحية ولا يشخّصها ولا يقيّمها. أما فحص الجاهزية فيقيس فقط مدى تنظيم معلوماتك الصحية؛ وهو فحص للجاهزية، وليس تقييماً طبياً.</p>
 
@@ -129,7 +139,7 @@
 <li><strong>Google (واجهة Gemini):</strong> ردود Medi AI كما ورد أعلاه.</li>
 <li><strong>Expo (EAS Hosting):</strong> استضافة تطبيق MediLoop على الويب.</li>
 <li><strong>Netlify:</strong> استضافة موقعنا التعريفي، بما فيه نموذج فحص الجاهزية الصحية. تنتقل إجاباتك مباشرة من متصفحك إلى قاعدة بياناتنا في Supabase.</li>
-<li><strong>Google (Gmail):</strong> إرسال رسائل فحص الجاهزية من mediloopuae@gmail.com، لذا تعالج Google اسمك وبريدك الإلكتروني ومحتوى الرسالة.</li>
+<li><strong>Google (Gmail):</strong> إرسال رسائل فحص الجاهزية (النتيجة والنصائح والأخبار) من mediloopuae@gmail.com، لذا تعالج Google اسمك وبريدك الإلكتروني ومحتوى الرسالة.</li>
 <li><strong>خوادم خرائط OpenStreetMap وunpkg:</strong> عند فتح خريطة التطوع يحمّل متصفحك صور الخريطة ومكتبتها منها، فيُشارك عنوان IP والمنطقة التي تعرضها. أما قوائم الأماكن فمأخوذة من نسخة من بيانات OpenStreetMap داخل التطبيق.</li>
 <li><strong>خدمات الكلام من Apple أو Google:</strong> عند استخدام الإدخال الصوتي قد يعالج جهازك صوتك. لا يسجّل MediLoop الصوت ولا يحفظه.</li>
 </ul>
@@ -145,7 +155,7 @@
 <p>تُشفَّر البيانات أثناء النقل (HTTPS). وتجعل قواعد الوصول سجلاتك متاحة لحسابك فقط. تُحفظ ملفات الخزنة بشكل خاص وتُفتح عبر روابط قصيرة الأجل. ولأن قاعدة بياناتنا مستضافة في أستراليا، تُخزَّن المعلومات التي تدخلها وتُعالَج خارج الإمارات، وباستخدامك MediLoop تطلب منا حفظ معلوماتك هناك. لا يوجد نظام آمن تماماً، لذا استخدم كلمة مرور قوية.</p>
 
 <h2>8. مدة الاحتفاظ</h2>
-<p><strong>فحص الجاهزية الصحية:</strong> نحتفظ بإجاباتك مدة <strong>12 شهراً</strong> ثم تُحذف تلقائياً. لإيقاف الرسائل استخدم رابط <strong>إلغاء الاشتراك</strong> أسفل أي رسالة، ويسري ذلك فوراً. ولحذف إجاباتك قبل ذلك، راسل <a href="mailto:mediloopuae@gmail.com">mediloopuae@gmail.com</a> من البريد الذي استخدمته وسنحذفها خلال 30 يوماً.</p>
+<p><strong>فحص الجاهزية الصحية:</strong> نحتفظ بإجاباتك مدة <strong>12 شهراً</strong> ثم تُحذف تلقائياً. لإيقاف جميع رسائل فحص الجاهزية (النتيجة والنصائح والأخبار) استخدم رابط <strong>إلغاء الاشتراك</strong> أسفل أي منها أو راسلنا، ويسري ذلك فوراً. ولحذف إجاباتك قبل ذلك، راسل <a href="mailto:mediloopuae@gmail.com">mediloopuae@gmail.com</a> من البريد الذي استخدمته وسنحذفها خلال 30 يوماً.</p>
 <p><strong>بيانات التطبيق:</strong> إلى أن تحذفها أو تحذف حسابك. يمكنك حذف القياسات والمواعيد والمستندات والمحادثات وروابط المشاركة وأعضاء دائرة الرعاية من التطبيق في أي وقت. وتتوقف الروابط والدعوات المنتهية تلقائياً.</p>
 <p><strong>حذف حسابك:</strong> من التطبيق، انتقل إلى <strong>الملف الشخصي ← حذف الحساب</strong> وأكّد بكتابة DELETE. يؤدي ذلك إلى حذف حسابك وجميع بياناته نهائياً وفوراً: ملفك الشخصي، والقراءات، والمواعيد وملاحظات التحضير لها، ومحادثات Medi AI، والجواز الصحي وروابط مشاركته، وروابط دائرة الرعاية، وكل ملف في خزنتك الطبية. ولا يمكن التراجع عن ذلك. وتُحذف تذكيرات المواعيد المحفوظة على جهازك عندما يسجّل التطبيق خروجك. أما النسخ الموجودة في النسخ الاحتياطية الدورية لدى مزوّد الاستضافة فتزول عند انتهاء صلاحية تلك النسخ.</p>
 

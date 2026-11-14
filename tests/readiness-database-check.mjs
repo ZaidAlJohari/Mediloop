@@ -82,7 +82,7 @@ test('READINESS SQL: only service_role may call the email functions', async () =
     await assert.rejects(db.query('select public.readiness_cleanup()'), /permission denied/);
   });
 });
-test('READINESS SQL: pending = latest response per address, score < 70, consent, not emailed, not unsubscribed', async () => {
+test('READINESS SQL: pending = latest response per address (any score), consent, not emailed, not unsubscribed', async () => {
   await db.exec('delete from public.readiness_responses');
   await insert(row({ email: 'low@example.com', name: 'Low' }));
   await insert(row({ email: 'high@example.com', answers: ALL_TOP }));
@@ -92,20 +92,87 @@ test('READINESS SQL: pending = latest response per address, score < 70, consent,
   await insert(row({ email: 'old@example.com' }));
   await db.query("update public.readiness_responses set created_at = now() - interval '15 days' where email='old@example.com'");
   let pending = (await svc('select * from public.readiness_pending(50)')).rows;
-  assert.deepEqual(pending.map(p => p.email).sort(), ['low@example.com', 'twice@example.com']);
+  assert.deepEqual(pending.map(p => p.email).sort(), ['high@example.com', 'low@example.com', 'twice@example.com'], 'scores >= 70 get a result email too');
+  assert.equal(pending.find(p => p.email === 'high@example.com').score, 100);
   assert.equal(pending.find(p => p.email === 'twice@example.com').name, 'Second');
   assert.deepEqual(Object.keys(pending[0]).sort(), ['answers', 'email', 'id', 'lang', 'name', 'score']);
-  // A successful send marks that response and the older one for the same address.
   const twice = pending.find(p => p.email === 'twice@example.com');
   assert.equal((await svc('select public.readiness_mark_emailed($1) ok', [twice.id])).rows[0].ok, true);
   assert.equal((await db.query("select count(*)::int n from public.readiness_responses where email='twice@example.com' and emailed_at is null")).rows[0].n, 0);
-  // Unsubscribe by id stops every response for that address.
   const low = pending.find(p => p.email === 'low@example.com');
   assert.equal((await svc('select public.readiness_unsubscribe($1) ok', [low.id])).rows[0].ok, true);
   assert.equal((await svc('select public.readiness_unsubscribe(gen_random_uuid()) ok')).rows[0].ok, false);
   pending = (await svc('select * from public.readiness_pending(50)')).rows;
-  assert.equal(pending.length, 0);
+  assert.deepEqual(pending.map(p => p.email), ['high@example.com']);
   assert.equal((await svc('select count(*)::int n from public.readiness_pending(0)')).rows[0].n, 0);
+});
+
+// Follow-up sequence. Time is simulated by moving emailed_at / next_email_at into the past.
+const state = async email => (await db.query('select id, sequence_step, next_email_at, emailed_at from public.readiness_responses where email=$1 and emailed_at is not null order by created_at desc limit 1', [email])).rows[0];
+const due = async () => (await svc('select * from public.readiness_followups_due(100)')).rows;
+const hoursBetween = (a, b) => (new Date(a) - new Date(b)) / 3600e3;
+test('READINESS SQL: sequence timing: day 3, day 10, then every 30 days, 8 follow-ups in total', async () => {
+  await db.exec('delete from public.readiness_responses');
+  await insert(row({ email: 'seq@example.com' }));
+  const id = (await svc('select id from public.readiness_pending(10)')).rows[0].id;
+  await svc('select public.readiness_mark_emailed($1)', [id]);
+  let st = await state('seq@example.com');
+  assert.equal(st.sequence_step, 0); assert.equal(Math.round(hoursBetween(st.next_email_at, st.emailed_at)), 70, 'due 3 days (minus 2 h) after the result');
+  assert.equal((await due()).length, 0, 'nothing due on day 0');
+  // Day 3.
+  await db.query("update public.readiness_responses set emailed_at = emailed_at - interval '3 days', next_email_at = next_email_at - interval '3 days' where id=$1", [id]);
+  let d = await due(); assert.equal(d.length, 1); assert.equal(d[0].step, 1);
+  assert.equal((await svc('select public.readiness_mark_followup($1, 1) ok', [id])).rows[0].ok, true);
+  assert.equal((await svc('select public.readiness_mark_followup($1, 1) ok', [id])).rows[0].ok, false, 'idempotent');
+  st = await state('seq@example.com');
+  assert.equal(st.sequence_step, 1); assert.equal(Math.round(hoursBetween(st.next_email_at, st.emailed_at)), 238, 'day 10 after the result');
+  assert.equal((await due()).length, 0);
+  // Day 10.
+  await db.query("update public.readiness_responses set next_email_at = now() - interval '1 minute' where id=$1", [id]);
+  d = await due(); assert.equal(d[0].step, 2);
+  await svc('select public.readiness_mark_followup($1, 2)', [id]);
+  // Monthly tips 3..8.
+  for (let step = 3; step <= 8; step++) {
+    st = await state('seq@example.com');
+    assert.equal(Math.round(hoursBetween(st.next_email_at, new Date()) / 24), 30, `step ${step} due ~30 days later`);
+    await db.query("update public.readiness_responses set next_email_at = now() - interval '1 minute' where id=$1", [id]);
+    d = await due(); assert.equal(d.length, 1); assert.equal(d[0].step, step);
+    assert.equal((await svc('select public.readiness_mark_followup($1, $2) ok', [id, step])).rows[0].ok, true);
+  }
+  st = await state('seq@example.com');
+  assert.equal(st.sequence_step, 8); assert.equal(st.next_email_at, null, 'sequence finished');
+  assert.equal((await due()).length, 0);
+});
+test('READINESS SQL: no follow-ups after unsubscribe; a new response restarts the sequence once', async () => {
+  await db.exec('delete from public.readiness_responses');
+  await insert(row({ email: 'stop@example.com' }));
+  const id = (await svc('select id from public.readiness_pending(10)')).rows[0].id;
+  await svc('select public.readiness_mark_emailed($1)', [id]);
+  await db.query("update public.readiness_responses set next_email_at = now() - interval '1 minute' where id=$1", [id]);
+  assert.equal((await due()).length, 1);
+  await svc('select public.readiness_unsubscribe($1)', [id]);
+  assert.equal((await due()).length, 0, 'unsubscribed: nothing due');
+  assert.equal((await state('stop@example.com')).next_email_at, null);
+  assert.equal((await svc('select public.readiness_mark_followup($1, 1) ok', [id])).rows[0].ok, false, 'cannot be advanced after unsubscribe');
+  // Re-subscribing by taking the check again (new consent) gives a new result email and one new sequence.
+  await insert(row({ email: 'again@example.com' }));
+  const first = (await svc('select id from public.readiness_pending(10)')).rows[0].id;
+  await svc('select public.readiness_mark_emailed($1)', [first]);
+  await db.query("update public.readiness_responses set next_email_at = now() - interval '1 minute' where id=$1", [first]);
+  await insert(row({ email: 'again@example.com', answers: ALL_TOP }));
+  assert.equal((await due()).length, 0, 'old sequence waits while a newer result email is pending');
+  const second = (await svc('select id from public.readiness_pending(10)')).rows[0].id;
+  await svc('select public.readiness_mark_emailed($1)', [second]);
+  const rows = (await db.query("select id, next_email_at from public.readiness_responses where email='again@example.com' and next_email_at is not null")).rows;
+  assert.deepEqual(rows.map(r => r.id), [second], 'only the newest response carries a sequence');
+});
+test('READINESS SQL: anon cannot set sequence columns; followup functions are service_role only', async () => {
+  for (const col of ['sequence_step', 'next_email_at'])
+    await asRole('anon', () => assert.rejects(db.query(`insert into public.readiness_responses(name,email,answers,score,consent,${col}) values ('N','n2@example.com','${JSON.stringify(ALL_ZERO)}',0,true,${col === 'sequence_step' ? 3 : 'now()'})`), /permission denied/, col));
+  for (const role of ['anon', 'authenticated']) await asRole(role, async () => {
+    await assert.rejects(db.query('select * from public.readiness_followups_due(10)'), /permission denied/);
+    await assert.rejects(db.query('select public.readiness_mark_followup(gen_random_uuid(), 1)'), /permission denied/);
+  });
 });
 test('READINESS SQL: cleanup deletes responses older than 12 months only', async () => {
   await insert(row({ email: 'ancient@example.com' }));

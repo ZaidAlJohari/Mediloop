@@ -1,13 +1,16 @@
-// readiness-email: once a day (Supabase Cron, 20:00 UAE = 16:00 UTC) emails Readiness Check results
-// with tips to people who consented, scored below 70, were not emailed yet and did not unsubscribe.
+// readiness-email: once a day (Supabase Cron, 20:00 UAE = 16:00 UTC) sends Readiness Check emails to
+// people who consented and did not unsubscribe:
+// * a result email for every new response (two versions: score < 70 "get ready", >= 70 "stay ready");
+// * the follow-up sequence: day 3, day 10, then one tip a month (8 in total), timed by the database.
+// At most BATCH emails per run (result emails first); the rest go out on the next run.
 // * Only the cron job can run it: POST with header x-readiness-cron = READINESS_CRON_SECRET.
 // * {"dry_run": true} returns who WOULD be emailed (names and emails masked) and sends nothing.
 // * Sends through Gmail SMTP (smtp.gmail.com:465) with GMAIL_USER / GMAIL_APP_PASSWORD. Secrets,
 //   names and addresses are never logged; the response holds counts only (or masked dry-run rows).
-// * emailed_at is set only after Gmail accepted the message; failures are retried on the next run
-//   (for up to 14 days, see readiness_pending). Also deletes responses older than 12 months.
+// * Progress is recorded only after Gmail accepted a message; failures are retried on the next run.
+//   Also deletes responses older than 12 months.
 import { safeEqual, signUnsubscribe } from '../_shared/readiness-token.ts';
-import { buildMessage, FROM_ADDRESS, labelFor, maskEmail, maskName, subjectFor, weakest, type Lang } from './content.ts';
+import { buildMessage, followupSubject, FROM_ADDRESS, labelFor, maskEmail, maskName, resultVersion, subjectFor, weakest, type Lang } from './content.ts';
 import { SmtpError, SmtpSession, type Conn } from './smtp.ts';
 
 export type Deps = {
@@ -16,7 +19,8 @@ export type Deps = {
   now?: () => Date; uuid?: () => string;
 };
 export const BATCH = 100;
-type Pending = { id: string; name: string; email: string; lang: string; answers: Record<string, unknown>; score: number };
+type Row = { id: string; name: string; email: string; lang: string; answers: Record<string, unknown>; score: number };
+type Job = Row & { kind: 'result' } | Row & { kind: 'followup'; step: number };
 const HEADERS = { 'Cache-Control': 'no-store', 'Content-Type': 'application/json' };
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: HEADERS });
 
@@ -26,6 +30,9 @@ export function secretKey(raw: string | undefined) {
     return typeof key === 'string' && /^sb_secret_[A-Za-z0-9_-]+$/.test(key) ? key : null;
   } catch { return null; }
 }
+const lang = (l: string): Lang => l === 'ar' ? 'ar' : 'en';
+// Plain ASCII addresses only (no SMTPUTF8); others are skipped (and stop being retried over time).
+const sendable = (p: Row) => /^[\x21-\x7e]+@[\x21-\x7e]+$/.test(p.email) && !/[<>]/.test(p.email);
 
 export function createHandler(deps: Deps) {
   return async (request: Request): Promise<Response> => {
@@ -51,27 +58,36 @@ export function createHandler(deps: Deps) {
       return response.json();
     };
 
-    let pending: Pending[];
+    // Result emails first, then follow-ups with whatever is left of the cap.
+    let jobs: Job[];
     try {
       if (!dryRun) await rpc('readiness_cleanup', {});
-      pending = (await rpc('readiness_pending', { p_limit: BATCH })) as Pending[];
-      if (!Array.isArray(pending)) throw new Error('bad pending');
+      const results = (await rpc('readiness_pending', { p_limit: BATCH })) as Row[];
+      if (!Array.isArray(results)) throw new Error('bad pending');
+      jobs = results.slice(0, BATCH).map(r => ({ ...r, kind: 'result' as const }));
+      const room = BATCH - jobs.length;
+      if (room > 0) {
+        const due = (await rpc('readiness_followups_due', { p_limit: room })) as (Row & { step: number })[];
+        if (!Array.isArray(due)) throw new Error('bad followups');
+        const busy = new Set(jobs.map(j => j.email));   // never two emails to one address in one run
+        jobs.push(...due.filter(d => !busy.has(d.email) && d.step >= 1 && d.step <= 8).slice(0, room).map(d => ({ ...d, kind: 'followup' as const })));
+      }
     } catch { return reply({ error: 'database_unavailable' }, 503); }
-    const lang = (l: string): Lang => l === 'ar' ? 'ar' : 'en';
-    // Plain ASCII addresses only (no SMTPUTF8); others are skipped and expire after 14 days.
-    const sendable = (p: Pending) => /^[\x21-\x7e]+@[\x21-\x7e]+$/.test(p.email) && !/[<>]/.test(p.email);
 
     if (dryRun) {
-      return reply({ dry_run: true, count: pending.length, would_send: pending.map(p => ({
-        name: maskName(p.name), email: maskEmail(p.email), lang: lang(p.lang), score: p.score, label: labelFor(p.score, 'en'),
-        subject: subjectFor(p.score, lang(p.lang)), weakest: weakest(p.answers), sendable: sendable(p),
+      return reply({ dry_run: true, count: jobs.length, cap: BATCH, would_send: jobs.map(j => ({
+        kind: j.kind, ...(j.kind === 'followup' ? { step: j.step } : { version: resultVersion(j.score) }),
+        name: maskName(j.name), email: maskEmail(j.email), lang: lang(j.lang), score: j.score,
+        ...(j.kind === 'result' ? { label: labelFor(j.score, 'en'), weakest: weakest(j.answers) } : {}),
+        subject: j.kind === 'result' ? subjectFor(j.score, lang(j.lang)) : followupSubject(j.step, lang(j.lang)), sendable: sendable(j),
       })) });
     }
-    if (pending.length === 0) return reply({ sent: 0, failed: 0, skipped: 0 });
+    const empty = { sent: 0, failed: 0, skipped: 0, marked: 0, results: 0, followups: 0, queued: 0 };
+    if (jobs.length === 0) return reply(empty);
 
     const user = deps.env('GMAIL_USER'), password = deps.env('GMAIL_APP_PASSWORD');
     if (!user || !password) return reply({ error: 'smtp_not_configured' }, 503);
-    let sent = 0, failed = 0, skipped = 0, marked = 0;
+    const stats = { ...empty, queued: jobs.length };
     let session: SmtpSession;
     try {
       session = new SmtpSession(await deps.connect('smtp.gmail.com', 465));
@@ -79,23 +95,33 @@ export function createHandler(deps: Deps) {
     } catch (error) {
       return reply({ error: 'smtp_unavailable', code: error instanceof SmtpError ? error.code : 0 }, 502);
     }
-    for (const p of pending) {
-      if (!sendable(p)) { skipped++; continue; }
+    for (const j of jobs) {
+      if (!sendable(j)) { stats.skipped++; continue; }
+      let message: string;
       try {
-        const message = buildMessage({ name: p.name, lang: lang(p.lang), score: p.score, answers: p.answers, to: p.email,
-          unsubscribeUrl: `${base}/functions/v1/readiness-unsubscribe?t=${await signUnsubscribe(p.id, signing)}`, messageId: deps.uuid?.() ?? crypto.randomUUID(), date: deps.now?.() ?? new Date() });
-        await session.send(FROM_ADDRESS, p.email, message);
-        sent++;
+        const common = { name: j.name, lang: lang(j.lang), to: j.email, messageId: deps.uuid?.() ?? crypto.randomUUID(), date: deps.now?.() ?? new Date(),
+          unsubscribeUrl: `${base}/functions/v1/readiness-unsubscribe?t=${await signUnsubscribe(j.id, signing)}` };
+        message = j.kind === 'result'
+          ? buildMessage({ ...common, kind: 'result', score: j.score, answers: j.answers })
+          : buildMessage({ ...common, kind: 'followup', step: j.step });
+      } catch { stats.skipped++; continue; }   // a row that cannot be built (bad id/step): skip it, keep going
+      try {
+        await session.send(FROM_ADDRESS, j.email, message);
+        stats.sent++; if (j.kind === 'result') stats.results++; else stats.followups++;
       } catch (error) {
-        failed++;
+        stats.failed++;
         // A rejected recipient or message: reset and carry on. Anything else (connection lost,
         // timeout, daily Gmail limit): stop here; the rest is retried on the next run.
         if (error instanceof SmtpError && error.permanent) { try { await session.reset(); continue; } catch { break; } }
         break;
       }
-      try { await rpc('readiness_mark_emailed', { p_id: p.id }); marked++; } catch { /* sent but not marked: may be re-sent next run */ }
+      try {
+        if (j.kind === 'result') await rpc('readiness_mark_emailed', { p_id: j.id });
+        else await rpc('readiness_mark_followup', { p_id: j.id, p_step: j.step });
+        stats.marked++;
+      } catch { /* sent but not recorded: may be re-sent next run */ }
     }
     await session.quit();
-    return reply({ sent, failed, skipped, marked, pending: pending.length });
+    return reply(stats);
   };
 }

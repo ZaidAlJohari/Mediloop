@@ -107,12 +107,19 @@ const PENDING = [
   { id: '22222222-2222-4222-8222-222222222222', name: 'Bad', email: 'bad@example.com', lang: 'en', answers: ZERO, score: 0 },
   { id: '33333333-3333-4333-8333-333333333333', name: 'مريم', email: 'maryam@example.ae', lang: 'ar', answers: { ...TOP, lab_results: 'scattered', checkup: 'long_ago', questions: 'never' }, score: 58 },
 ];
-function emailSetup({ env = ENV, smtpOpts, pending = PENDING } = {}) {
+const FOLLOWUPS = [
+  { id: '44444444-4444-4444-8444-444444444444', name: 'Omar', email: 'omar@example.com', lang: 'en', answers: TOP, score: 100, step: 1 },
+  { id: '55555555-5555-4555-8555-555555555555', name: 'Lina', email: 'lina@example.com', lang: 'en', answers: TOP, score: 92, step: 3 },
+];
+const fill = (n, prefix, extra = {}) => Array.from({ length: n }, (_, i) => ({ id: `${String(i).padStart(8, '0')}-0000-4000-8000-${(prefix === 'r' ? 'a' : 'b').repeat(12)}`,
+  name: 'P' + i, email: `${prefix}${i}@example.com`, lang: 'en', answers: ZERO, score: 0, ...extra }));
+function emailSetup({ env = ENV, smtpOpts, pending = PENDING, followups = [] } = {}) {
   const calls = [], f = fakeSmtp(smtpOpts); let connected = 0;
   const handler = email.createHandler({ env: n => env[n], now: () => new Date('2026-11-14T16:00:00Z'), uuid: () => 'uuid-' + calls.length,
     connect: async (host, port) => { connected++; assert.equal(host, 'smtp.gmail.com'); assert.equal(port, 465); return f.conn; },
-    fetch: async (url, init) => { const name = url.split('/').pop(); calls.push({ name, body: JSON.parse(init.body), headers: init.headers });
-      return new Response(JSON.stringify(name === 'readiness_pending' ? pending : name === 'readiness_cleanup' ? 0 : true)); } });
+    fetch: async (url, init) => { const name = url.split('/').pop(), body = JSON.parse(init.body); calls.push({ name, body, headers: init.headers });
+      const out = name === 'readiness_pending' ? pending.slice(0, body.p_limit) : name === 'readiness_followups_due' ? followups.slice(0, body.p_limit) : name === 'readiness_cleanup' ? 0 : true;
+      return new Response(JSON.stringify(out)); } });
   return { handler, calls, f, connections: () => connected };
 }
 const cronPost = (body = {}, secret = CRON) => new Request('https://fn.example/readiness-email', { method: 'POST', headers: { 'x-readiness-cron': secret }, body: JSON.stringify(body) });
@@ -124,78 +131,139 @@ test('Email function: only the cron secret can run it', async () => {
   assert.equal((await emailSetup({ env: { ...ENV, READINESS_CRON_SECRET: 'short' } }).handler(cronPost({}, 'short'))).status, 401, 'weak secret refused');
   assert.equal(calls.length, 0);
 });
-test('Email function: dry run masks names and emails, sends nothing, marks nothing, deletes nothing', async () => {
-  const { handler, calls, connections } = emailSetup();
-  const res = await handler(cronPost({ dry_run: true }));
-  const body = await res.json();
-  assert.equal(body.dry_run, true); assert.equal(body.count, 3);
-  assert.deepEqual(body.would_send[0], { name: 'S***', email: 's***@e***.com', lang: 'en', score: 33, label: 'Not ready yet',
-    subject: 'Your Health Readiness result: 33%', weakest: ['lab_results', 'questions', 'emergency_info'], sendable: true });
+test('Email function: dry run masks names and emails, lists results and follow-ups, sends/marks/deletes nothing', async () => {
+  const { handler, calls, connections } = emailSetup({ followups: FOLLOWUPS });
+  const body = await (await handler(cronPost({ dry_run: true }))).json();
+  assert.equal(body.dry_run, true); assert.equal(body.count, 5); assert.equal(body.cap, 100);
+  assert.deepEqual(body.would_send[0], { kind: 'result', version: 'get_ready', name: 'S***', email: 's***@e***.com', lang: 'en', score: 33, label: 'Not ready yet',
+    weakest: ['lab_results', 'questions', 'emergency_info'], subject: 'Your Health Readiness result: 33%', sendable: true });
   assert.equal(body.would_send[2].subject, 'نتيجة جاهزيتك الصحية: 58%');
+  assert.deepEqual(body.would_send[3], { kind: 'followup', step: 1, name: 'O***', email: 'o***@e***.com', lang: 'en', score: 100, subject: 'Your 5-minute Health Passport', sendable: true });
+  assert.equal(body.would_send[4].subject, 'One list worth keeping up to date');
   const text = JSON.stringify(body);
-  for (const secret of ['Sara Ahmed', 'sara@example.com', 'maryam', 'Ahmed']) assert.ok(!text.includes(secret), secret);
-  assert.deepEqual(calls.map(c => c.name), ['readiness_pending']); assert.equal(connections(), 0);
+  for (const secret of ['Sara Ahmed', 'sara@example.com', 'maryam', 'Ahmed', 'Omar', 'lina@']) assert.ok(!text.includes(secret), secret);
+  assert.deepEqual(calls.map(c => c.name), ['readiness_pending', 'readiness_followups_due']); assert.equal(connections(), 0);
 });
-test('Email function: sends each pending email, marks only successes, skips a rejected recipient and carries on', async () => {
-  const { handler, calls, f } = emailSetup();
+test('Email function: sends results and follow-ups, records only successes, skips a rejected recipient and carries on', async () => {
+  const { handler, calls, f } = emailSetup({ followups: FOLLOWUPS });
   const body = await (await handler(cronPost())).json();
-  assert.deepEqual(body, { sent: 2, failed: 1, skipped: 0, marked: 2, pending: 3 });
-  assert.deepEqual(calls.map(c => c.name), ['readiness_cleanup', 'readiness_pending', 'readiness_mark_emailed', 'readiness_mark_emailed']);
+  assert.deepEqual(body, { sent: 4, failed: 1, skipped: 0, marked: 4, results: 2, followups: 2, queued: 5 });
+  assert.deepEqual(calls.map(c => c.name), ['readiness_cleanup', 'readiness_pending', 'readiness_followups_due', 'readiness_mark_emailed', 'readiness_mark_emailed', 'readiness_mark_followup', 'readiness_mark_followup']);
   assert.deepEqual(calls.filter(c => c.name === 'readiness_mark_emailed').map(c => c.body.p_id), [ID, PENDING[2].id], 'bad@ not marked: retried next run');
-  assert.equal(calls[1].body.p_limit, email.BATCH); assert.equal(calls[0].headers.apikey, 'sb_secret_test');
-  assert.ok(f.log.includes('RSET'), 'reset after the 550'); assert.equal(f.messages.length, 2);
+  assert.deepEqual(calls.filter(c => c.name === 'readiness_mark_followup').map(c => c.body), [{ p_id: FOLLOWUPS[0].id, p_step: 1 }, { p_id: FOLLOWUPS[1].id, p_step: 3 }]);
+  assert.equal(calls[0].headers.apikey, 'sb_secret_test');
+  assert.ok(f.log.includes('RSET'), 'reset after the 550'); assert.equal(f.messages.length, 4);
   assert.match(f.messages[0], /^From: MediLoop <mediloopuae@gmail\.com>\r\nTo: <sara@example\.com>\r\nSubject: Your Health Readiness result: 33%/);
+  assert.match(f.messages[2], /To: <omar@example\.com>\r\nSubject: Your 5-minute Health Passport/);
   assert.doesNotMatch(JSON.stringify(body), /abcd efgh|sara/);
 });
-test('Email function: a dropped connection stops the run; nothing after it is marked', async () => {
-  const { handler, calls } = emailSetup({ smtpOpts: { dropAfterData: true } });
+test('Email function: at most 100 emails per run, result emails first; the rest wait for the next run', async () => {
+  let s = emailSetup({ pending: fill(130, 'r'), followups: fill(20, 'f', { step: 1 }) });
+  let body = await (await s.handler(cronPost({ dry_run: true }))).json();
+  assert.equal(body.count, 100); assert.ok(body.would_send.every(w => w.kind === 'result'));
+  assert.equal(s.calls.find(c => c.name === 'readiness_pending').body.p_limit, 100);
+  assert.equal(s.calls.some(c => c.name === 'readiness_followups_due'), false, 'no room left for follow-ups');
+  s = emailSetup({ pending: fill(70, 'r'), followups: fill(50, 'f', { step: 2 }) });
+  body = await (await s.handler(cronPost({ dry_run: true }))).json();
+  assert.equal(body.count, 100); assert.equal(body.would_send.filter(w => w.kind === 'followup').length, 30);
+  assert.equal(s.calls.find(c => c.name === 'readiness_followups_due').body.p_limit, 30);
+  s = emailSetup({ pending: fill(70, 'r'), followups: fill(50, 'f', { step: 2 }) });
+  body = await (await s.handler(cronPost())).json();
+  assert.equal(body.sent, 100); assert.equal(s.f.messages.length, 100);
+});
+test('Email function: a row that cannot be built is skipped and the run continues', async () => {
+  const body = await (await emailSetup({ pending: [{ ...PENDING[0], id: 'not-a-uuid' }, PENDING[2]] }).handler(cronPost())).json();
+  assert.equal(body.skipped, 1); assert.equal(body.sent, 1);
+});
+test('Email function: never two emails to one address in one run; out-of-range steps ignored', async () => {
+  const dup = { ...FOLLOWUPS[0], email: 'sara@example.com' }, bad = { ...FOLLOWUPS[1], step: 9 };
+  const body = await (await emailSetup({ followups: [dup, bad] }).handler(cronPost({ dry_run: true }))).json();
+  assert.equal(body.count, 3); assert.ok(body.would_send.every(w => w.kind === 'result'));
+});
+test('Email function: a dropped connection stops the run; nothing after it is recorded', async () => {
+  const { handler, calls } = emailSetup({ smtpOpts: { dropAfterData: true }, followups: FOLLOWUPS });
   const body = await (await handler(cronPost())).json();
   assert.equal(body.sent, 0); assert.equal(body.marked, 0); assert.equal(body.failed, 1);
-  assert.equal(calls.filter(c => c.name === 'readiness_mark_emailed').length, 0);
+  assert.equal(calls.filter(c => /mark/.test(c.name)).length, 0);
 });
 test('Email function: missing Gmail secrets -> 503 without connecting; functions never log', async () => {
   const { handler, connections } = emailSetup({ env: { ...ENV, GMAIL_APP_PASSWORD: undefined } });
   assert.equal((await handler(cronPost())).status, 503); assert.equal(connections(), 0);
-  for (const f of ['readiness-email/handler.ts', 'readiness-email/smtp.ts', 'readiness-email/content.ts', 'readiness-email/index.js',
+  for (const f of ['readiness-email/handler.ts', 'readiness-email/smtp.ts', 'readiness-email/content.ts', 'readiness-email/templates.ts', 'readiness-email/index.js',
     'readiness-unsubscribe/handler.ts', 'readiness-unsubscribe/index.js', '_shared/readiness-token.ts'])
     assert.doesNotMatch(read('supabase/functions/' + f), /console\./, f);
 });
 
 // ---------- Email content ----------
 const decodeParts = msg => [...msg.matchAll(/Content-Transfer-Encoding: base64\r\n\r\n([A-Za-z0-9+/=\r\n]+?)\r\n--/g)].map(m => Buffer.from(m[1].replace(/\r\n/g, ''), 'base64').toString('utf8'));
-test('Email content (EN): greeting, score + label, 3 weakest with tip and MediLoop help, register button, retake link, disclaimer, unsubscribe', async () => {
-  const url = 'https://db.example/functions/v1/readiness-unsubscribe?t=' + await token.signUnsubscribe(ID, SECRET);
-  const msg = content.buildMessage({ name: 'Sara & Co', lang: 'en', score: 33, answers: PENDING[0].answers, unsubscribeUrl: url, to: 'sara@example.com', messageId: 'm1', date: new Date('2026-11-14T16:00:00Z') });
-  assert.ok(msg.includes(`List-Unsubscribe: <${url}>, <mailto:mediloopuae@gmail.com?subject=unsubscribe>`));
+const UNSUB = 'https://db.example/functions/v1/readiness-unsubscribe?t=TOKEN';
+const msgFor = (over) => content.buildMessage({ name: 'Sara & Co', lang: 'en', score: 33, answers: PENDING[0].answers, unsubscribeUrl: UNSUB, to: 'sara@example.com', messageId: 'm1', date: new Date('2026-11-14T16:00:00Z'), ...over });
+function assertFooter(part, lang = 'en') {
+  assert.ok(part.includes(UNSUB), 'unsubscribe link (Edge Function)');
+  assert.match(part, /https:\/\/mediloop\.expo\.app\/register/); assert.match(part, /https:\/\/mediloopuae\.netlify\.app\/#check/);
+  assert.match(part, lang === 'en' ? /This is general information, not medical advice\./ : /هذه معلومات عامة، وليست استشارة طبية\./);
+  assert.doesNotMatch(part, /diagnos/i);
+}
+test('Result email, score < 70: "Here’s how to get ready", score + label, 3 weakest with tip and MediLoop help', () => {
+  const msg = msgFor();
+  assert.ok(msg.includes(`List-Unsubscribe: <${UNSUB}>, <mailto:mediloopuae@gmail.com?subject=unsubscribe>`));
   assert.match(msg, /List-Unsubscribe-Post: List-Unsubscribe=One-Click/); assert.match(msg, /Content-Type: multipart\/alternative/);
   const [text, html] = decodeParts(msg);
   for (const part of [text, html]) {
-    assert.match(part, /33%/); assert.match(part, /Not ready yet/);
-    assert.match(part, /https:\/\/mediloop\.expo\.app\/register/); assert.match(part, /https:\/\/mediloopuae\.netlify\.app\/#check/); assert.match(part, /Retake the check/);
+    assertFooter(part); assert.match(part, /33%/); assert.match(part, /Not ready yet/);
+    assert.match(part, /Here’s how to get ready/); assert.doesNotMatch(part, /well prepared/);
     assert.match(part, /This is a readiness check, not a medical assessment\./);
-    assert.ok(part.includes(url), 'unsubscribe link points to the Edge Function');
     assert.match(part, /Medical Vault/); assert.match(part, /Appointment preparation/); assert.match(part, /Health Passport/);
-    assert.doesNotMatch(part, /diagnos/i); assert.doesNotMatch(part, /mediloop\.expo\.app\/check|unsubscribe#/);
   }
   assert.match(html, /<a href="https:\/\/mediloop\.expo\.app\/register"[^>]*>Get ready with MediLoop, free<\/a>/, 'main button -> register');
   assert.match(text, /^Hi Sara & Co,/); assert.match(html, /Hi Sara &amp; Co,/);
-  assert.equal(content.greetingName('<b>x</b>', 'en'), 'there', 'markup in a name is never echoed');
   assert.match(text, /You answered: I don’t know/);
-  assert.throws(() => content.buildMessage({ name: 'x', lang: 'en', score: 1, answers: ZERO, unsubscribeUrl: 'https://x>\r\nBcc: a@b.c', to: 'a@b.c', messageId: 'm', date: new Date() }));
+  assert.throws(() => msgFor({ unsubscribeUrl: 'https://x>\r\nBcc: a@b.c' }));
 });
-test('Email content (AR): RTL HTML, Arabic subject encoded per RFC 2047, Arabic copy', () => {
-  const msg = content.buildMessage({ name: 'مريم', lang: 'ar', score: 58, answers: PENDING[2].answers, unsubscribeUrl: 'https://db.example/functions/v1/readiness-unsubscribe?t=T', to: 'maryam@example.ae', messageId: 'm2', date: new Date() });
+test('Result email, score >= 70: "You’re well prepared", praise, non-full answers, how MediLoop keeps you ready', () => {
+  const answers = { ...TOP, checkup: 'few_years' };
+  const [text, html] = decodeParts(msgFor({ score: 92, answers }));
+  for (const part of [text, html]) {
+    assertFooter(part); assert.match(part, /92%/); assert.match(part, /Very ready/);
+    assert.match(part, /You’re well prepared\. Here’s how to stay ready/); assert.doesNotMatch(part, /Here’s how to get ready/);
+    assert.match(part, /Small things to tidy up/); assert.match(part, /Your last general check-up/); assert.match(part, /You answered: 1–3 years ago/);
+    assert.match(part, /How MediLoop keeps you ready/);
+  }
+  const [allText] = decodeParts(msgFor({ score: 100, answers: TOP }));
+  assert.match(allText, /You got full marks on every question\./); assert.match(allText, /How MediLoop keeps you ready/);
+  assert.equal(content.resultVersion(69), 'get_ready'); assert.equal(content.resultVersion(70), 'stay_ready');
+});
+test('Result email (AR): RTL HTML, Arabic subject encoded per RFC 2047, both versions', () => {
+  const msg = msgFor({ name: 'مريم', lang: 'ar', score: 58, answers: PENDING[2].answers });
   const subject = msg.match(/^Subject: ((?:.*\r\n )*.*)\r\n/m)[1];
   assert.match(subject, /^=\?UTF-8\?B\?/); assert.doesNotMatch(subject, /[^\x00-\x7f]/, 'header is ASCII');
-  const decoded = subject.split('\r\n ').map(w => Buffer.from(w.slice(10, -2), 'base64').toString('utf8')).join('');
-  assert.equal(decoded, 'نتيجة جاهزيتك الصحية: 58%');
+  assert.equal(subject.split('\r\n ').map(w => Buffer.from(w.slice(10, -2), 'base64').toString('utf8')).join(''), 'نتيجة جاهزيتك الصحية: 58%');
   const [text, html] = decodeParts(msg);
-  assert.match(html, /dir="rtl"/); assert.match(text, /مرحباً مريم،/); assert.match(text, /غير مستعد بعد/);
-  assert.match(text, /هذا فحص للجاهزية، وليس تقييماً طبياً\./); assert.match(html, /أعد الفحص/);
+  assert.match(html, /dir="rtl"/); assert.match(text, /مرحباً مريم،/); assert.match(text, /غير مستعد بعد/); assert.match(text, /إليك كيف تستعد/);
+  assertFooter(text, 'ar'); assert.match(html, /أعد الفحص/);
+  const [high] = decodeParts(msgFor({ name: 'مريم', lang: 'ar', score: 100, answers: TOP }));
+  assert.match(high, /أنت مستعد جيداً/);
+});
+test('Follow-up emails: 8 steps in EN and AR, each short, with disclaimer, buttons and unsubscribe', async () => {
+  const templates = await loadTypeScript(new URL('../supabase/functions/readiness-email/templates.ts', import.meta.url));
+  assert.equal(templates.FOLLOWUPS.en.length, content.FOLLOWUP_COUNT); assert.equal(templates.FOLLOWUPS.ar.length, content.FOLLOWUP_COUNT);
+  assert.match(read('supabase/migrations/20261117000100_readiness_responses.sql'), /check \(sequence_step between 0 and 8\)/, 'SQL stops after the same number of steps');
+  assert.equal(templates.FOLLOWUPS.en[0].subject, 'Your 5-minute Health Passport');
+  assert.equal(templates.FOLLOWUPS.en[1].subject, 'Walk into your next visit prepared');
+  for (const lang of ['en', 'ar']) for (let step = 1; step <= 8; step++) {
+    const msg = content.buildMessage({ kind: 'followup', step, name: 'Sara', lang, unsubscribeUrl: UNSUB, to: 'sara@example.com', messageId: 'm' + step, date: new Date() });
+    assert.match(msg, /List-Unsubscribe: /);
+    const [text, html] = decodeParts(msg);
+    assertFooter(text, lang); assertFooter(html, lang);
+    assert.ok(text.length < 1600, `${lang} step ${step} is short (${text.length})`);
+    assert.doesNotMatch(text, /cure|guarantee|prevent|treat/i, 'no medical claims');
+    if (lang === 'ar') assert.match(html, /dir="rtl"/);
+  }
+  assert.throws(() => content.buildMessage({ kind: 'followup', step: 9, name: 'x', lang: 'en', unsubscribeUrl: UNSUB, to: 'a@b.co', messageId: 'm', date: new Date() }));
 });
 test('Email content: link-like names get a neutral greeting; masking helpers', () => {
   assert.equal(content.greetingName('Sara', 'en'), 'Sara');
-  for (const n of ['click http://evil.example', 'www.evil.com', 'win at evil.com now', 'x@y.z', 'a'.repeat(41)]) assert.equal(content.greetingName(n, 'en'), 'there', n);
+  for (const n of ['click http://evil.example', 'www.evil.com', 'win at evil.com now', 'x@y.z', 'a'.repeat(41), '<b>x</b>']) assert.equal(content.greetingName(n, 'en'), 'there', n);
   assert.equal(content.maskName('Zaid'), 'Z***'); assert.equal(content.maskEmail('zaid@gmail.com'), 'z***@g***.com');
 });
 
@@ -242,6 +310,8 @@ test('Confirmation page: static, bilingual, noindex, three states', () => {
 test('Privacy policy (EN + AR) covers the Readiness Check; functions registered with verify_jwt off', () => {
   const html = read('public/privacy.html'), [en, ar] = html.split('<section id="ar"');
   assert.match(en, /Health Readiness Check/); assert.match(en, /12 months/); assert.match(en, /unsubscribe/i); assert.match(en, /Gmail/);
+  assert.match(en, /occasional health tips and MediLoop news/); assert.match(en, /at most one email a month/); assert.doesNotMatch(en, /only if your score is below 70/);
+  assert.match(ar, /رسالة واحدة في الشهر كحد أقصى/);
   assert.match(ar, /فحص الجاهزية الصحية/); assert.match(ar, /12 شهراً/); assert.match(ar, /إلغاء الاشتراك/);
   const config = read('supabase/config.toml');
   for (const f of ['readiness-email', 'readiness-unsubscribe']) assert.match(config, new RegExp(`\\[functions\\.${f}\\][^\\[]*verify_jwt = false[^\\[]*entrypoint = "\\./functions/${f}/index\\.js"`));
