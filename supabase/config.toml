@@ -16,3 +16,16 @@ enabled = true
 # Authenticate in the handler via Supabase Auth (as medi-ai); modern API keys are not JWTs.
 verify_jwt = false
 entrypoint = "./functions/delete-account/index.js"
+
+[functions.readiness-email]
+enabled = true
+# Called only by Supabase Cron; the handler requires the x-readiness-cron header (READINESS_CRON_SECRET).
+# Modern API keys are not JWTs, so the gateway JWT check stays off.
+verify_jwt = false
+entrypoint = "./functions/readiness-email/index.js"
+
+[functions.readiness-unsubscribe]
+enabled = true
+# Public unsubscribe link from Readiness Check emails (?t=<signed token>); the handler verifies the HMAC.
+verify_jwt = false
+entrypoint = "./functions/readiness-unsubscribe/index.js"
